@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.idea/workspace.xml
+
+# data & bobot model (besar, unduh ulang via script)
+data/DDR/
+data/processed/
+models/
+runs/
+reports/smoke_test/
