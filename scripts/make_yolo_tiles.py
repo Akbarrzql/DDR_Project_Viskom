@@ -121,7 +121,8 @@ def main():
         (root / "train.txt").write_text("\n".join(train_list) + "\n")
         (root / "val.txt").write_text("\n".join(va.path) + "\n")
         names = "\n".join(f"  {i}: {c}" for i, c in enumerate(C.CLASSES))
-        (root / "data.yaml").write_text(f"path: {root.resolve()}\ntrain: train.txt\nval: val.txt\nnames:\n{names}\n")
+        # as_posix(): path dengan "/" juga di Windows (backslash bisa bermasalah di YAML)
+        (root / "data.yaml").write_text(f"path: {root.resolve().as_posix()}\ntrain: train.txt\nval: val.txt\nnames:\n{names}\n")
         print(f"[t{T}] train: {len(tr)} tile ({(tr.n > 0).sum()} berlesi, {tr.has_SE.sum()} ber-SE x{SE_REPEAT}) "
               f"-> {len(train_list)} baris | val: {len(va)} tile | {root / 'data.yaml'}")
 
