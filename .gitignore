@@ -17,3 +17,6 @@ reports/zeroshot/preds/
 reports/zeroshot/*.log
 # zip data untuk diunggah ke Google Drive / Colab
 DDR_data.zip
+# dataset tile YOLO (dibuat ulang oleh scripts/make_yolo_tiles.py) & hasil prediksi YOLO
+data/yolo/
+reports/yolo/preds/
