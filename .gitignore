@@ -11,3 +11,9 @@ data/processed/
 models/
 runs/
 reports/smoke_test/
+
+# hasil eksperimen zero-shot (disinkronkan lewat Google Drive, bukan git)
+reports/zeroshot/preds/
+reports/zeroshot/*.log
+# zip data untuk diunggah ke Google Drive / Colab
+DDR_data.zip
