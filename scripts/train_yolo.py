@@ -2,15 +2,18 @@
 
 File: scripts/train_yolo.py
 Butuh: data/yolo/t{T}/data.yaml (dari scripts/make_yolo_tiles.py)
-Hasil: runs/yolo/t{T}/weights/best.pt (+ results.csv, grafik loss/mAP)
+Hasil: runs/yolo/t{T}_e{E}/weights/best.pt (+ results.csv, grafik loss/mAP); E = jumlah epoch
 
 Hiperparameter (sama untuk semua ukuran tile agar perbandingan adil):
-  - yolov8s pretrained COCO, imgsz 640, 30 epoch, seed 0
+  - yolov8s pretrained COCO, imgsz 640, 30 epoch (atau 10 untuk uji pendahuluan), seed 0
+  - jadwal proporsional dengan jumlah epoch: warmup = epoch/10, mosaic dimatikan pada epoch/3 terakhir
+    (30 epoch -> warmup 3 & close_mosaic 10 = default Ultralytics; 10 epoch -> 1 & 3)
   - scale=0.25 (default 0.5 bisa mengecilkan MA 8 px hingga hilang), flipud=0.5, augmentasi warna default
 Jika sesi terputus, jalankan perintah yang sama: otomatis melanjutkan dari last.pt.
 
 Contoh:
-  python -m scripts.train_yolo --tile 640
+  python -m scripts.train_yolo --tile 640                 # 30 epoch -> runs/yolo/t640_e30
+  python -m scripts.train_yolo --tile 640 --epochs 10     # uji pendahuluan -> runs/yolo/t640_e10
   python -m scripts.train_yolo --tile 640 --epochs 1 --fraction 0.05 --name t640_smoke   # uji cepat
 """
 from __future__ import annotations
@@ -39,7 +42,7 @@ def main():
     a = ap.parse_args()
 
     from ultralytics import YOLO
-    name = a.name or f"t{a.tile}"
+    name = a.name or f"t{a.tile}_e{a.epochs}"      # run 10 & 30 epoch tidak saling menimpa/melanjutkan
     last = RUNS / name / "weights" / "last.pt"
     results = RUNS / name / "results.csv"
     if results.exists() and len(results.read_text().strip().splitlines()) - 1 >= a.epochs:
@@ -58,6 +61,7 @@ def main():
         data=str(data), epochs=a.epochs, imgsz=a.imgsz, batch=a.batch, fraction=a.fraction,
         workers=a.workers, device=a.device, seed=0, project=str(RUNS), name=name, exist_ok=True,
         scale=0.25, flipud=0.5, fliplr=0.5, plots=True, patience=100,
+        warmup_epochs=a.epochs / 10, close_mosaic=max(1, round(a.epochs / 3)),
     )
 
 

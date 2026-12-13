@@ -1,16 +1,16 @@
 """Inferensi YOLOv8 terlatih pada citra val UTUH lewat tiling, simpan prediksi untuk evaluasi.
 
 File: scripts/predict_yolo_val.py
-Butuh: runs/yolo/t{T}/weights/best.pt (dari scripts/train_yolo.py)
-Hasil: reports/yolo/preds/val_yolo_t{T}.csv       (satu baris per kotak; format sama dengan zero-shot)
-       reports/yolo/preds/val_yolo_t{T}_time.csv  (waktu & jumlah tile per citra)
+Butuh: runs/yolo/t{T}_e{E}/weights/best.pt (dari scripts/train_yolo.py; E = jumlah epoch)
+Hasil: reports/yolo/preds/val_yolo_t{T}_e{E}.csv       (satu baris per kotak; format sama dengan zero-shot)
+       reports/yolo/preds/val_yolo_t{T}_e{E}_time.csv  (waktu & jumlah tile per citra)
 Metrik dihitung di notebooks/03_yolo_val.ipynb memakai src/evaluation.py.
 
 Tiling & pasca-proses memakai src/tiling.py yang sama dengan Grounding DINO zero-shot
 (overlap 128, tile < 2% fundus dibuang, NMS per kelas) agar perbandingan adil.
 
 Contoh:
-  python -m scripts.predict_yolo_val --tile 640
+  python -m scripts.predict_yolo_val --tile 640 --epochs 10   # bobot runs/yolo/t640_e10
   python -m scripts.predict_yolo_val --tile 640 --limit 3        # uji cepat
 Split test dikunci (butuh --final) sampai konfigurasi dipilih dari val.
 """
@@ -42,7 +42,8 @@ def _sync():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tile", type=int, required=True)
-    ap.add_argument("--weights", default=None, help="default: runs/yolo/t{T}/weights/best.pt")
+    ap.add_argument("--epochs", type=int, default=30, help="memilih run runs/yolo/t{T}_e{E}")
+    ap.add_argument("--weights", default=None, help="default: runs/yolo/t{T}_e{E}/weights/best.pt")
     ap.add_argument("--split", default="val")
     ap.add_argument("--final", action="store_true", help="wajib untuk split test (evaluasi akhir saja)")
     ap.add_argument("--overlap", type=int, default=128)
@@ -57,7 +58,7 @@ def main():
         sys.exit("Split test dikunci. Pilih konfigurasi di val dulu, lalu jalankan dengan --final.")
 
     from ultralytics import YOLO
-    weights = Path(a.weights or C.ROOT / "runs" / "yolo" / f"t{a.tile}" / "weights" / "best.pt")
+    weights = Path(a.weights or C.ROOT / "runs" / "yolo" / f"t{a.tile}_e{a.epochs}" / "weights" / "best.pt")
     model = YOLO(str(weights))
     names = [model.names[i] for i in range(len(model.names))]
     assert names == C.CLASSES, f"Bobot bukan model 4 kelas lesi: {names}"
@@ -65,7 +66,7 @@ def main():
     ids = D.list_image_ids(a.split)[: a.limit]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     suffix = "" if a.limit is None else f"_n{a.limit}"
-    name = f"{a.split}_yolo_t{a.tile}{suffix}"
+    name = f"{a.split}_yolo_t{a.tile}_e{a.epochs}{suffix}"
     rows, times = [], []
     kw = dict(imgsz=a.imgsz, conf=a.conf, iou=0.6, max_det=300, verbose=False, device=a.device)
     model.predict(np.zeros((a.tile, a.tile, 3), np.uint8), **kw)        # warm-up, tidak diukur
