@@ -9,12 +9,14 @@ Hiperparameter (sama untuk semua ukuran tile agar perbandingan adil):
   - jadwal proporsional dengan jumlah epoch: warmup = epoch/10, mosaic dimatikan pada epoch/3 terakhir
     (30 epoch -> warmup 3 & close_mosaic 10 = default Ultralytics; 10 epoch -> 1 & 3)
   - scale=0.25 (default 0.5 bisa mengecilkan MA 8 px hingga hilang), flipud=0.5, augmentasi warna default
+  - early stopping: berhenti bila mAP validasi tidak membaik selama --patience epoch (default 10)
 Jika sesi terputus, jalankan perintah yang sama: otomatis melanjutkan dari last.pt.
+Run yang sudah selesai (termasuk yang berhenti lebih awal karena early stopping) dilewati.
 
 Contoh:
-  python -m scripts.train_yolo --tile 640                 # 30 epoch -> runs/yolo/t640_e30
-  python -m scripts.train_yolo --tile 640 --epochs 10     # uji pendahuluan -> runs/yolo/t640_e10
-  python -m scripts.train_yolo --tile 640 --epochs 1 --fraction 0.05 --name t640_smoke   # uji cepat
+  python -m scripts.train_yolo --tile 400                 # 30 epoch -> runs/yolo/t400_e30 (konfigurasi utama)
+  python -m scripts.train_yolo --tile 640 --epochs 10     # opsional, uji pendahuluan -> runs/yolo/t640_e10
+  python -m scripts.train_yolo --tile 400 --epochs 1 --fraction 0.05 --name t400_smoke   # uji cepat
 """
 from __future__ import annotations
 
@@ -28,6 +30,13 @@ from src import config as C  # noqa: E402
 RUNS = C.ROOT / "runs" / "yolo"
 
 
+def _finished(last: Path) -> bool:
+    """True bila last.pt adalah checkpoint akhir (Ultralytics menandai epoch = -1 setelah training selesai,
+    termasuk bila berhenti lebih awal karena early stopping) -> tidak boleh di-resume."""
+    import torch
+    return torch.load(last, map_location="cpu", weights_only=False).get("epoch") == -1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tile", type=int, required=True)
@@ -38,6 +47,7 @@ def main():
     ap.add_argument("--fraction", type=float, default=1.0, help="porsi data latih (uji cepat)")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--device", default=None, help="0 (CUDA), mps, cpu; default otomatis")
+    ap.add_argument("--patience", type=int, default=10, help="early stopping: epoch tanpa perbaikan mAP val")
     ap.add_argument("--name", default=None)
     a = ap.parse_args()
 
@@ -45,8 +55,9 @@ def main():
     name = a.name or f"t{a.tile}_e{a.epochs}"      # run 10 & 30 epoch tidak saling menimpa/melanjutkan
     last = RUNS / name / "weights" / "last.pt"
     results = RUNS / name / "results.csv"
-    if results.exists() and len(results.read_text().strip().splitlines()) - 1 >= a.epochs:
-        print(f"[skip] {name} sudah selesai {a.epochs} epoch -> {RUNS / name / 'weights' / 'best.pt'}")
+    done_rows = results.exists() and len(results.read_text().strip().splitlines()) - 1 >= a.epochs
+    if done_rows or (last.exists() and _finished(last)):
+        print(f"[skip] {name} sudah selesai (maks {a.epochs} epoch / early stop) -> {RUNS / name / 'weights' / 'best.pt'}")
         return
     if last.exists():
         print(f"[resume] melanjutkan dari {last}")
@@ -60,7 +71,7 @@ def main():
     model.train(
         data=str(data), epochs=a.epochs, imgsz=a.imgsz, batch=a.batch, fraction=a.fraction,
         workers=a.workers, device=a.device, seed=0, project=str(RUNS), name=name, exist_ok=True,
-        scale=0.25, flipud=0.5, fliplr=0.5, plots=True, patience=100,
+        scale=0.25, flipud=0.5, fliplr=0.5, plots=True, patience=a.patience,
         warmup_epochs=a.epochs / 10, close_mosaic=max(1, round(a.epochs / 3)),
     )
 
