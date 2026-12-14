@@ -1,6 +1,6 @@
 """8.5e: evaluasi AP50 val dengan beberapa gaya prompt (nama lesi vs istilah awam).
-Jalankan: python -m scripts.gdino_prompts --eval-n 600
-Keluaran: tabel di terminal + reports/gdino/prompt_eval.csv
+Jalankan: python -m scripts.gdino_prompts --eval-n 600 --ckpt models/gdino-ft/final_ep12.pt
+Keluaran: tabel di terminal + reports/gdino/prompt_eval_ep<epoch>.csv
 Urutan frasa HARUS tetap MA, HE, EX, SE.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ SETS = {
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--eval-n", type=int, default=600, help="jumlah tile val; 0 = semua")
-ap.add_argument("--ckpt", default="models/gdino-ft/best_ep3_final.pt")
+ap.add_argument("--ckpt", default="models/gdino-ft/final_ep12.pt")
 ap.add_argument("--prompt", default=None, help='prompt tambahan: "a . b . c . d ." (4 frasa: MA, HE, EX, SE)')
 a = ap.parse_args()
 if a.prompt:
@@ -128,7 +128,8 @@ for name, prompt in SETS.items():
 
 df = pd.DataFrame(rows).set_index("prompt")
 df["selisih_mAP50"] = (df.mAP50 - df.loc["nama_lesi", "mAP50"]).round(3)
-print("\n=== AP50 val menurut gaya prompt (model epoch 3) ===\n", df.to_string())
+ep = ck.get("epoch")
+print(f"\n=== AP50 val menurut gaya prompt (model epoch {ep}) ===\n", df.to_string())
 OUT.mkdir(parents=True, exist_ok=True)
-df.to_csv(OUT / "prompt_eval.csv")
-print("\nDisimpan:", OUT / "prompt_eval.csv")
+df.to_csv(OUT / f"prompt_eval_ep{ep}.csv")
+print("\nDisimpan:", OUT / f"prompt_eval_ep{ep}.csv")
