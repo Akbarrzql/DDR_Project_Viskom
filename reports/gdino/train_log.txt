@@ -1,0 +1,33 @@
+Perintah: python -m scripts.gdino_train --epochs 12
+trainable 35.8 M dari 172.3 M
+train: 7758 tile berlesi, 2538 tile kosong (9309 tile per epoch)
+Kecepatan: ±2.2 tile/dtk, VRAM puncak 4.7 GB (RTX 3070)
+
+[val ep1] AP50 MA 0.087 | HE 0.082 | EX 0.096 | SE 0.129 || mAP50 0.098
+epoch 1 selesai (72.0 mnt)
+[val ep2] AP50 MA 0.113 | HE 0.113 | EX 0.120 | SE 0.137 || mAP50 0.121
+epoch 2 selesai (71.0 mnt)
+[val ep3] AP50 MA 0.176 | HE 0.188 | EX 0.207 | SE 0.371 || mAP50 0.236
+epoch 3 selesai (70.9 mnt)
+[val ep4] AP50 MA 0.159 | HE 0.171 | EX 0.206 | SE 0.259 || mAP50 0.199
+epoch 4 selesai (77.1 mnt)
+[val ep5] AP50 MA 0.159 | HE 0.180 | EX 0.172 | SE 0.235 || mAP50 0.186
+epoch 5 selesai (76.7 mnt)
+[val ep6] AP50 MA 0.157 | HE 0.177 | EX 0.169 | SE 0.232 || mAP50 0.183
+epoch 6 selesai (74.9 mnt)
+[val ep7] AP50 MA 0.099 | HE 0.160 | EX 0.146 | SE 0.214 || mAP50 0.155
+epoch 7 selesai (73.6 mnt)
+[val ep8] AP50 MA 0.127 | HE 0.129 | EX 0.155 | SE 0.215 || mAP50 0.157
+epoch 8 selesai (73.3 mnt)
+[val ep9] AP50 MA 0.167 | HE 0.185 | EX 0.180 | SE 0.231 || mAP50 0.191
+epoch 9 selesai (73.0 mnt)
+[val ep10] AP50 MA 0.188 | HE 0.194 | EX 0.180 | SE 0.292 || mAP50 0.214
+epoch 10 selesai (74.3 mnt)
+[val ep11] AP50 MA 0.196 | HE 0.188 | EX 0.189 | SE 0.224 || mAP50 0.199
+epoch 11 selesai (72.2 mnt)
+[val ep12] AP50 MA 0.184 | HE 0.190 | EX 0.191 | SE 0.264 || mAP50 0.207
+epoch 12 selesai (71.2 mnt)
+
+Evaluasi val penuh (--eval-only --eval-n 0):
+best.pt (epoch 3)  : AP50 MA 0.156 | HE 0.188 | EX 0.233 | SE 0.307 || mAP50 0.221
+last.pt (epoch 12) : AP50 MA 0.171 | HE 0.194 | EX 0.214 | SE 0.235 || mAP50 0.204

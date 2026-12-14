@@ -1,0 +1,5 @@
+,TP,FN_terlewat,FN_salah_kelas,FP_latar,FP_salah_kelas,n_GT,recall,precision,threshold
+MA,104,247,5,143,12,356,0.292,0.402,0.25
+HE,55,110,7,61,10,172,0.32,0.437,0.2
+EX,116,227,2,250,0,345,0.336,0.317,0.2
+SE,34,20,0,23,3,54,0.63,0.567,0.15
