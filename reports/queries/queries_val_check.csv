@@ -1,38 +1,38 @@
-query_id,image_id,query,attribute,n_cand,benar_manual
-q00392,007-5942-300,bercak kuning di separuh kiri citra,separuh_kiri,5,
-q00374,007-5939-300,eksudat keras terbesar,terbesar,13,
-q00028,007-2976-100,titik merah kecil paling kiri pada citra,paling_kiri,13,
-q00062,007-3036-100,titik merah kecil terkecil,terkecil,5,
-q01010,20170504094058352,titik merah kecil di separuh kanan citra,separuh_kanan,2,
-q01366,20170528180525740,titik merah kecil paling atas,paling_atas,10,
-q00602,007-6161-300,titik merah kecil di separuh kanan citra,separuh_kanan,14,
-q01426,20170614102011786,titik merah kecil terkecil,terkecil,10,
-q01164,20170518104749319,bercak merah paling bawah,paling_bawah,12,
-q00054,007-3036-100,titik merah kecil paling atas,paling_atas,5,
-q00080,007-5730-300,titik merah kecil di separuh atas citra,separuh_atas,32,
-q00730,007-7019-400,bercak merah paling kiri pada citra,paling_kiri,37,
-q00110,007-5800-300,pendarahan paling bawah,paling_bawah,11,
-q00314,007-5888-300,pendarahan di separuh atas citra,separuh_atas,2,
-q00386,007-5941-300,bercak kuning paling kanan pada citra,paling_kanan,13,
-q00340,007-5935-300,eksudat lunak terbesar,terbesar,4,
-q01254,20170522100404106,titik merah kecil paling atas,paling_atas,24,
-q01092,20170505094751770,eksudat lunak di separuh bawah citra,separuh_bawah,6,
-q01284,20170524102406516,eksudat keras di separuh kiri citra,separuh_kiri,15,
-q00158,007-5844-300,titik merah kecil terkecil,terkecil,25,
-q00526,007-6113-300,eksudat lunak di separuh atas citra,separuh_atas,3,
-q01276,20170523093010553,bercak kuning terkecil,terkecil,33,
-q00516,007-6107-300,titik merah kecil di separuh bawah citra,separuh_bawah,7,
-q00324,007-5932-300,eksudat lunak di separuh bawah citra,separuh_bawah,6,
-q00784,007-7232-400,eksudat lunak di separuh kanan citra,separuh_kanan,28,
-q00626,007-6202-300,titik merah kecil paling bawah,paling_bawah,3,
-q00404,007-5944-300,titik merah kecil terbesar,terbesar,20,
-q00486,007-6084-300,bercak merah paling bawah,paling_bawah,3,
-q01280,20170523093010553,pendarahan terkecil,terkecil,23,
-q00748,007-7025-400,pendarahan di separuh bawah citra,separuh_bawah,9,
-q00016,007-2848-100,titik merah kecil di separuh atas citra,separuh_atas,3,
-q01406,20170605153241003,titik merah kecil paling atas,paling_atas,3,
-q01312,20170524161955670,pendarahan di separuh atas citra,separuh_atas,19,
-q00350,007-5937-300,titik merah kecil paling kanan pada citra,paling_kanan,37,
-q00962,20170503090730862,titik merah kecil paling atas,paling_atas,18,
-q01352,20170527183435821,eksudat lunak paling kiri pada citra,paling_kiri,7,
-q01028,20170504113211634,bercak merah di separuh bawah citra,separuh_bawah,4,
+query_id,image_id,query,attribute,n_cand,benar_manual,catatan,diperiksa_oleh
+q00392,007-5942-300,bercak kuning di separuh kiri citra,separuh_kiri,5,ya,3 kotak mengenai bercak kuning jelas di tepi kiri,"Claude (AI), perlu dikonfirmasi manusia"
+q00374,007-5939-300,eksudat keras terbesar,terbesar,13,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00028,007-2976-100,titik merah kecil paling kiri pada citra,paling_kiri,13,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00062,007-3036-100,titik merah kecil terkecil,terkecil,5,tidak_pasti,terkecil: kotak 4 px2; titik merah tidak tampak,"Claude (AI), perlu dikonfirmasi manusia"
+q01010,20170504094058352,titik merah kecil di separuh kanan citra,separuh_kanan,2,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01366,20170528180525740,titik merah kecil paling atas,paling_atas,10,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00602,007-6161-300,titik merah kecil di separuh kanan citra,separuh_kanan,14,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01426,20170614102011786,titik merah kecil terkecil,terkecil,10,tidak_pasti,terkecil: kotak 16 px2 di percabangan pembuluh; tidak jelas,"Claude (AI), perlu dikonfirmasi manusia"
+q01164,20170518104749319,bercak merah paling bawah,paling_bawah,12,tidak_pasti,kotak HE kecil di dekat tepi bawah; lesi merah tidak tampak,"Claude (AI), perlu dikonfirmasi manusia"
+q00054,007-3036-100,titik merah kecil paling atas,paling_atas,5,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00080,007-5730-300,titik merah kecil di separuh atas citra,separuh_atas,32,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00730,007-7019-400,bercak merah paling kiri pada citra,paling_kiri,37,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00110,007-5800-300,pendarahan paling bawah,paling_bawah,11,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00314,007-5888-300,pendarahan di separuh atas citra,separuh_atas,2,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00386,007-5941-300,bercak kuning paling kanan pada citra,paling_kanan,13,ya,"bercak kuning pucat samar di tepi retina, kotak mengenainya","Claude (AI), perlu dikonfirmasi manusia"
+q00340,007-5935-300,eksudat lunak terbesar,terbesar,4,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01254,20170522100404106,titik merah kecil paling atas,paling_atas,24,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01092,20170505094751770,eksudat lunak di separuh bawah citra,separuh_bawah,6,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01284,20170524102406516,eksudat keras di separuh kiri citra,separuh_kiri,15,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00158,007-5844-300,titik merah kecil terkecil,terkecil,25,tidak_pasti,terkecil: kotak 4 px2; titik merah tidak tampak di dalam kotak,"Claude (AI), perlu dikonfirmasi manusia"
+q00526,007-6113-300,eksudat lunak di separuh atas citra,separuh_atas,3,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01276,20170523093010553,bercak kuning terkecil,terkecil,33,ya,terkecil sah menurut aturan tapi ambigu (4 vs 6 px2); kotak di gugus bercak kuning,"Claude (AI), perlu dikonfirmasi manusia"
+q00516,007-6107-300,titik merah kecil di separuh bawah citra,separuh_bawah,7,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00324,007-5932-300,eksudat lunak di separuh bawah citra,separuh_bawah,6,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00784,007-7232-400,eksudat lunak di separuh kanan citra,separuh_kanan,28,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00626,007-6202-300,titik merah kecil paling bawah,paling_bawah,3,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00404,007-5944-300,titik merah kecil terbesar,terbesar,20,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q00486,007-6084-300,bercak merah paling bawah,paling_bawah,3,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01280,20170523093010553,pendarahan terkecil,terkecil,23,tidak_pasti,terkecil: kotak 25 px2 di tepi gugus eksudat; pendarahan tidak jelas,"Claude (AI), perlu dikonfirmasi manusia"
+q00748,007-7025-400,pendarahan di separuh bawah citra,separuh_bawah,9,tidak_pasti,kotak HE di area kabur (kekeruhan media); pendarahan tidak tampak,"Claude (AI), perlu dikonfirmasi manusia"
+q00016,007-2848-100,titik merah kecil di separuh atas citra,separuh_atas,3,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01406,20170605153241003,titik merah kecil paling atas,paling_atas,3,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01312,20170524161955670,pendarahan di separuh atas citra,separuh_atas,19,tidak_pasti,dua kotak HE kecil di area polos; pendarahan tidak tampak,"Claude (AI), perlu dikonfirmasi manusia"
+q00350,007-5937-300,titik merah kecil paling kanan pada citra,paling_kanan,37,tidak_pasti,kotak di area kabur kena bias cahaya hijau; titik merah tidak tampak,"Claude (AI), perlu dikonfirmasi manusia"
+q00962,20170503090730862,titik merah kecil paling atas,paling_atas,18,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
+q01352,20170527183435821,eksudat lunak paling kiri pada citra,paling_kiri,7,ya,"bercak putih-kuning pucat di tepi, kotak mengenai sebagian","Claude (AI), perlu dikonfirmasi manusia"
+q01028,20170504113211634,bercak merah di separuh bawah citra,separuh_bawah,4,ya,geometri benar (dihitung ulang independen); tampak sesuai kalimat,"Claude (AI), perlu dikonfirmasi manusia"
