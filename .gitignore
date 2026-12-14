@@ -20,3 +20,4 @@ DDR_data.zip
 # dataset tile YOLO (dibuat ulang oleh scripts/make_yolo_tiles.py) & hasil prediksi YOLO
 data/yolo/
 reports/yolo/preds/
+reports/gdino/preds/
