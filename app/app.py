@@ -40,8 +40,13 @@ IMGSZ, BATCH = 640, 16                        # tile 400 diperbesar ke 640 untuk
 THRESH = {"MA": 0.10, "HE": 0.20, "EX": 0.15, "SE": 0.50}
 # Grounding DINO epoch 12: threshold F1-optimal citra utuh (reports/gdino/f1_val_ep12.csv), sama dengan evaluasi 8.4
 GDINO_THRESH = {"MA": 0.26, "HE": 0.23, "EX": 0.27, "SE": 0.22}
-MODEL_CHOICES = [("YOLOv8 tile 400 (cepat)", "yolo"), ("Grounding DINO epoch 12 (lambat di CPU)", "gdino")]
-MODEL_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12"}
+MODEL_CHOICES = [("YOLOv8 tile 400 (cepat)", "yolo"), ("Grounding DINO epoch 12 (lambat di CPU)", "gdino"),
+                 ("Bandingkan semua: YOLOv8, Grounding DINO, dan gabungan (±1 menit)", "all")]
+MODEL_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "all": "YOLOv8 + Grounding DINO"}
+# Mode gabungan: tiap jenis lesi memakai model yang lebih kuat pada data validasi (AP50 per kelas):
+# GDINO untuk MA (0,296 vs 0,177) dan EX (0,359 vs 0,324), YOLO untuk HE (0,385 vs 0,319) dan SE (0,515 vs 0,416).
+HYBRID_FROM = {"MA": "gdino", "EX": "gdino", "HE": "yolo", "SE": "yolo"}
+COMPARE_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "hybrid": "Gabungan"}
 
 MIN_SIDE, MAX_SIDE = 200, 6000                # batas ukuran sisi citra yang diterima
 MIN_FUNDUS_RATIO = 0.20                       # minimal porsi area retina agar dianggap citra fundus
@@ -261,9 +266,8 @@ def looks_like_fundus(img_rgb: np.ndarray) -> bool:
     return bool(r - b >= 15)
 
 
-def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
-    """Inti aplikasi. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik).
-    Galat pengguna -> ValueError(pesan)."""
+def validate(img_rgb: np.ndarray | None, query: str) -> list[str]:
+    """Periksa citra dan perintah. Kembalikan daftar kelas yang diminta. Galat pengguna -> ValueError(pesan)."""
     if img_rgb is None:
         raise ValueError("Unggah citra fundus (foto retina) dulu.")
     if img_rgb.ndim != 3 or img_rgb.shape[2] != 3:
@@ -283,14 +287,53 @@ def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str
     if not looks_like_fundus(img_rgb):
         raise ValueError("Gambar ini tidak tampak seperti citra fundus (foto retina berwarna merah-oranye "
                          "dengan latar gelap di sekelilingnya). Unggah foto retina yang sesuai.")
+    return wanted
 
+
+def _pick(B, S, K, wanted: list[str]):
+    """Sisakan hanya kelas yang diminta."""
+    sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])
+    return B[sel], S[sel], K[sel]
+
+
+def _counts(K, wanted: list[str]) -> dict[str, int]:
+    return {c: int((K == C.CLASSES.index(c)).sum()) for c in wanted}
+
+
+def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
+    """Inti aplikasi untuk satu model. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik).
+    Galat pengguna -> ValueError(pesan)."""
+    wanted = validate(img_rgb, query)
     t0 = time.perf_counter()
     B, S, K, n_tiles = (detect_gdino if model == "gdino" else detect)(img_rgb, on_progress)
     seconds = time.perf_counter() - t0
-    sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])      # hanya kelas yang diminta
-    B, S, K = B[sel], S[sel], K[sel]
-    counts = {c: int((K == C.CLASSES.index(c)).sum()) for c in wanted}
-    return draw_boxes(img_rgb, B, K), wanted, counts, n_tiles, seconds
+    B, S, K = _pick(B, S, K, wanted)                            # hanya kelas yang diminta
+    return draw_boxes(img_rgb, B, K), wanted, _counts(K, wanted), n_tiles, seconds
+
+
+def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
+    """Jalankan YOLOv8 dan Grounding DINO pada citra yang sama, lalu buat hasil gabungan per kelas (HYBRID_FROM).
+    Kembalikan (kelas diminta, jumlah tile, [hasil yolo, hasil gdino, hasil gabungan]); tiap hasil berupa dict
+    berisi key, name, img, counts, seconds. Waktu gabungan = jumlah waktu kedua model (keduanya harus jalan)."""
+    wanted = validate(img_rgb, query)
+    first = lambda d, t: on_progress and on_progress(d, 2 * t)               # tahap 1: YOLO
+    second = lambda d, t: on_progress and on_progress(t + d, 2 * t)          # tahap 2: GDINO
+    t0 = time.perf_counter()
+    By, Sy, Ky, n_tiles = detect(img_rgb, first)
+    t_yolo = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    Bg, Sg, Kg, _ = detect_gdino(img_rgb, second)
+    t_gdino = time.perf_counter() - t0
+    # gabungan: ambil kotak YOLO untuk kelas "yolo", kotak GDINO untuk kelas "gdino"
+    from_y = np.isin(Ky, [C.CLASSES.index(c) for c, m in HYBRID_FROM.items() if m == "yolo"])
+    from_g = np.isin(Kg, [C.CLASSES.index(c) for c, m in HYBRID_FROM.items() if m == "gdino"])
+    Bc, Kc = np.concatenate([By[from_y], Bg[from_g]]), np.concatenate([Ky[from_y], Kg[from_g]])
+    out = []
+    for key, B, K, sec in (("yolo", By, Ky, t_yolo), ("gdino", Bg, Kg, t_gdino), ("hybrid", Bc, Kc, t_yolo + t_gdino)):
+        sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])
+        out.append(dict(key=key, name=COMPARE_NAME[key], img=draw_boxes(img_rgb, B[sel], K[sel]),
+                        counts=_counts(K[sel], wanted), seconds=sec))
+    return wanted, n_tiles, out
 
 
 def run(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
@@ -381,7 +424,9 @@ def status_loading(done: int, total: int, elapsed: float, model: str = "yolo") -
         bar = '<div class="bar bar-wait" role="progressbar" aria-label="Menyiapkan model"><i></i></div>'
         meta = f"{elapsed:.0f} detik"
     hint = ("Grounding DINO membutuhkan sekitar 1 menit per citra di CPU. Pemakaian pertama lebih lama karena model dimuat."
-            if model == "gdino" else "Pemakaian pertama lebih lama karena model dimuat.")
+            if model in ("gdino", "all") else "Pemakaian pertama lebih lama karena model dimuat.")
+    if model == "all":
+        hint = "Kedua model dijalankan berurutan (YOLOv8 dulu, lalu Grounding DINO). " + hint
     return (f'<div class="status status-loading" aria-busy="true"><p class="status-title">Sedang memproses</p>'
             f'<p class="status-text">{esc(text)}</p>{bar}'
             f'<p class="fine">{esc(meta)} · Model: {esc(MODEL_NAME[model])}</p><p class="fine">{esc(hint)}</p></div>')
@@ -409,21 +454,57 @@ def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, secon
             f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
 
 
+def status_compare(wanted: list[str], n_tiles: int, results: list[dict]) -> str:
+    """Ringkasan mode Bandingkan semua: jumlah tanda per jenis untuk YOLOv8, Grounding DINO, dan gabungan."""
+    by = {r["key"]: r for r in results}
+    total = sum(by["hybrid"]["counts"].values())
+    secs = by["hybrid"]["seconds"]
+    stats = [(f"{total}", "Tanda (gabungan)"), (f"{n_tiles}", "Potongan per model"), (f"{secs:.1f}".replace(".", ","), "Detik total")]
+    stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for v, k in stats)
+    head = "".join(f"<th scope='col'>{esc(by[k]['name'])}<small>{by[k]['seconds']:.1f} detik</small></th>".replace(".", ",")
+                   for k in ("yolo", "gdino", "hybrid"))
+    rows = []
+    for c in wanted:
+        _, awam, medis = LEGEND[c]
+        src = "dari " + ("GDINO" if HYBRID_FROM[c] == "gdino" else "YOLOv8")
+        rows.append(
+            f'<tr><th scope="row"><i class="dot" style="background:{_hex(c)}"></i>'
+            f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span></th>'
+            f'<td>{by["yolo"]["counts"][c]}</td><td>{by["gdino"]["counts"][c]}</td>'
+            f'<td class="cmp-best">{by["hybrid"]["counts"][c]}<small>{src}</small></td></tr>')
+    note = ""
+    if total == 0:
+        note = ('<p class="status-title">Tidak terdeteksi tanda DR pada hasil gabungan</p>'
+                '<p class="status-text">Ini <b>bukan</b> berarti pemeriksaan sudah aman atau tidak ada diabetes.</p>')
+    return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
+            f'<table class="cmp-table"><thead><tr><th scope="col">Jenis tanda</th>{head}</tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>'
+            '<p class="fine">Gabungan: tiap jenis tanda memakai model yang lebih baik pada data validasi, '
+            'yaitu Grounding DINO untuk titik merah kecil dan bercak kuning, YOLOv8 untuk pendarahan dan bercak putih. '
+            'Pemilihan ini dibuat dari data validasi yang sama, jadi hasilnya cenderung terlalu optimistis.</p>'
+            f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
+
+
 def build_ui():
     import gradio as gr
 
     def handler(img, query, model):
         """Generator: selama model bekerja, kartu Ringkasan menampilkan panel loading sendiri (bukan overlay
-        bawaan Gradio yang menimpa dua kartu sekaligus). Pekerjaan berat jalan di thread terpisah."""
+        bawaan Gradio yang menimpa dua kartu sekaligus). Pekerjaan berat jalan di thread terpisah.
+        Keluaran: [placeholder, gambar tunggal, ringkasan, baris banding, gambar YOLO, gambar GDINO, gambar gabungan]."""
         state = {"done": 0, "total": 0}
         box: dict = {}
+        hide_cmp = [gr.update(visible=False)] + [gr.update(value=None)] * 3
 
         def on_progress(done, total):
             state["done"], state["total"] = done, total
 
         def work():
             try:
-                box["res"] = analyze(img, query, on_progress, model)
+                if model == "all":
+                    box["all"] = analyze_all(img, query, on_progress)
+                else:
+                    box["res"] = analyze(img, query, on_progress, model)
             except (ValueError, FileNotFoundError) as e:     # galat yang bisa dimengerti pengguna / bobot belum ada
                 box["err"] = str(e)
             except Exception as e:                           # galat tak terduga: tampilkan ramah, jejak di terminal
@@ -436,14 +517,21 @@ def build_ui():
         th.join(0.25)                                        # galat input (citra/perintah) selesai di sini, tanpa kedip loading
         while th.is_alive():
             yield (gr.update(visible=True), gr.update(value=None, visible=False),
-                   status_loading(state["done"], state["total"], time.perf_counter() - t0, model))
+                   status_loading(state["done"], state["total"], time.perf_counter() - t0, model), *hide_cmp)
             th.join(0.4)
         if "err" in box:
-            yield gr.update(visible=True), gr.update(value=None, visible=False), status_error(box["err"])
+            yield gr.update(visible=True), gr.update(value=None, visible=False), status_error(box["err"]), *hide_cmp
+            return
+        if "all" in box:
+            wanted, n_tiles, results = box["all"]
+            imgs = [gr.update(value=r["img"], label=f'{r["name"]}: {sum(r["counts"].values())} tanda')
+                    for r in results]
+            yield (gr.update(visible=False), gr.update(value=None, visible=False),
+                   status_compare(wanted, n_tiles, results), gr.update(visible=True), *imgs)
             return
         out, wanted, counts, n_tiles, seconds = box["res"]
         yield (gr.update(visible=False), gr.update(value=out, visible=True),
-               status_result(wanted, counts, n_tiles, seconds, model))
+               status_result(wanted, counts, n_tiles, seconds, model), *hide_cmp)
 
     def setter(text):
         return lambda: text
@@ -477,10 +565,14 @@ def build_ui():
                 with gr.Group(elem_classes="card"):
                     gr.HTML(_card_head("Ringkasan hasil"))
                     status = gr.HTML(status_empty())
+        with gr.Row(visible=False, elem_id="cmp-row") as cmp_row:
+            cmp_imgs = [gr.Image(label=COMPARE_NAME[k], type="numpy", interactive=False, height=360,
+                                 elem_classes="cmp-img", buttons=["download", "fullscreen"])
+                        for k in ("yolo", "gdino", "hybrid")]
 
         for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
             b.click(setter(v), None, query)
-        outs = [placeholder, out_img, status]
+        outs = [placeholder, out_img, status, cmp_row, *cmp_imgs]
         # show_progress="hidden": loading ditampilkan panel sendiri; trigger_mode="once": klik ganda diabaikan saat proses jalan
         kw = dict(show_progress="hidden", trigger_mode="once")
         btn.click(handler, [inp, query, model_sel], outs, **kw)
@@ -501,14 +593,29 @@ def main():
     ap.add_argument("--query", default="tanda retinopati diabetik")
     ap.add_argument("--out", default=None, help="jalur berkas hasil (kalau kosong, hanya cetak ringkasan)")
     ap.add_argument("--port", type=int, default=7860)
-    ap.add_argument("--model", choices=["yolo", "gdino"], default="yolo", help="model untuk mode --image")
+    ap.add_argument("--model", choices=["yolo", "gdino", "all"], default="yolo",
+                    help="model untuk mode --image (all = YOLOv8, GDINO, dan gabungan)")
     a = ap.parse_args()
     if a.image:
         bgr = cv2.imread(a.image)
         if bgr is None:
             sys.exit(f"Tidak bisa membaca citra: {a.image}")
+        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        if a.model == "all":
+            try:
+                wanted, n_tiles, results = analyze_all(rgb, a.query)
+            except ValueError as e:
+                sys.exit(f"Galat: {e}")
+            print(f"Perintah -> kelas {wanted}; {n_tiles} potongan per model")
+            for r in results:
+                print(f"{r['name']:<26} {r['counts']}  ({r['seconds']:.1f} detik)")
+                if a.out:
+                    path = str(Path(a.out).with_name(f"{Path(a.out).stem}_{r['key']}{Path(a.out).suffix}"))
+                    cv2.imwrite(path, cv2.cvtColor(r["img"], cv2.COLOR_RGB2BGR))
+                    print(f"  disimpan: {path}")
+            return
         try:
-            img, md = run(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), a.query, model=a.model)
+            img, md = run(rgb, a.query, model=a.model)
         except ValueError as e:
             sys.exit(f"Galat: {e}")
         print(md)

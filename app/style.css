@@ -152,6 +152,22 @@ html body .gradio-container button:focus-visible, html body .gradio-container in
 .row-count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fine { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); max-width: 64ch; }
 
+/* ---------- mode Bandingkan semua ---------- */
+#cmp-row { gap: 16px; align-items: flex-start; margin-top: 24px; }
+.cmp-img { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); }
+.status .cmp-table { width: 100%; border-collapse: collapse; border: 0 !important; font-size: 14px; margin: 0; }
+.status .cmp-table tr { border: 0 !important; }
+.status .cmp-table th, .status .cmp-table td { padding: 12px 8px; border: 0 !important; border-top: 1px solid var(--line) !important; background: transparent; text-align: right; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.status .cmp-table thead th { border-top: 0 !important; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cmp-table th:first-child, .cmp-table td:first-child { text-align: left; }
+.cmp-table tbody th { font-weight: 400; display: table-cell; }
+.cmp-table tbody th .dot { margin-right: 12px; vertical-align: middle; }
+.cmp-table tbody th .row-name { display: inline-flex; vertical-align: middle; }
+.cmp-table th small, .cmp-table td small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.cmp-table td { font-size: 20px; font-weight: 700; }
+.cmp-table td.cmp-best { color: var(--text); }
+@media (max-width: 768px) { #cmp-row { flex-direction: column; } .cmp-table td { font-size: 16px; } }
+
 /* ---------- responsif dan gerak ---------- */
 @media (max-width: 768px) {
   html body .gradio-container { padding: 0 16px 32px !important; }
