@@ -86,7 +86,7 @@ def main():
     if a.oracle:
         preds, thr, name = load_gt_boxes(a.split).assign(score=1.0), {c: 0.0 for c in C.CLASSES}, a.name or "oracle"
     elif a.preds:
-        preds, name = pd.read_csv(a.preds), a.name or Path(a.preds).stem
+        preds, name = pd.read_csv(a.preds, dtype={"image_id": str}), a.name or Path(a.preds).stem
     else:
         sys.exit("Isi --preds <csv> atau pakai --oracle.")
 
