@@ -18,7 +18,9 @@ import argparse
 from html import escape as esc
 import re
 import sys
+import threading
 import time
+import traceback
 from pathlib import Path
 
 import cv2
@@ -36,6 +38,10 @@ TILE, OVERLAP, MIN_FOV = 400, 128, 0.02      # sama dengan scripts/predict_yolo_
 IMGSZ, BATCH = 640, 16                        # tile 400 diperbesar ke 640 untuk YOLO
 # Threshold per kelas, dibekukan dari split val (jangan diubah tanpa alasan kuat)
 THRESH = {"MA": 0.10, "HE": 0.20, "EX": 0.15, "SE": 0.50}
+# Grounding DINO epoch 12: threshold F1-optimal citra utuh (reports/gdino/f1_val_ep12.csv), sama dengan evaluasi 8.4
+GDINO_THRESH = {"MA": 0.26, "HE": 0.23, "EX": 0.27, "SE": 0.22}
+MODEL_CHOICES = [("YOLOv8 tile 400 (cepat)", "yolo"), ("Grounding DINO epoch 12 (lambat di CPU)", "gdino")]
+MODEL_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12"}
 
 MIN_SIDE, MAX_SIDE = 200, 6000                # batas ukuran sisi citra yang diterima
 MIN_FUNDUS_RATIO = 0.20                       # minimal porsi area retina agar dianggap citra fundus
@@ -166,6 +172,49 @@ def detect(img_rgb: np.ndarray, on_progress=None):
     return B, S, K, len(wins)
 
 
+_gdino = None
+
+
+def get_gdino():
+    """Muat Grounding DINO hasil fine-tune sekali saja (bobot dasar models/gdino-tiny + models/gdino-ft/final_ep12.pt)."""
+    global _gdino
+    if _gdino is None:
+        from src.gdino_infer import DEFAULT_CKPT, GDino
+        if not DEFAULT_CKPT.exists():
+            raise FileNotFoundError(f"Bobot GDINO tidak ditemukan di {DEFAULT_CKPT}. Minta final_ep12.pt dari kelompok.")
+        if not (C.MODELS_DIR / "gdino-tiny").exists():
+            raise FileNotFoundError("Model dasar belum diunduh. Jalankan: python -m scripts.download_models --only gdino-tiny")
+        _gdino = GDino(DEFAULT_CKPT)
+    return _gdino
+
+
+def detect_gdino(img_rgb: np.ndarray, on_progress=None):
+    """Deteksi dengan Grounding DINO (tiling dan NMS sama dengan YOLO). Format keluaran sama dengan detect().
+    Bar progres dihitung dengan membungkus GDino._run sementara, supaya src/gdino_infer.py tidak perlu diubah."""
+    g = get_gdino()
+    total = len(windows_for_image(img_rgb, TILE, OVERLAP, MIN_FOV)[0])
+    done = [0]
+    orig = g._run
+
+    def counted(crops, *args, **kwargs):
+        out = orig(crops, *args, **kwargs)
+        done[0] += len(crops)
+        if on_progress:
+            on_progress(min(done[0], total), total)
+        return out
+
+    g._run = counted
+    try:
+        B, S, K, n_tiles = g.predict_image(img_rgb, tile=TILE, overlap=OVERLAP, min_fov=MIN_FOV)
+    finally:
+        del g._run                                          # kembalikan metode asli
+    if len(S):                                              # threshold per kelas
+        thr = np.array([GDINO_THRESH[c] for c in C.CLASSES])
+        keep = S >= thr[K]
+        B, S, K = B[keep], S[keep], K[keep]
+    return B, S, K, n_tiles
+
+
 # --------------------------------------------------------------------------------------
 # 4. MENGGAMBAR HASIL + RINGKASAN
 # --------------------------------------------------------------------------------------
@@ -212,7 +261,7 @@ def looks_like_fundus(img_rgb: np.ndarray) -> bool:
     return bool(r - b >= 15)
 
 
-def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None):
+def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
     """Inti aplikasi. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik).
     Galat pengguna -> ValueError(pesan)."""
     if img_rgb is None:
@@ -236,7 +285,7 @@ def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None):
                          "dengan latar gelap di sekelilingnya). Unggah foto retina yang sesuai.")
 
     t0 = time.perf_counter()
-    B, S, K, n_tiles = detect(img_rgb, on_progress)
+    B, S, K, n_tiles = (detect_gdino if model == "gdino" else detect)(img_rgb, on_progress)
     seconds = time.perf_counter() - t0
     sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])      # hanya kelas yang diminta
     B, S, K = B[sel], S[sel], K[sel]
@@ -244,9 +293,9 @@ def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None):
     return draw_boxes(img_rgb, B, K), wanted, counts, n_tiles, seconds
 
 
-def run(img_rgb: np.ndarray | None, query: str, on_progress=None):
+def run(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
     """Seperti analyze(), tetapi hasilnya berupa (citra bertanda, teks ringkasan Markdown). Dipakai mode CLI."""
-    img, wanted, counts, n_tiles, seconds = analyze(img_rgb, query, on_progress)
+    img, wanted, counts, n_tiles, seconds = analyze(img_rgb, query, on_progress, model)
     return img, summarize(wanted, counts, n_tiles, seconds)
 
 
@@ -289,7 +338,7 @@ HEADER_HTML = """
     </div>
   </div>
   <div class="pills">
-    <span class="pill"><i class="dot" style="background:#5BD38B"></i>YOLOv8 tile 400</span>
+    <span class="pill"><i class="dot" style="background:#5BD38B"></i>YOLOv8 / Grounding DINO</span>
     <span class="pill pill-warn">Bukan diagnosis</span>
   </div>
 </header>
@@ -319,7 +368,26 @@ def status_error(message: str) -> str:
             f'<p class="status-text">{esc(message)}</p></div>')
 
 
-def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float) -> str:
+def status_loading(done: int, total: int, elapsed: float, model: str = "yolo") -> str:
+    """Panel loading di kartu Ringkasan. total == 0: model masih disiapkan (bar tanpa persentase)."""
+    if total:
+        pct = round(100 * done / total)
+        text = f"Memeriksa potongan citra {done} dari {total}"
+        bar = (f'<div class="bar" role="progressbar" aria-label="Progres pemeriksaan" aria-valuemin="0" '
+               f'aria-valuemax="100" aria-valuenow="{pct}"><i style="width:{pct}%"></i></div>')
+        meta = f"{pct}% · {elapsed:.0f} detik"
+    else:
+        text = "Menyiapkan model dan memeriksa citra"
+        bar = '<div class="bar bar-wait" role="progressbar" aria-label="Menyiapkan model"><i></i></div>'
+        meta = f"{elapsed:.0f} detik"
+    hint = ("Grounding DINO membutuhkan sekitar 1 menit per citra di CPU. Pemakaian pertama lebih lama karena model dimuat."
+            if model == "gdino" else "Pemakaian pertama lebih lama karena model dimuat.")
+    return (f'<div class="status status-loading" aria-busy="true"><p class="status-title">Sedang memproses</p>'
+            f'<p class="status-text">{esc(text)}</p>{bar}'
+            f'<p class="fine">{esc(meta)} · Model: {esc(MODEL_NAME[model])}</p><p class="fine">{esc(hint)}</p></div>')
+
+
+def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float, model: str = "yolo") -> str:
     total = sum(counts[c] for c in wanted)
     stats = [(f"{total}", "Tanda terdeteksi"), (f"{n_tiles}", "Potongan diperiksa"), (f"{seconds:.1f}".replace(".", ","), "Detik proses")]
     stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for v, k in stats)
@@ -337,23 +405,45 @@ def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, secon
         note = ""
     return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
             f'<ul class="rows">{"".join(rows)}</ul>'
+            f'<p class="fine">Model: {esc(MODEL_NAME[model])}.</p>'
             f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
 
 
 def build_ui():
     import gradio as gr
 
-    def handler(img, query, progress=gr.Progress()):
+    def handler(img, query, model):
+        """Generator: selama model bekerja, kartu Ringkasan menampilkan panel loading sendiri (bukan overlay
+        bawaan Gradio yang menimpa dua kartu sekaligus). Pekerjaan berat jalan di thread terpisah."""
+        state = {"done": 0, "total": 0}
+        box: dict = {}
+
         def on_progress(done, total):
-            progress((done, total), desc=f"Memeriksa potongan citra ({done}/{total})")
-        try:
-            progress(0, desc="Menyiapkan model…")
-            get_model()                           # muat model dulu (hanya lama pada pemakaian pertama)
-            out, wanted, counts, n_tiles, seconds = analyze(img, query, on_progress)
-        except (ValueError, FileNotFoundError) as e:   # galat yang bisa dimengerti pengguna / bobot belum ada
-            return gr.update(visible=True), gr.update(value=None, visible=False), status_error(str(e))
-        return (gr.update(visible=False), gr.update(value=out, visible=True),
-                status_result(wanted, counts, n_tiles, seconds))
+            state["done"], state["total"] = done, total
+
+        def work():
+            try:
+                box["res"] = analyze(img, query, on_progress, model)
+            except (ValueError, FileNotFoundError) as e:     # galat yang bisa dimengerti pengguna / bobot belum ada
+                box["err"] = str(e)
+            except Exception as e:                           # galat tak terduga: tampilkan ramah, jejak di terminal
+                traceback.print_exc()
+                box["err"] = f"Terjadi galat saat memproses citra ({type(e).__name__}). Coba lagi atau gunakan citra lain."
+
+        t0 = time.perf_counter()
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+        th.join(0.25)                                        # galat input (citra/perintah) selesai di sini, tanpa kedip loading
+        while th.is_alive():
+            yield (gr.update(visible=True), gr.update(value=None, visible=False),
+                   status_loading(state["done"], state["total"], time.perf_counter() - t0, model))
+            th.join(0.4)
+        if "err" in box:
+            yield gr.update(visible=True), gr.update(value=None, visible=False), status_error(box["err"])
+            return
+        out, wanted, counts, n_tiles, seconds = box["res"]
+        yield (gr.update(visible=False), gr.update(value=out, visible=True),
+               status_result(wanted, counts, n_tiles, seconds, model))
 
     def setter(text):
         return lambda: text
@@ -370,6 +460,8 @@ def build_ui():
                                "video": {"width": {"ideal": 1920}, "height": {"ideal": 1080}}}))
                     query = gr.Textbox(label="Perintah", placeholder="contoh: tunjukkan pendarahan",
                                        lines=1, max_lines=1, elem_id="query")
+                    model_sel = gr.Radio(MODEL_CHOICES, value="yolo", label="Model", elem_id="model-sel",
+                                         info="YOLOv8 beberapa detik. Grounding DINO sekitar 1 menit per citra di CPU.")
                     btn = gr.Button("Tunjukkan tanda", variant="primary", elem_id="go")
                 with gr.Group(elem_classes="card"):
                     gr.HTML(_card_head("Perintah cepat", "mengisi kolom perintah"))
@@ -389,8 +481,10 @@ def build_ui():
         for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
             b.click(setter(v), None, query)
         outs = [placeholder, out_img, status]
-        btn.click(handler, [inp, query], outs)
-        query.submit(handler, [inp, query], outs)
+        # show_progress="hidden": loading ditampilkan panel sendiri; trigger_mode="once": klik ganda diabaikan saat proses jalan
+        kw = dict(show_progress="hidden", trigger_mode="once")
+        btn.click(handler, [inp, query, model_sel], outs, **kw)
+        query.submit(handler, [inp, query, model_sel], outs, **kw)
     return demo
 
 
@@ -407,13 +501,14 @@ def main():
     ap.add_argument("--query", default="tanda retinopati diabetik")
     ap.add_argument("--out", default=None, help="jalur berkas hasil (kalau kosong, hanya cetak ringkasan)")
     ap.add_argument("--port", type=int, default=7860)
+    ap.add_argument("--model", choices=["yolo", "gdino"], default="yolo", help="model untuk mode --image")
     a = ap.parse_args()
     if a.image:
         bgr = cv2.imread(a.image)
         if bgr is None:
             sys.exit(f"Tidak bisa membaca citra: {a.image}")
         try:
-            img, md = run(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), a.query)
+            img, md = run(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), a.query, model=a.model)
         except ValueError as e:
             sys.exit(f"Galat: {e}")
         print(md)

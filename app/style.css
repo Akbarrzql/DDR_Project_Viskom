@@ -135,6 +135,11 @@ html body .gradio-container button:focus-visible, html body .gradio-container in
 .status-empty { align-items: center; text-align: center; padding: 16px 0; }
 .status-error { padding: 16px; border-radius: 8px; border: 1px solid #6B3434; background: #231516; }
 .status-error .status-title { color: var(--danger); }
+.status-loading { padding: 8px 0; }
+.bar { height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--primary); border-radius: 4px; transition: width .3s ease; }
+.bar-wait i { width: 35%; animation: bar-slide 1.2s ease-in-out infinite; }
+@keyframes bar-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; }
 .stat { display: flex; flex-direction: column; gap: 4px; }
 .stat b { font-size: 32px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
