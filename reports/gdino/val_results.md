@@ -1,42 +1,55 @@
-# Hasil Fine-tuning Grounding DINO tiny (tile 400)
+# Hasil Validasi Grounding DINO (fine-tune)
 
-Model: Grounding DINO tiny; Swin dan BERT dibekukan (35,8 M dari 172,3 M parameter dilatih).
-Prompt latih: "microaneurysm . hemorrhage . hard exudate . soft exudate ."
-Pengaturan: tile 400 diperbesar 800 px, AdamW lr 1e-4 (1e-5 mulai epoch 9), weight decay 1e-4,
-grad clip 0,1, bf16, batch efektif 8 (batch 1 x akumulasi 8), 12 epoch, 20% tile tanpa lesi per epoch.
-Evaluasi: AP50 per kelas (pycocotools), tingkat tile. Split test belum dibuka.
+Model: Grounding DINO tiny, fine-tune 12 epoch pada tile 400 (head + encoder/decoder dilatih, backbone Swin + BERT dibeku).
+Checkpoint terpilih: **epoch 12** (`final_ep12.pt`). Split test belum dibuka.
 
-## 1. AP50 val penuh
-| Kelas | Zero-shot | GDINO ep3 | GDINO ep12 | YOLOv8 t400 |
-|---|---|---|---|---|
-| MA | 0,000 | 0,156 | 0,171 | 0,177 |
-| HE | 0,000 | 0,188 | 0,194 | 0,385 |
-| EX | 0,000 | 0,233 | 0,214 | 0,324 |
-| SE | 0,000 | 0,307 | 0,235 | 0,515 |
-| mAP50 | 0,000 | 0,221 | 0,204 | 0,350 |
+## 1. Evaluasi resmi: citra val utuh (149 citra, tiling 400, overlap 128, NMS 0,5, IoU 0,5)
 
-Checkpoint utama: epoch 3 (best.pt, salinan best_ep3_final.pt), dipilih dari mAP50 val penuh tertinggi.
+Pipeline sama dengan YOLO (`src/tiling.py`), sehingga angkanya sebanding.
 
-## 2. Kurva per epoch (subset 600 tile val, seed 0)
-mAP50: 0,098 / 0,121 / 0,236 / 0,199 / 0,186 / 0,183 / 0,155 / 0,157 / 0,191 / 0,214 / 0,199 / 0,207
-Puncak di epoch 3; turun di epoch 4-8 (lr 1e-4); naik lagi setelah lr turun (epoch 9-12).
-
-## 3. Analisis kegagalan (300 tile val, epoch 3, NMS 0,5, ambang per kelas dari F1 tertinggi)
-- Dari 927 lesi GT: 309 ditemukan (33%), 604 terlewat (65%), 14 salah kelas (1,5%).
-- Salah kelas hampir semuanya MA dan HE yang tertukar.
-- Recall dan precision: MA 0,29/0,40; HE 0,32/0,44; EX 0,34/0,32; SE 0,63/0,57.
-- EX menghasilkan false positive terbanyak pada latar (250).
-- Recall naik seiring ukuran lesi: EX <8 px 0,12 vs 8-16 px 0,45; HE <8 px 0,00 vs >=32 px 0,56.
-- Sel dengan n kecil (HE <8 px n=14, SE <16 px n=2, MA 16-32 px n=28) tidak ditafsirkan.
-- Berkas: failure_summary.csv, failure_by_size.csv, failure_confusion.csv, thresholds.json, qualitative/.
-
-## 4. Gaya prompt (600 tile val, epoch 3)
-| Prompt | MA | HE | EX | SE | mAP50 |
+| Model | MA | HE | EX | SE | mAP50 |
 |---|---|---|---|---|---|
-| nama_lesi | 0,176 | 0,188 | 0,207 | 0,371 | 0,236 |
-| awam_en (small red dot . red blot . yellow patch . white fluffy patch .) | 0,152 | 0,030 | 0,133 | 0,308 | 0,156 |
-| awam_en2 (red dot . bleeding . yellow spot . cotton wool spot .) | 0,150 | 0,075 | 0,207 | 0,228 | 0,165 |
-| awam_id (titik merah kecil . pendarahan . bercak kuning . bercak putih .) | 0,163 | 0,002 | 0,000 | 0,001 | 0,042 |
+| GDINO epoch 12 (terpilih) | 0,296 | 0,319 | 0,359 | 0,416 | **0,347** |
+| GDINO epoch 3 | 0,249 | 0,299 | 0,342 | 0,368 | 0,314 |
+| YOLOv8 tile 400 | 0,177 | 0,385 | 0,324 | 0,515 | **0,350** |
+| GDINO zero-shot | ~0 | ~0 | ~0 | ~0 | ~0 |
 
-Kesimpulan: istilah awam dan bahasa Indonesia diterjemahkan ke nama lesi baku lewat kamus
-LAYMAN_TERMS sebelum dikirim ke model.
+GDINO epoch 12 unggul di MA dan EX; YOLO unggul di HE dan SE; mAP50 keseluruhan hampir sejajar (0,347 vs 0,350).
+Kecepatan GDINO: median 5,3 detik/citra (58 tile/citra, RTX 3070).
+
+## 2. Precision / Recall / F1 (citra val utuh, IoU 0,5)
+
+Threshold dipilih per kelas yang memaksimalkan F1 pada val (sedikit optimistis).
+
+GDINO epoch 12:
+
+| Kelas | Threshold | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|---|
+| MA | 0,26 | 0,398 | 0,281 | 0,329 | 717 | 1085 | 1839 |
+| HE | 0,23 | 0,433 | 0,376 | 0,403 | 505 | 661 | 837 |
+| EX | 0,27 | 0,442 | 0,360 | 0,397 | 691 | 873 | 1229 |
+| SE | 0,22 | 0,532 | 0,499 | 0,515 | 174 | 153 | 175 |
+| Macro | | 0,451 | 0,379 | **0,411** | | | |
+
+GDINO epoch 3 (pembanding): macro-F1 0,366 (MA 0,269 | HE 0,375 | EX 0,371 | SE 0,450).
+
+File: `reports/gdino/f1_val_ep12.csv`, `reports/gdino/f1_val_ep3.csv`.
+
+## 3. Pemilihan epoch
+
+Aturan ditetapkan sebelum angka epoch 12 di citra utuh keluar: epoch 12 dipakai bila mAP50 citra utuh lebih tinggi dari epoch 3 dengan selisih > 0,01. Selisih = 0,033, dan keempat kelas naik.
+
+Catatan: pemilihan awal memakai mAP50 per tile (subset 600 tile val) yang memuncak di epoch 3 (0,236), lalu turun saat LR 1e-4 dan naik lagi setelah LR diturunkan di epoch 9. Pada metrik citra utuh urutannya terbalik (epoch 12 > epoch 3). Metrik pemilihan model sebaiknya sama dengan metrik pelaporan.
+
+mAP50 per tile per epoch 1-12 (subset 600 tile): 0,098 / 0,121 / 0,236 / 0,199 / 0,186 / 0,183 / 0,155 / 0,157 / 0,191 / 0,214 / 0,199 / 0,207.
+
+Val penuh per tile (TIDAK sebanding dengan YOLO citra utuh):
+- epoch 3: MA 0,156 | HE 0,188 | EX 0,233 | SE 0,307 | mAP50 0,221
+- epoch 12: MA 0,171 | HE 0,194 | EX 0,214 | SE 0,235 | mAP50 0,204
+
+## 4. Catatan keterbatasan
+
+- Checkpoint dipilih memakai val (dua kandidat: epoch 3 dan 12); test tidak dipakai.
+- Threshold F1 dan analisis kegagalan dipilih pada data val yang sama (optimistis).
+- Analisis kegagalan dan studi prompt dilakukan pada checkpoint epoch 3 dan tingkat tile; belum diulang untuk epoch 12.
+- Selisih angka tile vs citra utuh belum dijelaskan secara eksperimen.

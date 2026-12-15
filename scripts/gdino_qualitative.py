@@ -1,6 +1,6 @@
 """Analisis kualitatif dan kegagalan Grounding DINO (val, tile 400).
-Jalankan: python -m scripts.gdino_qualitative --n 300
-Keluaran (reports/gdino/): qualitative/*.jpg, failure_summary.csv, failure_by_size.csv,
+Jalankan: python -m scripts.gdino_qualitative --n 300 --ckpt models/gdino-ft/final_ep12.pt --out reports/gdino_ep12
+Keluaran (folder --out, bawaan reports/gdino): qualitative/*.jpg, failure_summary.csv, failure_by_size.csv,
                            failure_confusion.csv, thresholds.json
 """
 from __future__ import annotations
@@ -14,7 +14,6 @@ from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
 warnings.simplefilter("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "data" / "yolo" / "t400"
-OUT = ROOT / "reports" / "gdino"
 CLASSES = ["MA", "HE", "EX", "SE"]
 COLOR = {0: (230, 25, 75), 1: (245, 130, 48), 2: (255, 225, 25), 3: (70, 240, 240)}
 PROMPT = "microaneurysm . hemorrhage . hard exudate . soft exudate ."
@@ -22,11 +21,13 @@ dev = "cuda"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--n", type=int, default=300, help="jumlah tile val yang dianalisis")
-ap.add_argument("--ckpt", default="models/gdino-ft/best_ep3_final.pt")
+ap.add_argument("--ckpt", default="models/gdino-ft/final_ep12.pt")
 ap.add_argument("--nms", type=float, default=0.5, help="IoU NMS per kelas; 0 = tanpa NMS")
 ap.add_argument("--gallery", type=int, default=6, help="jumlah gambar per kategori galeri")
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--out", default="reports/gdino", help="folder keluaran (relatif ke root project)")
 a = ap.parse_args()
+OUT = ROOT / a.out
 (OUT / "qualitative").mkdir(parents=True, exist_ok=True)
 
 
