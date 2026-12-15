@@ -1,0 +1,159 @@
+/* Penunjuk Tanda Retinopati Diabetik: tema gelap. Skala jarak kelipatan 8 px.
+   Warna aksen hanya dari warna kotak lesi (merah, oranye, kuning, cyan) yang dipakai di legenda dan hitungan. */
+
+:root, .dark, .gradio-container {
+  color-scheme: dark;
+  --ink: #0C0F10;        /* latar halaman */
+  --panel: #14181A;      /* kartu */
+  --panel-2: #1B2123;    /* kolom input, tombol sekunder */
+  --line: #2B3336;       /* garis tepi */
+  --text: #ECEFEE;       /* kontras 15:1 di atas panel */
+  --muted: #9AA6A4;      /* kontras 6.9:1 di atas panel */
+  --primary: #F1EFE8;
+  --focus: #8FD3FF;
+  --danger: #FF8A80;
+
+  --body-background-fill: var(--ink);
+  --background-fill-primary: var(--panel);
+  --background-fill-secondary: var(--panel-2);
+  --block-background-fill: transparent;
+  --block-border-color: transparent;
+  --block-border-width: 0px;
+  --block-shadow: none;
+  --block-padding: 0px;
+  --border-color-primary: var(--line);
+  --body-text-color: var(--text);
+  --body-text-color-subdued: var(--muted);
+  --block-label-text-color: var(--muted);
+  --block-title-text-color: var(--muted);
+  --block-title-background-fill: transparent;
+  --block-label-background-fill: transparent;
+  --input-background-fill: var(--panel-2);
+  --input-background-fill-focus: var(--panel-2);
+  --input-border-color: var(--line);
+  --input-border-color-focus: var(--focus);
+  --input-shadow: none;
+  --input-shadow-focus: 0 0 0 2px var(--focus);
+  --input-placeholder-color: #8A9694;
+  --button-primary-background-fill: var(--primary);
+  --button-primary-background-fill-hover: #FFFFFF;
+  --button-primary-text-color: #101312;
+  --button-primary-text-color-hover: #101312;
+  --button-primary-background-fill-focus: var(--primary);
+  --button-primary-text-color-focus: #101312;
+  --button-primary-border-color: var(--primary);
+  --button-secondary-background-fill: var(--panel-2);
+  --button-secondary-background-fill-hover: #232B2E;
+  --button-secondary-text-color: var(--text);
+  --button-secondary-border-color: var(--line);
+  --button-large-radius: 8px;
+  --button-small-radius: 8px;
+  --radius-lg: 8px;
+  --shadow-drop: none;
+  --shadow-drop-lg: none;
+  --font: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, .gradio-container, gradio-app {
+  background: var(--ink) !important;
+  font-family: var(--font) !important;
+  color: var(--text);
+}
+.gradio-container { width: min(1152px, 100%) !important; max-width: 1152px !important; margin: 0 auto !important; padding: 0 24px 48px !important; }
+.gradio-container footer { display: none !important; }
+.gradio-container .main { padding-left: 0 !important; padding-right: 0 !important; }
+
+/* ---------- header ---------- */
+#header, #header .html-container, #header .prose { width: 100% !important; max-width: none !important; padding: 0 !important; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 24px 0; border-bottom: 1px solid var(--line); margin-bottom: 24px;
+}
+.brand { display: flex; align-items: center; gap: 16px; }
+.logo svg { stroke: #101312 !important; }
+.logo {
+  width: 40px; height: 40px; border-radius: 8px; background: var(--primary); color: #101312;
+  display: grid; place-items: center; flex: none;
+}
+.topbar h1 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.topbar p { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--text);
+}
+.pill-warn { color: #FFD28A; border-color: #5A4721; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot-lg { width: 14px; height: 14px; }
+
+/* ---------- fokus keyboard (terlihat di semua elemen interaktif) ---------- */
+html body .gradio-container button:focus-visible, html body .gradio-container input:focus-visible {
+  outline: 2px solid var(--focus) !important; outline-offset: 2px !important;
+}
+
+/* ---------- kartu ---------- */
+#main-row { gap: 24px; align-items: flex-start; }
+#main-row > .column, #main-row > div { gap: 16px; }
+.card {
+  background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: 12px !important;
+  padding: 24px !important; gap: 16px !important; overflow: visible !important;
+}
+.card .card { border: 0 !important; padding: 0 !important; background: transparent !important; border-radius: 0 !important; }
+.card .styler { background: transparent !important; border: 0 !important; padding: 0 !important; gap: 16px !important; display: flex; flex-direction: column; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
+.card-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text); }
+.card-hint { font-size: 13px; line-height: 20px; color: var(--muted); }
+
+/* area unggah dan hasil */
+#inp-img, #out-img { border-radius: 8px; overflow: hidden; border: 1px dashed var(--line); background: var(--panel-2); }
+#out-img { border-style: solid; }
+#inp-img button, #out-img button { color: var(--text); }
+.empty-image {
+  min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted);
+}
+.empty-image p { margin: 0; font-size: 14px; }
+
+/* kolom perintah + tombol utama */
+.card .form { background: transparent !important; border: 0 !important; box-shadow: none !important; gap: 8px !important; }
+#query label > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+#query textarea, #query input { font-size: 15px; min-height: 40px; }
+#go, #go:hover, #go:focus, #go:active { color: #101312 !important; }
+#go { height: 48px; font-size: 15px; font-weight: 700; border-radius: 8px; }
+
+/* perintah cepat: 2x2 + satu baris penuh */
+.chips { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip { min-height: 40px; font-size: 14px; font-weight: 600; border: 1px solid var(--line) !important; }
+.chip-wide { width: 100%; }
+.card:has(.chip), .card:has(.chip) .styler { gap: 8px !important; }
+.card:has(.chip) .card-head { margin-bottom: 8px; }
+
+/* ---------- panel ringkasan ---------- */
+.status { display: flex; flex-direction: column; gap: 16px; }
+.status-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text); }
+.status-text { margin: 0; font-size: 14px; line-height: 22px; color: var(--muted); max-width: 64ch; }
+.status-empty { align-items: center; text-align: center; padding: 16px 0; }
+.status-error { padding: 16px; border-radius: 8px; border: 1px solid #6B3434; background: #231516; }
+.status-error .status-title { color: var(--danger); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat b { font-size: 32px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stat span { font-size: 13px; line-height: 20px; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rows-key { width: 100%; text-align: left; }
+.rows li { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.row-name { flex: 1; font-size: 15px; line-height: 22px; display: flex; flex-direction: column; }
+.row-name small { font-size: 13px; line-height: 20px; color: var(--muted); }
+.row-count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fine { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); max-width: 64ch; }
+
+/* ---------- responsif dan gerak ---------- */
+@media (max-width: 768px) {
+  html body .gradio-container { padding: 0 16px 32px !important; }
+  .card-hint { display: none; }
+  #main-row { flex-direction: column; }
+  #main-row > .column { width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; }
+  .card { padding: 16px !important; }
+  .stat b { font-size: 24px; line-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

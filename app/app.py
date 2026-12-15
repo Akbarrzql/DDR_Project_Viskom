@@ -15,6 +15,7 @@ Alat bantu skrining, BUKAN alat diagnosis.
 from __future__ import annotations
 
 import argparse
+from html import escape as esc
 import re
 import sys
 import time
@@ -52,6 +53,11 @@ DISCLAIMER = (
     "Model bisa melewatkan lesi (terutama yang sangat kecil) dan bisa salah menandai. "
     "Keputusan medis tetap di tangan dokter."
 )
+
+# Versi teks polos untuk tampilan web (tanpa Markdown)
+DISCLAIMER_PLAIN = ("Alat bantu skrining, bukan diagnosis. Hasil ini hanya menandai area yang mungkin berupa lesi. "
+                    "Model bisa melewatkan lesi (terutama yang sangat kecil) dan bisa salah menandai. "
+                    "Keputusan medis tetap di tangan dokter.")
 
 # --------------------------------------------------------------------------------------
 # 2. MENERJEMAHKAN PERINTAH TEKS -> KELAS LESI (YOLO tidak paham bahasa, jadi pakai kamus)
@@ -206,8 +212,9 @@ def looks_like_fundus(img_rgb: np.ndarray) -> bool:
     return bool(r - b >= 15)
 
 
-def run(img_rgb: np.ndarray | None, query: str, on_progress=None):
-    """Inti aplikasi. Mengembalikan (citra bertanda, teks ringkasan). Galat pengguna -> ValueError(pesan)."""
+def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None):
+    """Inti aplikasi. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik).
+    Galat pengguna -> ValueError(pesan)."""
     if img_rgb is None:
         raise ValueError("Unggah citra fundus (foto retina) dulu.")
     if img_rgb.ndim != 3 or img_rgb.shape[2] != 3:
@@ -234,7 +241,13 @@ def run(img_rgb: np.ndarray | None, query: str, on_progress=None):
     sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])      # hanya kelas yang diminta
     B, S, K = B[sel], S[sel], K[sel]
     counts = {c: int((K == C.CLASSES.index(c)).sum()) for c in wanted}
-    return draw_boxes(img_rgb, B, K), summarize(wanted, counts, n_tiles, seconds)
+    return draw_boxes(img_rgb, B, K), wanted, counts, n_tiles, seconds
+
+
+def run(img_rgb: np.ndarray | None, query: str, on_progress=None):
+    """Seperti analyze(), tetapi hasilnya berupa (citra bertanda, teks ringkasan Markdown). Dipakai mode CLI."""
+    img, wanted, counts, n_tiles, seconds = analyze(img_rgb, query, on_progress)
+    return img, summarize(wanted, counts, n_tiles, seconds)
 
 
 # --------------------------------------------------------------------------------------
@@ -242,6 +255,89 @@ def run(img_rgb: np.ndarray | None, query: str, on_progress=None):
 # --------------------------------------------------------------------------------------
 EXAMPLES = [["tunjukkan pendarahan"], ["titik merah kecil"], ["bercak kuning"], ["bercak putih"],
             ["pendarahan dan bercak kuning"], ["tanda retinopati diabetik"]]
+
+# Perintah cepat: (teks tombol, isi kolom perintah). Tombol hanya mengisi kolom perintah.
+QUICK = [("Pendarahan", "tunjukkan pendarahan"), ("Titik merah kecil", "titik merah kecil"),
+         ("Bercak kuning", "bercak kuning"), ("Bercak putih", "bercak putih")]
+QUICK_ALL = ("Semua tanda", "tanda retinopati diabetik")
+
+
+# ---- potongan HTML untuk tampilan (tidak menyentuh logika model) ----------------------------------
+def _hex(cls: str) -> str:
+    r, g, b = C.CLASS_COLOR[cls]
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def _card_head(title: str, hint: str = "") -> str:
+    hint_html = f'<span class="card-hint">{esc(hint)}</span>' if hint else ""
+    return f'<div class="card-head"><h2>{esc(title)}</h2>{hint_html}</div>'
+
+
+HEADER_HTML = """
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16Z"/><circle cx="16" cy="16" r="4.5"/>
+        <path d="M16 3v3M16 26v3"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Penunjuk Tanda Retinopati Diabetik</h1>
+      <p>Tunjukkan lokasi lesi di foto retina dengan perintah teks</p>
+    </div>
+  </div>
+  <div class="pills">
+    <span class="pill"><i class="dot" style="background:#5BD38B"></i>YOLOv8 tile 400</span>
+    <span class="pill pill-warn">Bukan diagnosis</span>
+  </div>
+</header>
+"""
+
+PLACEHOLDER_HTML = (
+    '<div class="empty-image" role="img" aria-label="Belum ada hasil penandaan">'
+    '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" '
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="4"/>'
+    '<circle cx="18" cy="20" r="3"/><path d="m6 33 10-9 9 8 6-5 11 9"/></svg>'
+    '<p>Citra bertanda muncul di sini</p></div>')
+
+
+def status_empty() -> str:
+    rows = "".join(
+        f'<li><i class="dot" style="background:{_hex(c)}"></i>'
+        f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span></li>'
+        for c, (_, awam, medis) in LEGEND.items())
+    return ('<div class="status status-empty"><p class="status-title">Belum ada hasil</p>'
+            '<p class="status-text">Unggah citra fundus, ketik perintah atau pilih perintah cepat, '
+            'lalu tekan <b>Tunjukkan tanda</b>. Kotak pada citra akan berwarna seperti ini:</p>'
+            f'<ul class="rows rows-key">{rows}</ul></div>')
+
+
+def status_error(message: str) -> str:
+    return (f'<div class="status status-error" role="alert"><p class="status-title">Belum bisa diproses</p>'
+            f'<p class="status-text">{esc(message)}</p></div>')
+
+
+def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float) -> str:
+    total = sum(counts[c] for c in wanted)
+    stats = [(f"{total}", "Tanda terdeteksi"), (f"{n_tiles}", "Potongan diperiksa"), (f"{seconds:.1f}".replace(".", ","), "Detik proses")]
+    stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for v, k in stats)
+    rows = []
+    for c in wanted:
+        _, awam, medis = LEGEND[c]
+        rows.append(f'<li><i class="dot" style="background:{_hex(c)}"></i>'
+                    f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span>'
+                    f'<b class="row-count">{counts[c]}</b></li>')
+    if total == 0:
+        note = ('<p class="status-title">Tidak terdeteksi tanda DR</p>'
+                '<p class="status-text">Pada jenis tanda yang diminta, model tidak menemukan lesi. '
+                'Ini <b>bukan</b> berarti pemeriksaan sudah aman atau tidak ada diabetes.</p>')
+    else:
+        note = ""
+    return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
+            f'<ul class="rows">{"".join(rows)}</ul>'
+            f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
 
 
 def build_ui():
@@ -253,29 +349,56 @@ def build_ui():
         try:
             progress(0, desc="Menyiapkan model…")
             get_model()                           # muat model dulu (hanya lama pada pemakaian pertama)
-            return run(img, query, on_progress)
-        except ValueError as e:                  # galat yang bisa dimengerti pengguna
-            raise gr.Error(str(e))
-        except FileNotFoundError as e:           # bobot model belum ada
-            raise gr.Error(str(e))
+            out, wanted, counts, n_tiles, seconds = analyze(img, query, on_progress)
+        except (ValueError, FileNotFoundError) as e:   # galat yang bisa dimengerti pengguna / bobot belum ada
+            return gr.update(visible=True), gr.update(value=None, visible=False), status_error(str(e))
+        return (gr.update(visible=False), gr.update(value=out, visible=True),
+                status_result(wanted, counts, n_tiles, seconds))
+
+    def setter(text):
+        return lambda: text
 
     with gr.Blocks(title="Penunjuk Tanda Retinopati Diabetik") as demo:
-        gr.Markdown("# Penunjuk Lokasi Tanda Retinopati Diabetik\n"
-                    "Unggah foto retina (citra fundus), ketik tanda yang ingin ditunjuk, lalu tekan **Tunjukkan**.")
-        gr.Markdown(DISCLAIMER)
-        gr.Markdown(legend_markdown())
-        with gr.Row():
-            with gr.Column():
-                inp = gr.Image(label="Citra fundus", type="numpy", image_mode="RGB")
-                query = gr.Textbox(label="Perintah", placeholder="contoh: tunjukkan pendarahan")
-                gr.Examples(examples=EXAMPLES, inputs=[query], label="Contoh perintah")
-                btn = gr.Button("Tunjukkan", variant="primary")
-            with gr.Column():
-                out_img = gr.Image(label="Hasil", type="numpy")
-                out_txt = gr.Markdown()
-        btn.click(handler, [inp, query], [out_img, out_txt])
-        query.submit(handler, [inp, query], [out_img, out_txt])
+        gr.HTML(HEADER_HTML, elem_id="header")
+        with gr.Row(elem_id="main-row"):
+            with gr.Column(scale=1, min_width=320):
+                with gr.Group(elem_classes="card"):
+                    gr.HTML(_card_head("Citra fundus", "unggah JPG/PNG atau ambil dari kamera"))
+                    inp = gr.Image(label="Citra fundus", show_label=False, type="numpy", image_mode="RGB",
+                                   sources=["upload", "webcam", "clipboard"], height=320, elem_id="inp-img",
+                           webcam_options=gr.WebcamOptions(mirror=False, constraints={
+                               "video": {"width": {"ideal": 1920}, "height": {"ideal": 1080}}}))
+                    query = gr.Textbox(label="Perintah", placeholder="contoh: tunjukkan pendarahan",
+                                       lines=1, max_lines=1, elem_id="query")
+                    btn = gr.Button("Tunjukkan tanda", variant="primary", elem_id="go")
+                with gr.Group(elem_classes="card"):
+                    gr.HTML(_card_head("Perintah cepat", "mengisi kolom perintah"))
+                    with gr.Row(elem_classes="chips"):
+                        chip_btns = [(gr.Button(t, size="sm", elem_classes="chip"), v) for t, v in QUICK]
+                    chip_all = gr.Button(QUICK_ALL[0], size="sm", elem_classes="chip chip-wide")
+            with gr.Column(scale=1, min_width=320):
+                with gr.Group(elem_classes="card"):
+                    gr.HTML(_card_head("Hasil penandaan", "kotak berwarna sesuai perintah"))
+                    placeholder = gr.HTML(PLACEHOLDER_HTML)
+                    out_img = gr.Image(label="Hasil penandaan", show_label=False, type="numpy",
+                                       interactive=False, visible=False, height=320, elem_id="out-img")
+                with gr.Group(elem_classes="card"):
+                    gr.HTML(_card_head("Ringkasan hasil"))
+                    status = gr.HTML(status_empty())
+
+        for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
+            b.click(setter(v), None, query)
+        outs = [placeholder, out_img, status]
+        btn.click(handler, [inp, query], outs)
+        query.submit(handler, [inp, query], outs)
     return demo
+
+
+# CSS dan skrip kecil dipasang lewat launch() (Gradio 6). Warna aksen halaman = warna kotak lesi.
+CSS = (Path(__file__).with_name("style.css")).read_text(encoding="utf-8")
+HEAD = ("<script>document.documentElement.classList.add('dark');</script>"
+        '<link rel="preconnect" href="https://fonts.googleapis.com">'
+        '<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">')
 
 
 def main():
@@ -298,7 +421,7 @@ def main():
             cv2.imwrite(a.out, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
             print(f"\nHasil disimpan: {a.out}")
     else:
-        build_ui().launch(server_port=a.port)
+        build_ui().launch(server_port=a.port, css=CSS, head=HEAD)
 
 
 if __name__ == "__main__":
