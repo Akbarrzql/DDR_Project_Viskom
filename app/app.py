@@ -3,6 +3,8 @@
 File: app/app.py
 Alur: unggah citra fundus + ketik perintah -> perintah diterjemahkan ke kelas lesi lewat kamus istilah awam
       -> citra dipotong tile 400 -> YOLOv8 -> kotak digabung (NMS) -> threshold per kelas -> kotak berwarna.
+Atribut (opsional, mis. "pendarahan terbesar", "bercak kuning di separuh atas"): setelah deteksi, aturan Python di
+src/queries.py (sama dengan evaluasi 8.4) memilih kotak yang cocok. Model tidak memahami kata "terbesar".
 
 Jalankan web (dari folder repo, dengan .venv aktif):
   python -m app.app
@@ -28,6 +30,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import config as C  # noqa: E402
+from src import queries as Q  # noqa: E402   (aturan atribut yang SAMA dengan evaluasi 8.4)
 from src.tiling import filter_tile_boxes, fov_small, merge_tile_predictions, windows_for_image  # noqa: E402
 
 # --------------------------------------------------------------------------------------
@@ -123,6 +126,60 @@ def parse_query(query: str) -> list[str]:
     if not found and any(re.search(_pat(g), text) for g in _GENERIC):   # 3) "semua lesi" -> keempatnya
         found = set(C.CLASSES)
     return [c for c in C.CLASSES if c in found]
+
+
+# --------------------------------------------------------------------------------------
+# 2b. ATRIBUT GEOMETRI ("terbesar", "di separuh atas", ...): dipilih aturan Python, BUKAN model
+# --------------------------------------------------------------------------------------
+# Model mendeteksi semua kotak untuk satu jenis lesi; aturan di src/queries.py (sama dengan evaluasi 8.4)
+# lalu memilih kotak yang cocok. Frasa utama = nama atribut (mis. "paling kiri"); sisanya sinonim yang wajar.
+_ATTR_SYNONYMS = {
+    "terbesar": ["paling besar", "terluas", "paling luas"],
+    "terkecil": ["paling kecil"],
+    "paling_atas": ["teratas"],
+    "paling_bawah": ["terbawah"],
+    "paling_kiri": ["terkiri"],
+    "paling_kanan": ["terkanan"],
+    "separuh_atas": ["setengah atas", "bagian atas"],
+    "separuh_bawah": ["setengah bawah", "bagian bawah"],
+    "separuh_kiri": ["setengah kiri", "bagian kiri"],
+    "separuh_kanan": ["setengah kanan", "bagian kanan"],
+}
+ATTR_LABEL = {a: a.replace("_", " ") for a in Q.ATTRIBUTES}            # untuk ditampilkan: "paling kiri", "separuh atas"
+_ATTR_TERMS = sorted(((_norm(t), a) for a in Q.ATTRIBUTES for t in [ATTR_LABEL[a], *_ATTR_SYNONYMS[a]]),
+                     key=lambda p: len(p[0]), reverse=True)            # frasa terpanjang dicocokkan dulu
+
+
+def parse_attribute(query: str) -> tuple[str | None, str]:
+    """Cari kata atribut di perintah. Kembalikan (atribut atau None, teks tanpa kata atribut).
+    Dua atribut berbeda dalam satu perintah -> ValueError (versi ini mendukung satu atribut per perintah)."""
+    text, found = _norm(query or ""), []
+    for term, attr in _ATTR_TERMS:
+        if re.search(_pat(term), text):
+            if attr not in found:
+                found.append(attr)
+            text = re.sub(_pat(term), " ", text)
+    if len(found) > 1:
+        raise ValueError("Pakai satu atribut saja per perintah (ditemukan: "
+                         + ", ".join(f"“{ATTR_LABEL[a]}”" for a in found) + ").")
+    return (found[0] if found else None), re.sub(r"\s+", " ", text).strip()
+
+
+def parse_command(query: str) -> tuple[list[str], str | None]:
+    """Perintah lengkap -> (daftar kelas lesi, atribut atau None). Contoh: "pendarahan terbesar" -> (["HE"], "terbesar")."""
+    attr, rest = parse_attribute(query)
+    return parse_query(rest), attr
+
+
+def _attr_mask(B: np.ndarray, K: np.ndarray, wanted: list[str], attr: str, hw: tuple[int, int]) -> np.ndarray:
+    """Mask boolean per kotak: lolos atribut. Atribut dijalankan PER jenis lesi, pada kotak yang sudah lolos
+    threshold (urutan yang sama dengan scripts/eval_queries.py)."""
+    keep = np.zeros(len(K), bool)
+    for c in wanted:
+        idx = np.where(K == C.CLASSES.index(c))[0]
+        if len(idx):
+            keep[idx[Q.select(B[idx], attr, hw)]] = True
+    return keep
 
 
 # --------------------------------------------------------------------------------------
@@ -223,9 +280,13 @@ def detect_gdino(img_rgb: np.ndarray, on_progress=None):
 # --------------------------------------------------------------------------------------
 # 4. MENGGAMBAR HASIL + RINGKASAN
 # --------------------------------------------------------------------------------------
-def draw_boxes(img_rgb: np.ndarray, boxes: np.ndarray, cls_idx: np.ndarray) -> np.ndarray:
+def draw_boxes(img_rgb: np.ndarray, boxes: np.ndarray, cls_idx: np.ndarray, attr: str | None = None) -> np.ndarray:
     out = img_rgb.copy()
     thick = max(2, round(max(out.shape[:2]) / 700))
+    if attr and attr.startswith("separuh"):      # garis tengah putih: batas "separuh atas/bawah/kiri/kanan"
+        H, W = out.shape[:2]
+        p1, p2 = ((0, H // 2), (W, H // 2)) if attr in ("separuh_atas", "separuh_bawah") else ((W // 2, 0), (W // 2, H))
+        cv2.line(out, p1, p2, (255, 255, 255), max(1, thick - 1), cv2.LINE_AA)
     pad = 5     # lesi MA hanya ±8 px; kotak digambar sedikit lebih besar agar terlihat
     for (x1, y1, x2, y2), k in zip(boxes, cls_idx):
         cv2.rectangle(out, (int(x1) - pad, int(y1) - pad), (int(x2) + pad, int(y2) + pad),
@@ -240,18 +301,37 @@ def legend_markdown() -> str:
     return "**Arti warna kotak**\n\n" + "\n".join(rows)
 
 
-def summarize(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float) -> str:
+def _attr_note(attr: str) -> str:
+    return (f"Atribut “{ATTR_LABEL[attr]}” dipilih oleh aturan Python dari kotak yang dideteksi model "
+            "(aturan yang sama dengan evaluasi 8.4), bukan oleh model.")
+
+
+def _pool_total(wanted: list[str], pool: dict[str, int] | None) -> int:
+    return sum(pool[c] for c in wanted) if pool else 0
+
+
+def summarize(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float,
+              attr: str | None = None, pool: dict[str, int] | None = None) -> str:
     rows = ["| Warna | Jenis tanda | Istilah medis | Jumlah |", "|---|---|---|---|"]
     for c in wanted:
         icon, awam, medis = LEGEND[c]
-        rows.append(f"| {icon} | {awam} | {medis} ({c}) | **{counts[c]}** |")
+        of = f" dari {pool[c]} terdeteksi" if attr and pool else ""
+        rows.append(f"| {icon} | {awam} | {medis} ({c}) | **{counts[c]}**{of} |")
     total = sum(counts[c] for c in wanted)
-    if total == 0:
+    if total == 0 and attr and _pool_total(wanted, pool):
+        head = (f"### Tidak ada tanda yang memenuhi “{ATTR_LABEL[attr]}”\n"
+                f"Model menemukan {_pool_total(wanted, pool)} tanda pada citra, tetapi tidak ada yang memenuhi atribut itu.")
+    elif total == 0:
         head = "### Tidak terdeteksi tanda DR\nPada jenis tanda yang diminta, model tidak menemukan lesi. " \
                "Ini **bukan** berarti pemeriksaan sudah aman atau tidak ada diabetes."
+    elif attr:
+        head = f"### Dipilih {total} tanda ({ATTR_LABEL[attr]})"
     else:
         head = f"### Terdeteksi {total} tanda"
-    return "\n\n".join([head, "\n".join(rows), f"_Diproses {n_tiles} potongan citra dalam {seconds:.1f} detik._", DISCLAIMER])
+    parts = [head, "\n".join(rows)]
+    if attr:
+        parts.append(f"_{_attr_note(attr)}_")
+    return "\n\n".join(parts + [f"_Diproses {n_tiles} potongan citra dalam {seconds:.1f} detik._", DISCLAIMER])
 
 
 def looks_like_fundus(img_rgb: np.ndarray) -> bool:
@@ -279,11 +359,14 @@ def validate(img_rgb: np.ndarray | None, query: str) -> list[str]:
         raise ValueError(f"Citra terlalu besar ({w}×{h} piksel). Maksimal sisi terpanjang {MAX_SIDE} piksel.")
     if not (query or "").strip():
         raise ValueError("Ketik perintah dulu, misalnya: tunjukkan pendarahan.")
-    wanted = parse_query(query)
+    wanted, attr = parse_command(query)               # ValueError bila ada lebih dari satu atribut
     if not wanted:
+        if attr:
+            raise ValueError(f"Sebutkan jenis tandanya, misalnya: “pendarahan {Q.PHRASE[attr]}”.")
         raise ValueError(
             "Perintah belum dikenali. Coba salah satu: “pendarahan”, “titik merah kecil”, “bercak kuning”, "
-            "“bercak putih”, atau “tanda retinopati diabetik” (semua).")
+            "“bercak putih”, atau “tanda retinopati diabetik” (semua). Boleh ditambah atribut, "
+            "mis. “pendarahan terbesar” atau “bercak kuning di separuh atas”.")
     if not looks_like_fundus(img_rgb):
         raise ValueError("Gambar ini tidak tampak seperti citra fundus (foto retina berwarna merah-oranye "
                          "dengan latar gelap di sekelilingnya). Unggah foto retina yang sesuai.")
@@ -301,14 +384,19 @@ def _counts(K, wanted: list[str]) -> dict[str, int]:
 
 
 def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
-    """Inti aplikasi untuk satu model. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik).
-    Galat pengguna -> ValueError(pesan)."""
+    """Inti aplikasi untuk satu model. Mengembalikan (citra bertanda, kelas diminta, hitungan per kelas, jumlah tile, detik,
+    hitungan per kelas SEBELUM atribut diterapkan). Galat pengguna -> ValueError(pesan)."""
     wanted = validate(img_rgb, query)
+    attr = parse_attribute(query)[0]
     t0 = time.perf_counter()
     B, S, K, n_tiles = (detect_gdino if model == "gdino" else detect)(img_rgb, on_progress)
     seconds = time.perf_counter() - t0
     B, S, K = _pick(B, S, K, wanted)                            # hanya kelas yang diminta
-    return draw_boxes(img_rgb, B, K), wanted, _counts(K, wanted), n_tiles, seconds
+    pool = _counts(K, wanted)                                   # jumlah terdeteksi sebelum atribut
+    if attr:                                                    # atribut dipilih aturan Python (src/queries.py), bukan model
+        m = _attr_mask(B, K, wanted, attr, img_rgb.shape[:2])
+        B, S, K = B[m], S[m], K[m]
+    return draw_boxes(img_rgb, B, K, attr), wanted, _counts(K, wanted), n_tiles, seconds, pool
 
 
 def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
@@ -316,6 +404,7 @@ def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
     Kembalikan (kelas diminta, jumlah tile, [hasil yolo, hasil gdino, hasil gabungan]); tiap hasil berupa dict
     berisi key, name, img, counts, seconds. Waktu gabungan = jumlah waktu kedua model (keduanya harus jalan)."""
     wanted = validate(img_rgb, query)
+    attr = parse_attribute(query)[0]
     first = lambda d, t: on_progress and on_progress(d, 2 * t)               # tahap 1: YOLO
     second = lambda d, t: on_progress and on_progress(t + d, 2 * t)          # tahap 2: GDINO
     t0 = time.perf_counter()
@@ -331,15 +420,20 @@ def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
     out = []
     for key, B, K, sec in (("yolo", By, Ky, t_yolo), ("gdino", Bg, Kg, t_gdino), ("hybrid", Bc, Kc, t_yolo + t_gdino)):
         sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])
-        out.append(dict(key=key, name=COMPARE_NAME[key], img=draw_boxes(img_rgb, B[sel], K[sel]),
-                        counts=_counts(K[sel], wanted), seconds=sec))
+        Bs, Ks = B[sel], K[sel]
+        pool = _counts(Ks, wanted)                                           # sebelum atribut
+        if attr:                                                             # atribut dijalankan pada hasil tiap model
+            m = _attr_mask(Bs, Ks, wanted, attr, img_rgb.shape[:2])
+            Bs, Ks = Bs[m], Ks[m]
+        out.append(dict(key=key, name=COMPARE_NAME[key], img=draw_boxes(img_rgb, Bs, Ks, attr),
+                        counts=_counts(Ks, wanted), pool=pool, seconds=sec))
     return wanted, n_tiles, out
 
 
 def run(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str = "yolo"):
     """Seperti analyze(), tetapi hasilnya berupa (citra bertanda, teks ringkasan Markdown). Dipakai mode CLI."""
-    img, wanted, counts, n_tiles, seconds = analyze(img_rgb, query, on_progress, model)
-    return img, summarize(wanted, counts, n_tiles, seconds)
+    img, wanted, counts, n_tiles, seconds, pool = analyze(img_rgb, query, on_progress, model)
+    return img, summarize(wanted, counts, n_tiles, seconds, parse_attribute(query)[0], pool)
 
 
 # --------------------------------------------------------------------------------------
@@ -352,6 +446,11 @@ EXAMPLES = [["tunjukkan pendarahan"], ["titik merah kecil"], ["bercak kuning"], 
 QUICK = [("Pendarahan", "tunjukkan pendarahan"), ("Titik merah kecil", "titik merah kecil"),
          ("Bercak kuning", "bercak kuning"), ("Bercak putih", "bercak putih")]
 QUICK_ALL = ("Semua tanda", "tanda retinopati diabetik")
+# Perintah atribut: jenis tanda + atribut geometri (dipilih aturan Python, bukan model)
+QUICK_ATTR = [("Pendarahan terbesar", "pendarahan terbesar"), ("Bercak kuning di separuh atas", "bercak kuning di separuh atas"),
+              ("Titik merah paling kiri", "titik merah paling kiri"), ("Bercak putih paling bawah", "bercak putih paling bawah")]
+ATTR_HINT = ("Tambahkan atribut di belakang jenis tanda: <b>terbesar</b>, <b>terkecil</b>, <b>paling atas / bawah / kiri / kanan</b>, "
+             "atau <b>di separuh atas / bawah / kiri / kanan</b>. Satu atribut per perintah.")
 
 
 # ---- potongan HTML untuk tampilan (tidak menyentuh logika model) ----------------------------------
@@ -432,29 +531,37 @@ def status_loading(done: int, total: int, elapsed: float, model: str = "yolo") -
             f'<p class="fine">{esc(meta)} · Model: {esc(MODEL_NAME[model])}</p><p class="fine">{esc(hint)}</p></div>')
 
 
-def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float, model: str = "yolo") -> str:
+def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, seconds: float, model: str = "yolo",
+                  attr: str | None = None, pool: dict[str, int] | None = None) -> str:
     total = sum(counts[c] for c in wanted)
-    stats = [(f"{total}", "Tanda terdeteksi"), (f"{n_tiles}", "Potongan diperiksa"), (f"{seconds:.1f}".replace(".", ","), "Detik proses")]
+    stats = [(f"{total}", "Tanda dipilih" if attr else "Tanda terdeteksi"), (f"{n_tiles}", "Potongan diperiksa"),
+             (f"{seconds:.1f}".replace(".", ","), "Detik proses")]
     stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for v, k in stats)
     rows = []
     for c in wanted:
         _, awam, medis = LEGEND[c]
+        of = f" · dipilih {counts[c]} dari {pool[c]} terdeteksi" if attr and pool else ""
         rows.append(f'<li><i class="dot" style="background:{_hex(c)}"></i>'
-                    f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span>'
+                    f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c}){esc(of)}</small></span>'
                     f'<b class="row-count">{counts[c]}</b></li>')
-    if total == 0:
+    if total == 0 and attr and _pool_total(wanted, pool):
+        note = (f'<p class="status-title">Tidak ada tanda yang memenuhi “{esc(ATTR_LABEL[attr])}”</p>'
+                f'<p class="status-text">Model menemukan {_pool_total(wanted, pool)} tanda pada citra, '
+                'tetapi tidak ada yang memenuhi atribut itu.</p>')
+    elif total == 0:
         note = ('<p class="status-title">Tidak terdeteksi tanda DR</p>'
                 '<p class="status-text">Pada jenis tanda yang diminta, model tidak menemukan lesi. '
                 'Ini <b>bukan</b> berarti pemeriksaan sudah aman atau tidak ada diabetes.</p>')
     else:
         note = ""
+    attr_html = f'<p class="fine">{esc(_attr_note(attr))}</p>' if attr else ""
     return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
-            f'<ul class="rows">{"".join(rows)}</ul>'
+            f'<ul class="rows">{"".join(rows)}</ul>{attr_html}'
             f'<p class="fine">Model: {esc(MODEL_NAME[model])}.</p>'
             f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
 
 
-def status_compare(wanted: list[str], n_tiles: int, results: list[dict]) -> str:
+def status_compare(wanted: list[str], n_tiles: int, results: list[dict], attr: str | None = None) -> str:
     """Ringkasan mode Bandingkan semua: jumlah tanda per jenis untuk YOLOv8, Grounding DINO, dan gabungan."""
     by = {r["key"]: r for r in results}
     total = sum(by["hybrid"]["counts"].values())
@@ -467,18 +574,23 @@ def status_compare(wanted: list[str], n_tiles: int, results: list[dict]) -> str:
     for c in wanted:
         _, awam, medis = LEGEND[c]
         src = "dari " + ("GDINO" if HYBRID_FROM[c] == "gdino" else "YOLOv8")
+        of = lambda k: f"<small>dari {by[k]['pool'][c]}</small>" if attr else ""     # jumlah sebelum atribut
         rows.append(
             f'<tr><th scope="row"><i class="dot" style="background:{_hex(c)}"></i>'
             f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span></th>'
-            f'<td>{by["yolo"]["counts"][c]}</td><td>{by["gdino"]["counts"][c]}</td>'
-            f'<td class="cmp-best">{by["hybrid"]["counts"][c]}<small>{src}</small></td></tr>')
+            f'<td>{by["yolo"]["counts"][c]}{of("yolo")}</td><td>{by["gdino"]["counts"][c]}{of("gdino")}</td>'
+            f'<td class="cmp-best">{by["hybrid"]["counts"][c]}<small>{src}{" · dari " + str(by["hybrid"]["pool"][c]) if attr else ""}</small></td></tr>')
+    attr_html = f'<p class="fine">{esc(_attr_note(attr))} Dijalankan pada hasil tiap model.</p>' if attr else ""
     note = ""
-    if total == 0:
+    if total == 0 and attr:
+        note = (f'<p class="status-title">Tidak ada tanda yang memenuhi “{esc(ATTR_LABEL[attr])}” pada hasil gabungan</p>'
+                '<p class="status-text">Lihat kolom “dari N”: jumlah tanda yang terdeteksi sebelum atribut dipakai.</p>')
+    elif total == 0:
         note = ('<p class="status-title">Tidak terdeteksi tanda DR pada hasil gabungan</p>'
                 '<p class="status-text">Ini <b>bukan</b> berarti pemeriksaan sudah aman atau tidak ada diabetes.</p>')
     return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
             f'<table class="cmp-table"><thead><tr><th scope="col">Jenis tanda</th>{head}</tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table>'
+            f'<tbody>{"".join(rows)}</tbody></table>{attr_html}'
             '<p class="fine">Gabungan: tiap jenis tanda memakai model yang lebih baik pada data validasi, '
             'yaitu Grounding DINO untuk titik merah kecil dan bercak kuning, YOLOv8 untuk pendarahan dan bercak putih. '
             'Pemilihan ini dibuat dari data validasi yang sama, jadi hasilnya cenderung terlalu optimistis.</p>'
@@ -524,14 +636,15 @@ def build_ui():
             return
         if "all" in box:
             wanted, n_tiles, results = box["all"]
+            attr = parse_attribute(query)[0]                 # perintah sudah lolos validasi, tidak akan galat
             imgs = [gr.update(value=r["img"], label=f'{r["name"]}: {sum(r["counts"].values())} tanda')
                     for r in results]
             yield (gr.update(visible=False), gr.update(value=None, visible=False),
-                   status_compare(wanted, n_tiles, results), gr.update(visible=True), *imgs)
+                   status_compare(wanted, n_tiles, results, attr), gr.update(visible=True), *imgs)
             return
-        out, wanted, counts, n_tiles, seconds = box["res"]
+        out, wanted, counts, n_tiles, seconds, pool = box["res"]
         yield (gr.update(visible=False), gr.update(value=out, visible=True),
-               status_result(wanted, counts, n_tiles, seconds, model), *hide_cmp)
+               status_result(wanted, counts, n_tiles, seconds, model, parse_attribute(query)[0], pool), *hide_cmp)
 
     def setter(text):
         return lambda: text
@@ -546,7 +659,7 @@ def build_ui():
                                    sources=["upload", "webcam", "clipboard"], height=320, elem_id="inp-img",
                            webcam_options=gr.WebcamOptions(mirror=False, constraints={
                                "video": {"width": {"ideal": 1920}, "height": {"ideal": 1080}}}))
-                    query = gr.Textbox(label="Perintah", placeholder="contoh: tunjukkan pendarahan",
+                    query = gr.Textbox(label="Perintah", placeholder="contoh: tunjukkan pendarahan terbesar",
                                        lines=1, max_lines=1, elem_id="query")
                     model_sel = gr.Radio(MODEL_CHOICES, value="yolo", label="Model", elem_id="model-sel",
                                          info="YOLOv8 beberapa detik. Grounding DINO sekitar 1 menit per citra di CPU.")
@@ -556,6 +669,10 @@ def build_ui():
                     with gr.Row(elem_classes="chips"):
                         chip_btns = [(gr.Button(t, size="sm", elem_classes="chip"), v) for t, v in QUICK]
                     chip_all = gr.Button(QUICK_ALL[0], size="sm", elem_classes="chip chip-wide")
+                    gr.HTML(_card_head("Perintah dengan atribut", "mis. terbesar, separuh atas"))
+                    with gr.Row(elem_classes="chips"):
+                        attr_btns = [(gr.Button(t, size="sm", elem_classes="chip"), v) for t, v in QUICK_ATTR]
+                    gr.HTML(f'<p class="fine">{ATTR_HINT}</p>')
             with gr.Column(scale=1, min_width=320):
                 with gr.Group(elem_classes="card"):
                     gr.HTML(_card_head("Hasil penandaan", "kotak berwarna sesuai perintah"))
@@ -570,7 +687,7 @@ def build_ui():
                                  elem_classes="cmp-img", buttons=["download", "fullscreen"])
                         for k in ("yolo", "gdino", "hybrid")]
 
-        for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
+        for b, v in chip_btns + [(chip_all, QUICK_ALL[1])] + attr_btns:
             b.click(setter(v), None, query)
         outs = [placeholder, out_img, status, cmp_row, *cmp_imgs]
         # show_progress="hidden": loading ditampilkan panel sendiri; trigger_mode="once": klik ganda diabaikan saat proses jalan
