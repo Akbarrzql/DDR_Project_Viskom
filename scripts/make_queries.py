@@ -3,7 +3,8 @@
 File: scripts/make_queries.py
 Hasil: reports/queries/queries_{split}.csv        (satu baris per kalimat; jawaban = kotak GT)
        reports/queries/queries_{split}_check.csv  (sampel untuk diperiksa manual, kolom `benar_manual` kosong)
-       reports/queries/check/*.jpg                (gambar jawaban untuk pemeriksaan manual; opsional --render)
+       reports/queries/check/*.jpg                (gambar jawaban untuk pemeriksaan manual; opsional --render;
+                                                   folder check_{split}/ untuk split selain val)
 Cache: data/processed/gt_boxes_{split}.csv (kotak GT dari mask; tidak masuk git)
 
 Aturan (src/queries.py): kalimat hanya dibuat bila jawabannya tegas (tidak ambigu).
@@ -90,7 +91,7 @@ def build(gt: pd.DataFrame, per_image: int, seed: int) -> pd.DataFrame:
 
 def render(df: pd.DataFrame, split: str, n: int, seed: int):
     """Simpan n gambar jawaban (kotak jawaban hijau, kotak lain kelas itu abu-abu) untuk dicek manual."""
-    d = OUT_DIR / "check"
+    d = OUT_DIR / ("check" if split == "val" else f"check_{split}")   # nomor soal tiap split mulai dari q00000
     d.mkdir(parents=True, exist_ok=True)
     gt = load_gt_boxes(split)
     rows = df[df["style"] == "awam"].sample(min(n, (df["style"] == "awam").sum()), random_state=seed)
