@@ -9,6 +9,9 @@ Contoh:
   python -m scripts.eval_queries --oracle
   python -m scripts.eval_queries --preds reports/yolo/preds/val_yolo_t400_e30.csv --name yolo_t400
   python -m scripts.eval_queries --preds <csv> --thr-json reports/gdino/thresholds.json --name gdino
+Split test (8.6) dikunci: butuh --final, dijalankan SEKALI di akhir setelah epoch dan threshold dibekukan dari val.
+  python -m scripts.eval_queries --split test --final --preds <csv test> --thr-json <threshold beku> --name gdino_ep12
+  python -m scripts.eval_queries --split test --oracle     # boleh tanpa --final: hanya kotak GT, tanpa model
 Format CSV prediksi (sama dengan scripts/predict_yolo_val.py): image_id, cls, x1, y1, x2, y2, score.
 """
 from __future__ import annotations
@@ -76,9 +79,12 @@ def main():
     ap.add_argument("--oracle", action="store_true", help="pakai kotak GT sebagai prediksi (harus 100%%)")
     ap.add_argument("--thr-json", default=None, help="JSON threshold per kelas; default threshold YOLO t400")
     ap.add_argument("--name", default=None)
+    ap.add_argument("--final", action="store_true", help="wajib untuk split test dengan prediksi model (8.6, sekali saja)")
     a = ap.parse_args()
-    if a.split == "test":
-        sys.exit("Split test hanya untuk evaluasi akhir (tahap 8.6); skrip ini belum dibuka untuk test.")
+    # --oracle hanya memakai kotak GT (tanpa model), jadi aman untuk memeriksa soal test tanpa membuka test.
+    if a.split == "test" and not a.final and not a.oracle:
+        sys.exit("Split test dikunci. Evaluasi model di test hanya pada tahap 8.6 dengan --final "
+                 "(setelah epoch dan threshold dibekukan dari val). Untuk uji soal tanpa model: --oracle.")
 
     qpath = Path(a.queries or OUT_DIR / f"queries_{a.split}.csv")
     queries = pd.read_csv(qpath)
