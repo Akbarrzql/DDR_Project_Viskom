@@ -56,8 +56,16 @@ def load_gt_boxes(split: str) -> pd.DataFrame:
     return df
 
 
+# Banyak nama awam per kelas pada rilis pertama 8.4 (sebelum kosakata dipindah ke src/config.py).
+# `rng.choice` atas daftar sepanjang ini tetap dipanggil agar urutan acak, yaitu SOAL yang terpilih
+# (dan hasil pemeriksaan manualnya), tidak berubah walau isi config diedit. Nama pada kalimat dipilih
+# dengan `name_rng` terpisah dari config.
+LEGACY_N_AWAM = {"MA": 1, "HE": 2, "EX": 2, "SE": 2}
+
+
 def build(gt: pd.DataFrame, per_image: int, seed: int) -> pd.DataFrame:
     rng = random.Random(seed)
+    name_rng = random.Random(seed + 1000)
     out = []
     for iid, g in gt.groupby("image_id"):
         hw = (int(g.img_h.iloc[0]), int(g.img_w.iloc[0]))
@@ -69,7 +77,8 @@ def build(gt: pd.DataFrame, per_image: int, seed: int) -> pd.DataFrame:
                     pool.append((cls, attr, boxes))
         for cls, attr, boxes in rng.sample(pool, min(per_image, len(pool))):
             ans = boxes[Q.select(boxes, attr, hw)]
-            for style, name in (("awam", rng.choice(Q.AWAM_NAMES[cls])), ("baku", Q.BAKU_NAMES[cls])):
+            rng.choice(range(LEGACY_N_AWAM[cls]))            # jaga urutan acak (lihat LEGACY_N_AWAM)
+            for style, name in (("awam", name_rng.choice(Q.AWAM_NAMES[cls])), ("baku", Q.BAKU_NAMES[cls])):
                 out.append(dict(image_id=iid, query=Q.make_sentence(name, attr), style=style, cls=cls,
                                 attribute=attr, kind="single" if attr in Q.SINGLE else "set",
                                 n_cand=len(boxes), img_h=hw[0], img_w=hw[1],

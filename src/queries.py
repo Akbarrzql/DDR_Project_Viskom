@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from src import config as C
+
 # Atribut yang jawabannya SATU kotak (dinilai Acc@IoU 0,5)
 SINGLE = ["terbesar", "terkecil", "paling_atas", "paling_bawah", "paling_kiri", "paling_kanan"]
 # Atribut yang jawabannya HIMPUNAN kotak (dinilai precision/recall pada IoU 0,5)
@@ -35,14 +37,10 @@ PHRASE = {
     "separuh_kanan": "di separuh kanan citra",
 }
 
-# Nama lesi dalam kalimat: istilah awam (Indonesia) dan nama baku (Inggris, sama dengan prompt model)
-AWAM_NAMES = {
-    "MA": ["titik merah kecil"],
-    "HE": ["pendarahan", "bercak merah"],
-    "EX": ["bercak kuning", "eksudat keras"],
-    "SE": ["bercak putih", "eksudat lunak"],
-}
-BAKU_NAMES = {"MA": "microaneurysm", "HE": "hemorrhage", "EX": "hard exudate", "SE": "soft exudate"}
+# Nama lesi dalam kalimat diambil dari src/config.py (satu sumber untuk seluruh project, termasuk web):
+# istilah awam = C.LAYMAN_TERMS, nama baku (Inggris, sama dengan prompt model) = C.CLASS_FULL_NAME.
+AWAM_NAMES = {c: list(t) for c, t in C.LAYMAN_TERMS.items()}
+BAKU_NAMES = dict(C.CLASS_FULL_NAME)
 
 # Syarat agar jawaban GT tidak ambigu (hanya dipakai saat MEMBUAT kalimat, bukan saat menilai model)
 MIN_CAND = 3          # minimal kotak sekelas di citra untuk atribut satu-kotak (agar soal tidak sepele)
