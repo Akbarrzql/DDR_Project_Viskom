@@ -446,11 +446,6 @@ EXAMPLES = [["tunjukkan pendarahan"], ["titik merah kecil"], ["bercak kuning"], 
 QUICK = [("Pendarahan", "tunjukkan pendarahan"), ("Titik merah kecil", "titik merah kecil"),
          ("Bercak kuning", "bercak kuning"), ("Bercak putih", "bercak putih")]
 QUICK_ALL = ("Semua tanda", "tanda retinopati diabetik")
-# Perintah atribut: jenis tanda + atribut geometri (dipilih aturan Python, bukan model)
-QUICK_ATTR = [("Pendarahan terbesar", "pendarahan terbesar"), ("Bercak kuning di separuh atas", "bercak kuning di separuh atas"),
-              ("Titik merah paling kiri", "titik merah paling kiri"), ("Bercak putih paling bawah", "bercak putih paling bawah")]
-ATTR_HINT = ("Tambahkan atribut di belakang jenis tanda: <b>terbesar</b>, <b>terkecil</b>, <b>paling atas / bawah / kiri / kanan</b>, "
-             "atau <b>di separuh atas / bawah / kiri / kanan</b>. Satu atribut per perintah.")
 
 
 # ---- potongan HTML untuk tampilan (tidak menyentuh logika model) ----------------------------------
@@ -669,10 +664,6 @@ def build_ui():
                     with gr.Row(elem_classes="chips"):
                         chip_btns = [(gr.Button(t, size="sm", elem_classes="chip"), v) for t, v in QUICK]
                     chip_all = gr.Button(QUICK_ALL[0], size="sm", elem_classes="chip chip-wide")
-                    gr.HTML(_card_head("Perintah dengan atribut", "mis. terbesar, separuh atas"))
-                    with gr.Row(elem_classes="chips"):
-                        attr_btns = [(gr.Button(t, size="sm", elem_classes="chip"), v) for t, v in QUICK_ATTR]
-                    gr.HTML(f'<p class="fine">{ATTR_HINT}</p>')
             with gr.Column(scale=1, min_width=320):
                 with gr.Group(elem_classes="card"):
                     gr.HTML(_card_head("Hasil penandaan", "kotak berwarna sesuai perintah"))
@@ -687,7 +678,7 @@ def build_ui():
                                  elem_classes="cmp-img", buttons=["download", "fullscreen"])
                         for k in ("yolo", "gdino", "hybrid")]
 
-        for b, v in chip_btns + [(chip_all, QUICK_ALL[1])] + attr_btns:
+        for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
             b.click(setter(v), None, query)
         outs = [placeholder, out_img, status, cmp_row, *cmp_imgs]
         # show_progress="hidden": loading ditampilkan panel sendiri; trigger_mode="once": klik ganda diabaikan saat proses jalan
