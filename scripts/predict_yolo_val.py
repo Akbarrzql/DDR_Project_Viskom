@@ -12,6 +12,10 @@ Tiling & pasca-proses memakai src/tiling.py yang sama dengan Grounding DINO zero
 Contoh:
   python -m scripts.predict_yolo_val --tile 640 --epochs 10   # bobot runs/yolo/t640_e10
   python -m scripts.predict_yolo_val --tile 640 --limit 3        # uji cepat
+  python -m scripts.predict_yolo_val --tile 400 --run-name t400_e30_clahe_aug --clahe
+                                       # bobot runs/yolo/t400_e30_clahe_aug -> val_yolo_t400_e30_clahe_aug.csv
+--clahe menerapkan src/preprocess.py pada citra utuh sebelum tiling (sama persis dengan make_yolo_tiles --clahe).
+Wajib dipakai untuk bobot yang dilatih pada data CLAHE (nama run berisi "clahe"), dan sebaliknya.
 Split test dikunci (butuh --final) sampai konfigurasi dipilih dari val.
 """
 from __future__ import annotations
@@ -29,6 +33,7 @@ from tqdm import tqdm
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import config as C  # noqa: E402
 from src import data_utils as D  # noqa: E402
+from src.preprocess import apply_clahe_rgb  # noqa: E402
 from src.tiling import filter_tile_boxes, merge_tile_predictions, windows_for_image  # noqa: E402
 
 OUT_DIR = C.REPORTS_DIR / "yolo" / "preds"
@@ -53,12 +58,18 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--device", default=None)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--run-name", default=None, help="folder bobot runs/yolo/<run-name>; default t{T}_e{E}")
+    ap.add_argument("--clahe", action="store_true", help="CLAHE pada citra utuh sebelum tiling (untuk run *_clahe*)")
     a = ap.parse_args()
     if a.split == "test" and not a.final:
         sys.exit("Split test dikunci. Pilih konfigurasi di val dulu, lalu jalankan dengan --final.")
+    run = a.run_name or f"t{a.tile}_e{a.epochs}"
+    if a.clahe != ("clahe" in run):
+        sys.exit(f"Error: run '{run}' dan flag --clahe tidak cocok. Bobot dari data CLAHE harus diprediksi dengan "
+                 "--clahe (dan bobot biasa tanpa --clahe), agar citra inferensi sama dengan citra latih.")
 
     from ultralytics import YOLO
-    weights = Path(a.weights or C.ROOT / "runs" / "yolo" / f"t{a.tile}_e{a.epochs}" / "weights" / "best.pt")
+    weights = Path(a.weights or C.ROOT / "runs" / "yolo" / run / "weights" / "best.pt")
     model = YOLO(str(weights))
     names = [model.names[i] for i in range(len(model.names))]
     assert names == C.CLASSES, f"Bobot bukan model 4 kelas lesi: {names}"
@@ -66,7 +77,7 @@ def main():
     ids = D.list_image_ids(a.split)[: a.limit]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     suffix = "" if a.limit is None else f"_n{a.limit}"
-    name = f"{a.split}_yolo_t{a.tile}_e{a.epochs}{suffix}"
+    name = f"{a.split}_yolo_{run}{suffix}"
     rows, times = [], []
     kw = dict(imgsz=a.imgsz, conf=a.conf, iou=0.6, max_det=300, verbose=False, device=a.device)
     model.predict(np.zeros((a.tile, a.tile, 3), np.uint8), **kw)        # warm-up, tidak diukur
@@ -75,6 +86,8 @@ def main():
         img = D.load_image(a.split, iid)
         H, W = img.shape[:2]
         _sync(); t0 = time.perf_counter()
+        if a.clahe:                                     # ikut dihitung waktunya (bagian dari pipeline)
+            img = apply_clahe_rgb(img)
         wins, fov = windows_for_image(img, a.tile, a.overlap, a.min_fov)
         all_b, all_s, all_k = [], [], []
         for i in range(0, len(wins), a.batch):
