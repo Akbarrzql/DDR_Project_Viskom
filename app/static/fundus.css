@@ -1,0 +1,110 @@
+:root {
+  --page: #eef2f6;
+  --surface: #ffffff;
+  --text: #20334a;
+  --canvas: #26364a;
+  --accent: #1d55a5;
+  --border: #d6dfe9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.shell {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 48px);
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.15;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+}
+
+.viewer {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(280px, 58vh, 560px);
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--canvas);
+  color: var(--surface);
+}
+
+.viewer p {
+  margin: 0;
+  text-align: center;
+}
+
+.viewer img {
+  max-width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+}
+
+.panel {
+  align-self: start;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.panel label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.panel input {
+  width: 100%;
+  font: inherit;
+}
+
+.panel input::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .viewer {
+    min-height: 240px;
+  }
+}
+

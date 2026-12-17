@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peninjauan Fundus</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='fundus.css').path }}">
+</head>
+<body>
+  <main class="shell">
+    <h1>Peninjauan Fundus</h1>
+
+    <div class="workspace">
+      <section class="viewer" aria-label="Pratinjau citra fundus">
+        <p id="placeholder">Pilih citra untuk melihat pratinjau.</p>
+        <img id="preview" alt="Citra fundus yang dipilih" hidden>
+      </section>
+
+      <aside class="panel">
+        <h2>Citra fundus</h2>
+        <label for="image">Pilih file JPG atau PNG</label>
+        <input id="image" type="file" accept="image/jpeg,image/png">
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const input = document.querySelector("#image");
+    const preview = document.querySelector("#preview");
+    const placeholder = document.querySelector("#placeholder");
+    let previewUrl;
+
+    input.addEventListener("change", () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+      const file = input.files[0];
+      previewUrl = file ? URL.createObjectURL(file) : undefined;
+      preview.hidden = !file;
+      placeholder.hidden = Boolean(file);
+
+      if (previewUrl) {
+        preview.src = previewUrl;
+      } else {
+        preview.removeAttribute("src");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Peninjauan Fundus — Tinjau Penanda Lesi pada Citra Fundus{% endblock %}
+{% block header_class %}site-header--hero{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero-card">
+    <h1 id="hero-title">Tinjau Lesi<br>untuk Mata<br>yang Lebih Sehat</h1>
+  </div>
+  <a class="hero-scroll" href="#tentang">Pelajari lebih lanjut tentang Peninjauan Fundus</a>
+</section>
+
+<section class="section section--intro" id="tentang">
+  <div class="container">
+    <p class="eyebrow">Tentang</p>
+    <p class="lead">
+      Web ini dibuat agar dokter umum dan tenaga kesehatan dapat melihat lokasi tanda pada citra fundus,
+      lalu <em>menggeser kotak, mengoreksi label, melengkapi temuan yang terlewat</em>, dan menyimpan
+      hasil tinjauan untuk setiap citra.
+    </p>
+    <a class="btn" href="/demo">Coba demo</a>
+  </div>
+</section>
+
+<section class="section section--stats" aria-label="Ringkasan cakupan">
+  <div class="container stats">
+    <div class="stat"><p class="stat-label">Kelas lesi DDR</p><p class="stat-value">4</p><p class="stat-note">MA, HE, EX, dan SE</p></div>
+    <div class="stat"><p class="stat-label">Citra per kasus</p><p class="stat-value">1</p><p class="stat-note">Setiap unggahan masuk Riwayat Unggahan</p></div>
+    <div class="stat"><p class="stat-label">Model aktif</p><p class="stat-value">1</p><p class="stat-note">YOLOv8 tile 400 pada tahap awal</p></div>
+    <div class="stat"><p class="stat-label">Login untuk demo</p><p class="stat-value">0</p><p class="stat-note">Langsung buka workspace</p></div>
+  </div>
+</section>
+
+<section class="section section--classes">
+  <div class="container">
+    <p class="eyebrow">Kelas yang ditandai</p>
+    <h2 class="h2">Empat jenis lesi pada citra fundus</h2>
+    <ul class="classes">
+      <li><span class="code">MA</span><strong>Mikroaneurisma</strong><span>Titik merah kecil pada retina.</span></li>
+      <li><span class="code">HE</span><strong>Perdarahan</strong><span>Bercak merah yang lebih besar.</span></li>
+      <li><span class="code">EX</span><strong>Eksudat keras</strong><span>Bercak kuning berbatas jelas.</span></li>
+      <li><span class="code">SE</span><strong>Eksudat lunak</strong><span>Bercak putih seperti kapas.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section--flow" id="alur">
+  <div class="container">
+    <p class="eyebrow">Alur kerja</p>
+    <h2 class="h2">Lima langkah dari unggahan sampai tinjauan tersimpan</h2>
+    <ol class="steps">
+      <li><span class="step-no">01</span><h3>Unggah citra</h3><p>Pilih satu citra JPG atau PNG. Unggahan yang berhasil langsung tercatat di Riwayat Unggahan.</p></li>
+      <li><span class="step-no">02</span><h3>Jalankan deteksi</h3><p>Model menandai lesi pada keempat kelas, lengkap dengan daftar kotak dan jumlah per kelas.</p></li>
+      <li><span class="step-no">03</span><h3>Koreksi kotak</h3><p>Geser, ubah ukuran, ganti label, gambar kotak baru, atau hapus deteksi yang keliru.</p></li>
+      <li><span class="step-no">04</span><h3>Fokus dengan filter</h3><p>Perintah seperti “bercak kuning” atau “pendarahan terbesar” hanya mengubah tampilan, bukan data.</p></li>
+      <li><span class="step-no">05</span><h3>Simpan tinjauan</h3><p>Simpan sebagai draf atau tandai sudah ditinjau, lalu buka lagi kapan saja dari riwayat.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section section--scope" id="cakupan">
+  <div class="container scope">
+    <div>
+      <p class="eyebrow">Cakupan</p>
+      <h2 class="h2">Penanda untuk ditinjau, bukan diagnosis</h2>
+    </div>
+    <div class="scope-body">
+      <p>Aplikasi ini memberi penanda lesi agar dokter dapat meninjau dan memperbaikinya. Cakupan demo memakai sampel DDR yang diizinkan atau citra demo yang telah mendapat izin.</p>
+      <p>Di luar cakupan demo: diagnosis, penentuan grade, rekomendasi rujukan, data pasien nyata, dan pelatihan ulang otomatis.</p>
+      <a class="btn btn--dark" href="/demo">Masuk ke halaman demo</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

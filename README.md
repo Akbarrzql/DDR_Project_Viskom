@@ -4,6 +4,8 @@ Proyek Akhir Visi Komputer — Kelompok Al Shadiqin.
 Track: **Visual Grounding** (phrase grounding, open-vocabulary) pada citra fundus dataset **DDR** (lesi MA, HE, EX, SE).
 Model utama **Grounding DINO** (zero-shot & fine-tune), pembanding closed-set **YOLOv8 s/m**.
 
+Untuk pengerjaan web satu model aktif, mulai dari [Panduan Setup Kolaborasi Web](docs/setup-kolaborasi-web.md) dan [PRD Web Fundus](docs/prd-web-fundus.md).
+
 ## Struktur
 
 ```
