@@ -44,12 +44,9 @@ THRESH = {"MA": 0.10, "HE": 0.20, "EX": 0.15, "SE": 0.50}
 # Grounding DINO epoch 12: threshold F1-optimal citra utuh (reports/gdino/f1_val_ep12.csv), sama dengan evaluasi 8.4
 GDINO_THRESH = {"MA": 0.26, "HE": 0.23, "EX": 0.27, "SE": 0.22}
 MODEL_CHOICES = [("YOLOv8 tile 400 (cepat)", "yolo"), ("Grounding DINO epoch 12 (lambat di CPU)", "gdino"),
-                 ("Bandingkan semua: YOLOv8, Grounding DINO, dan gabungan (±1 menit)", "all")]
+                 ("Bandingkan YOLOv8 dan Grounding DINO (±1 menit)", "all")]
 MODEL_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "all": "YOLOv8 + Grounding DINO"}
-# Mode gabungan: tiap jenis lesi memakai model yang lebih kuat pada data validasi (AP50 per kelas):
-# GDINO untuk MA (0,296 vs 0,177) dan EX (0,359 vs 0,324), YOLO untuk HE (0,385 vs 0,319) dan SE (0,515 vs 0,416).
-HYBRID_FROM = {"MA": "gdino", "EX": "gdino", "HE": "yolo", "SE": "yolo"}
-COMPARE_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "hybrid": "Gabungan"}
+COMPARE_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12"}
 
 MIN_SIDE, MAX_SIDE = 200, 6000                # batas ukuran sisi citra yang diterima
 MIN_FUNDUS_RATIO = 0.20                       # minimal porsi area retina agar dianggap citra fundus
@@ -400,9 +397,9 @@ def analyze(img_rgb: np.ndarray | None, query: str, on_progress=None, model: str
 
 
 def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
-    """Jalankan YOLOv8 dan Grounding DINO pada citra yang sama, lalu buat hasil gabungan per kelas (HYBRID_FROM).
-    Kembalikan (kelas diminta, jumlah tile, [hasil yolo, hasil gdino, hasil gabungan]); tiap hasil berupa dict
-    berisi key, name, img, counts, seconds. Waktu gabungan = jumlah waktu kedua model (keduanya harus jalan)."""
+    """Jalankan YOLOv8 dan Grounding DINO pada citra yang sama agar hasilnya bisa dibandingkan berdampingan.
+    Kembalikan (kelas diminta, jumlah tile, [hasil yolo, hasil gdino]); tiap hasil berupa dict
+    berisi key, name, img, counts, pool, seconds."""
     wanted = validate(img_rgb, query)
     attr = parse_attribute(query)[0]
     first = lambda d, t: on_progress and on_progress(d, 2 * t)               # tahap 1: YOLO
@@ -413,12 +410,8 @@ def analyze_all(img_rgb: np.ndarray | None, query: str, on_progress=None):
     t0 = time.perf_counter()
     Bg, Sg, Kg, _ = detect_gdino(img_rgb, second)
     t_gdino = time.perf_counter() - t0
-    # gabungan: ambil kotak YOLO untuk kelas "yolo", kotak GDINO untuk kelas "gdino"
-    from_y = np.isin(Ky, [C.CLASSES.index(c) for c, m in HYBRID_FROM.items() if m == "yolo"])
-    from_g = np.isin(Kg, [C.CLASSES.index(c) for c, m in HYBRID_FROM.items() if m == "gdino"])
-    Bc, Kc = np.concatenate([By[from_y], Bg[from_g]]), np.concatenate([Ky[from_y], Kg[from_g]])
     out = []
-    for key, B, K, sec in (("yolo", By, Ky, t_yolo), ("gdino", Bg, Kg, t_gdino), ("hybrid", Bc, Kc, t_yolo + t_gdino)):
+    for key, B, K, sec in (("yolo", By, Ky, t_yolo), ("gdino", Bg, Kg, t_gdino)):
         sel = np.isin(K, [C.CLASSES.index(c) for c in wanted])
         Bs, Ks = B[sel], K[sel]
         pool = _counts(Ks, wanted)                                           # sebelum atribut
@@ -557,38 +550,34 @@ def status_result(wanted: list[str], counts: dict[str, int], n_tiles: int, secon
 
 
 def status_compare(wanted: list[str], n_tiles: int, results: list[dict], attr: str | None = None) -> str:
-    """Ringkasan mode Bandingkan semua: jumlah tanda per jenis untuk YOLOv8, Grounding DINO, dan gabungan."""
+    """Ringkasan mode Bandingkan: jumlah tanda per jenis untuk YOLOv8 dan Grounding DINO berdampingan."""
     by = {r["key"]: r for r in results}
-    total = sum(by["hybrid"]["counts"].values())
-    secs = by["hybrid"]["seconds"]
-    stats = [(f"{total}", "Tanda (gabungan)"), (f"{n_tiles}", "Potongan per model"), (f"{secs:.1f}".replace(".", ","), "Detik total")]
+    totals = {k: sum(by[k]["counts"].values()) for k in ("yolo", "gdino")}
+    secs = sum(by[k]["seconds"] for k in ("yolo", "gdino"))
+    stats = [(f"{totals['yolo']}", "Tanda YOLOv8"), (f"{totals['gdino']}", "Tanda Grounding DINO"),
+             (f"{n_tiles}", "Potongan per model"), (f"{secs:.1f}".replace(".", ","), "Detik total")]
     stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for v, k in stats)
     head = "".join(f"<th scope='col'>{esc(by[k]['name'])}<small>{by[k]['seconds']:.1f} detik</small></th>".replace(".", ",")
-                   for k in ("yolo", "gdino", "hybrid"))
+                   for k in ("yolo", "gdino"))
     rows = []
     for c in wanted:
         _, awam, medis = LEGEND[c]
-        src = "dari " + ("GDINO" if HYBRID_FROM[c] == "gdino" else "YOLOv8")
         of = lambda k: f"<small>dari {by[k]['pool'][c]}</small>" if attr else ""     # jumlah sebelum atribut
         rows.append(
             f'<tr><th scope="row"><i class="dot" style="background:{_hex(c)}"></i>'
             f'<span class="row-name">{esc(awam)}<small>{esc(medis)} ({c})</small></span></th>'
-            f'<td>{by["yolo"]["counts"][c]}{of("yolo")}</td><td>{by["gdino"]["counts"][c]}{of("gdino")}</td>'
-            f'<td class="cmp-best">{by["hybrid"]["counts"][c]}<small>{src}{" · dari " + str(by["hybrid"]["pool"][c]) if attr else ""}</small></td></tr>')
+            f'<td>{by["yolo"]["counts"][c]}{of("yolo")}</td><td>{by["gdino"]["counts"][c]}{of("gdino")}</td></tr>')
     attr_html = f'<p class="fine">{esc(_attr_note(attr))} Dijalankan pada hasil tiap model.</p>' if attr else ""
     note = ""
-    if total == 0 and attr:
-        note = (f'<p class="status-title">Tidak ada tanda yang memenuhi “{esc(ATTR_LABEL[attr])}” pada hasil gabungan</p>'
+    if sum(totals.values()) == 0 and attr:
+        note = (f'<p class="status-title">Tidak ada tanda yang memenuhi “{esc(ATTR_LABEL[attr])}” pada kedua model</p>'
                 '<p class="status-text">Lihat kolom “dari N”: jumlah tanda yang terdeteksi sebelum atribut dipakai.</p>')
-    elif total == 0:
-        note = ('<p class="status-title">Tidak terdeteksi tanda DR pada hasil gabungan</p>'
+    elif sum(totals.values()) == 0:
+        note = ('<p class="status-title">Tidak terdeteksi tanda DR pada kedua model</p>'
                 '<p class="status-text">Ini <b>bukan</b> berarti pemeriksaan sudah aman atau tidak ada diabetes.</p>')
     return (f'<div class="status status-result" role="status"><div class="stats">{stat_html}</div>{note}'
             f'<table class="cmp-table"><thead><tr><th scope="col">Jenis tanda</th>{head}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>{attr_html}'
-            '<p class="fine">Gabungan: tiap jenis tanda memakai model yang lebih baik pada data validasi, '
-            'yaitu Grounding DINO untuk titik merah kecil dan bercak kuning, YOLOv8 untuk pendarahan dan bercak putih. '
-            'Pemilihan ini dibuat dari data validasi yang sama, jadi hasilnya cenderung terlalu optimistis.</p>'
             f'<p class="fine">{esc(DISCLAIMER_PLAIN)}</p></div>')
 
 
@@ -598,10 +587,10 @@ def build_ui():
     def handler(img, query, model):
         """Generator: selama model bekerja, kartu Ringkasan menampilkan panel loading sendiri (bukan overlay
         bawaan Gradio yang menimpa dua kartu sekaligus). Pekerjaan berat jalan di thread terpisah.
-        Keluaran: [placeholder, gambar tunggal, ringkasan, baris banding, gambar YOLO, gambar GDINO, gambar gabungan]."""
+        Keluaran: [placeholder, gambar tunggal, ringkasan, baris banding, gambar YOLO, gambar GDINO]."""
         state = {"done": 0, "total": 0}
         box: dict = {}
-        hide_cmp = [gr.update(visible=False)] + [gr.update(value=None)] * 3
+        hide_cmp = [gr.update(visible=False)] + [gr.update(value=None)] * 2
 
         def on_progress(done, total):
             state["done"], state["total"] = done, total
@@ -676,7 +665,7 @@ def build_ui():
         with gr.Row(visible=False, elem_id="cmp-row") as cmp_row:
             cmp_imgs = [gr.Image(label=COMPARE_NAME[k], type="numpy", interactive=False, height=360,
                                  elem_classes="cmp-img", buttons=["download", "fullscreen"])
-                        for k in ("yolo", "gdino", "hybrid")]
+                        for k in ("yolo", "gdino")]
 
         for b, v in chip_btns + [(chip_all, QUICK_ALL[1])]:
             b.click(setter(v), None, query)
@@ -702,7 +691,7 @@ def main():
     ap.add_argument("--out", default=None, help="jalur berkas hasil (kalau kosong, hanya cetak ringkasan)")
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--model", choices=["yolo", "gdino", "all"], default="yolo",
-                    help="model untuk mode --image (all = YOLOv8, GDINO, dan gabungan)")
+                    help="model untuk mode --image (all = YOLOv8 dan GDINO berdampingan)")
     a = ap.parse_args()
     if a.image:
         bgr = cv2.imread(a.image)
