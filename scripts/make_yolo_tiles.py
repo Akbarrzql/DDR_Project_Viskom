@@ -14,9 +14,14 @@ Aturan (sama dengan run zero-shot agar adil): overlap 128 px, tile < 2% fundus d
   - Tile tanpa lesi (negatif) hanya diambil 20% (acak, seed tetap per citra).
 Split test TIDAK diproses.
 
+Opsi --clahe: CLAHE (src/preprocess.py) diterapkan pada citra utuh tepat setelah dibaca, SEBELUM tiling.
+  Hasil ditulis ke data/yolo/t{T}_clahe/ (data.yaml, train.txt, val.txt menunjuk folder baru);
+  dataset tanpa CLAHE (data/yolo/t{T}/) tidak tersentuh. Oversampling SE 3x tetap sama.
+
 Contoh:
   python -m scripts.make_yolo_tiles                       # tile 400, 512, 640 (Colab, ±5-10 menit)
   python -m scripts.make_yolo_tiles --tiles 640 --limit 2 # uji cepat di laptop
+  python -m scripts.make_yolo_tiles --tiles 400 --clahe   # -> data/yolo/t400_clahe/
 """
 from __future__ import annotations
 
@@ -34,6 +39,7 @@ from tqdm import tqdm
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import config as C  # noqa: E402
 from src import data_utils as D  # noqa: E402
+from src.preprocess import apply_clahe_rgb  # noqa: E402
 from src.tiling import windows_for_image  # noqa: E402
 
 YOLO_DIR = C.DATA_DIR / "yolo"
@@ -56,16 +62,23 @@ def tile_labels(boxes: np.ndarray, cls: np.ndarray, win, min_keep: float = 0.5):
     return out
 
 
+def dataset_dir(T: int, clahe: bool = False) -> Path:
+    """data/yolo/t{T} (default) atau data/yolo/t{T}_clahe (--clahe)."""
+    return YOLO_DIR / f"t{T}{'_clahe' if clahe else ''}"
+
+
 def process_image(args):
     """Satu citra -> tile untuk semua ukuran T (citra cukup dibaca sekali)."""
-    split, iid, gt, tiles, overlap, min_fov, neg_keep = args
+    split, iid, gt, tiles, overlap, min_fov, neg_keep, clahe = args
     img = D.load_image(split, iid)
+    if clahe:                                                    # citra utuh, sebelum tiling
+        img = apply_clahe_rgb(img)
     rng = np.random.default_rng(zlib.crc32(iid.encode()))       # deterministik per citra
     boxes, cls = gt[["x1", "y1", "x2", "y2"]].to_numpy(float), gt.cls.to_numpy()
     records = []
     for T in tiles:
         wins, _ = windows_for_image(img, T, overlap, min_fov)   # src/tiling.py (sama dengan zero-shot)
-        root = YOLO_DIR / f"t{T}"
+        root = dataset_dir(T, clahe)
         for win in wins:
             labels = tile_labels(boxes, cls, win)
             if not labels and rng.random() >= neg_keep:
@@ -92,6 +105,7 @@ def main():
     ap.add_argument("--min-area", type=int, default=3, help="komponen mask lebih kecil = noise, tidak dilabel")
     ap.add_argument("--limit", type=int, default=None, help="hanya N citra per split (uji cepat)")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--clahe", action="store_true", help="CLAHE pada citra utuh sebelum tiling -> data/yolo/t{T}_clahe/")
     a = ap.parse_args()
     assert "test" not in a.splits, "Split test tidak dipakai untuk membuat data latih/validasi."
 
@@ -100,14 +114,14 @@ def main():
     inst = inst.assign(x1=inst.x, y1=inst.y, x2=inst.x + inst.w, y2=inst.y + inst.h)
     for T in a.tiles:
         for sp in a.splits:
-            (YOLO_DIR / f"t{T}" / "images" / sp).mkdir(parents=True, exist_ok=True)
-            (YOLO_DIR / f"t{T}" / "labels" / sp).mkdir(parents=True, exist_ok=True)
+            (dataset_dir(T, a.clahe) / "images" / sp).mkdir(parents=True, exist_ok=True)
+            (dataset_dir(T, a.clahe) / "labels" / sp).mkdir(parents=True, exist_ok=True)
 
     jobs = []
     for sp in a.splits:
         g = inst[inst.split == sp]
         for iid in D.list_image_ids(sp)[: a.limit]:
-            jobs.append((sp, iid, g[g.image_id == iid], a.tiles, a.overlap, a.min_fov, a.neg_keep))
+            jobs.append((sp, iid, g[g.image_id == iid], a.tiles, a.overlap, a.min_fov, a.neg_keep, a.clahe))
     recs = []
     with ProcessPoolExecutor(a.workers) as ex:
         for r in tqdm(ex.map(process_image, jobs), total=len(jobs), desc="tiling"):
@@ -115,7 +129,7 @@ def main():
     df = pd.DataFrame(recs)
 
     for T in a.tiles:
-        root, d = YOLO_DIR / f"t{T}", df[df["T"] == T]
+        root, d = dataset_dir(T, a.clahe), df[df["T"] == T]
         tr, va = d[d.split == "train"], d[d.split == "val"]
         train_list = list(tr.path) + list(tr[tr.has_SE].path) * (SE_REPEAT - 1)   # oversampling SE
         (root / "train.txt").write_text("\n".join(train_list) + "\n")
@@ -123,7 +137,7 @@ def main():
         names = "\n".join(f"  {i}: {c}" for i, c in enumerate(C.CLASSES))
         # as_posix(): path dengan "/" juga di Windows (backslash bisa bermasalah di YAML)
         (root / "data.yaml").write_text(f"path: {root.resolve().as_posix()}\ntrain: train.txt\nval: val.txt\nnames:\n{names}\n")
-        print(f"[t{T}] train: {len(tr)} tile ({(tr.n > 0).sum()} berlesi, {tr.has_SE.sum()} ber-SE x{SE_REPEAT}) "
+        print(f"[{root.name}] train: {len(tr)} tile ({(tr.n > 0).sum()} berlesi, {tr.has_SE.sum()} ber-SE x{SE_REPEAT}) "
               f"-> {len(train_list)} baris | val: {len(va)} tile | {root / 'data.yaml'}")
 
 
