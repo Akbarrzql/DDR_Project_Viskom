@@ -5,6 +5,11 @@ Contoh:
   python -m scripts.f1_from_preds --csv reports/gdino/preds/val_gdino_ep3_t400.csv
   python -m scripts.f1_from_preds --csv ... --thr 0.25 0.2 0.2 0.15   # threshold tetap (urutan MA HE EX SE), mis. untuk test
 Tanpa --thr: threshold dipilih per kelas yang memaksimalkan F1 pada split itu (hanya untuk val).
+
+GT = kotak turunan mask (src/evaluation.load_gt, data/processed/instances_mask.csv), SAMA dengan AP50, label training
+YOLO, dan threshold di notebooks/03. Versi lama memakai kotak XML deteksi DDR, yang bergeser +1 px di keempat sisi
+(konvensi Pascal VOC 1-based). Untuk lesi kecil itu fatal: di val, 26% MA dan 24% EX punya IoU < 0,5 dengan kotak
+mask lesi yang sama, sehingga prediksi yang benar terhitung salah dan threshold F1 bias.
 """
 from __future__ import annotations
 
@@ -18,6 +23,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import config as C  # noqa: E402
 from src import data_utils as D  # noqa: E402
+from src import evaluation as E  # noqa: E402
 
 
 def iou_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -45,13 +51,13 @@ def main():
     df = pd.read_csv(a.csv, dtype={"image_id": str})
     ids = D.list_image_ids(a.split)[: a.limit]
     groups = {k: g for k, g in df.groupby(["image_id", "cls"])}
+    gt_df = E.load_gt(a.split).astype({"image_id": str})
+    gt_groups = {k: g[["x1", "y1", "x2", "y2"]].to_numpy(np.float32) for k, g in gt_df.groupby(["image_id", "cls"])}
 
     stat = {c: dict(score=[], tp=[], n_gt=0) for c in C.CLASSES}
     for iid in ids:
-        gt_all = [o for o in D.parse_det_xml(a.split, iid)["objects"] if not o["duplicate"]]
         for c in C.CLASSES:
-            gt = np.array([[o["xmin"], o["ymin"], o["xmax"], o["ymax"]] for o in gt_all if o["cls"] == c],
-                          np.float32).reshape(-1, 4)
+            gt = gt_groups.get((iid, c), np.zeros((0, 4), np.float32))
             stat[c]["n_gt"] += len(gt)
             g = groups.get((iid, c))
             if g is None:
