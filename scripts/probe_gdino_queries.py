@@ -1,12 +1,4 @@
-"""scripts/probe_gdino_queries.py — diagnosis zero-shot Grounding DINO (dipakai di notebook 02, bagian 7).
-
-Pertanyaan: apakah model sebenarnya punya kotak seukuran lesi di antara 900 query-nya,
-tetapi skornya rendah sehingga terbuang oleh min_score=0.05 / topk=300?
-Caranya: ambil satu tile 400 di sekitar kumpulan MA/EX pada N citra val, ambil SEMUA 900 query
-(min_score=0, topk=900), lalu hitung berapa GT yang tertangkap IoU >= 0.5 oleh query mana pun.
-
-Ringan, bisa di laptop (MPS/CPU):  python scripts/probe_gdino_queries.py --n 3
-"""
+"""Cek apakah ada query zero-shot Grounding DINO yang mengenai lesi tetapi skornya rendah."""
 import argparse
 import sys
 from pathlib import Path
@@ -29,7 +21,7 @@ def iou_mat(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=3, help="jumlah citra val (yang MA-nya terbanyak)")
+    ap.add_argument("--n", type=int, default=3, help="jumlah citra val dengan MA terbanyak")
     ap.add_argument("--tile", type=int, default=400)
     args = ap.parse_args()
     T = args.tile
@@ -43,7 +35,7 @@ def main():
         gg = g[(g.x1 >= x0) & (g.y1 >= y0) & (g.x2 <= x0 + T) & (g.y2 <= y0 + T)]
         G = gg[["x1", "y1", "x2", "y2"]].values - [x0, y0, x0, y0]
         b, s, _ = model.predict_crops([Image.fromarray(crop)], ["MA", "EX"], min_score=0.0, topk=900)[0]
-        B, s = np.asarray(b) * T, np.asarray(s)           # urut skor menurun
+        B, s = np.asarray(b) * T, np.asarray(s)
         side = np.sqrt((B[:, 2] - B[:, 0]) * (B[:, 3] - B[:, 1]))
         I = iou_mat(B, G)
         hit = I.max(1) >= 0.5

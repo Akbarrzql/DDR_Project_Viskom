@@ -1,7 +1,4 @@
-"""Fine-tune Grounding DINO tiny pada tile DDR (t400) + evaluasi AP50 val per kelas.
-Latih : python -m scripts.gdino_train --epochs 12
-Eval  : python -m scripts.gdino_train --eval-only --eval-n 0
-"""
+"""Fine-tune Grounding DINO tiny pada tile 400 dan evaluasi AP50 tile val."""
 from __future__ import annotations
 import argparse, contextlib, io, random, time, warnings
 from pathlib import Path
@@ -14,15 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "data" / "yolo" / "t400"
 CLASSES = ["MA", "HE", "EX", "SE"]
 PROMPT = "microaneurysm . hemorrhage . hard exudate . soft exudate ."   # urutan = kelas 0..3
-YOLO_AP = {"MA": .177, "HE": .385, "EX": .324, "SE": .515}              # patokan YOLOv8 t400 (val)
+YOLO_AP = {"MA": .177, "HE": .385, "EX": .324, "SE": .515}              # YOLO t400 imgsz 640 (val), pembanding
 dev = "cuda"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--epochs", type=int, default=12)
 ap.add_argument("--accum", type=int, default=8, help="tile per update (batch efektif)")
 ap.add_argument("--lr", type=float, default=1e-4)
-ap.add_argument("--neg", type=float, default=0.2, help="jumlah tile tanpa lesi per epoch = neg x jumlah tile berlesi")
-ap.add_argument("--max-train", type=int, default=0, help="batasi tile per epoch (uji cepat); 0 = semua")
+ap.add_argument("--neg", type=float, default=0.2, help="tile tanpa lesi per epoch, relatif terhadap tile berlesi")
+ap.add_argument("--max-train", type=int, default=0, help="batasi tile per epoch; 0 = semua")
 ap.add_argument("--eval-n", type=int, default=600, help="jumlah tile val untuk eval; 0 = semua")
 ap.add_argument("--out", default="models/gdino-ft")
 ap.add_argument("--eval-only", action="store_true")
@@ -32,7 +29,7 @@ out_dir = ROOT / a.out
 out_dir.mkdir(parents=True, exist_ok=True)
 
 
-# ---------------------------------------------------------------- data
+# data
 def list_images(split):
     return {p.stem: p for p in (D / "images" / split).iterdir()
             if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
@@ -51,7 +48,7 @@ def make_target(r):
             "boxes": torch.tensor(r[:, 1:5], dtype=torch.float32, device=dev)}   # cx cy w h (0-1)
 
 
-# ---------------------------------------------------------------- model
+# model
 proc = AutoProcessor.from_pretrained(ROOT / "models" / "gdino-tiny")
 model = AutoModelForZeroShotObjectDetection.from_pretrained(ROOT / "models" / "gdino-tiny").to(dev)
 for n, p in model.named_parameters():
@@ -73,7 +70,7 @@ DOT = tok.convert_tokens_to_ids(".")
 SKIP = {tok.cls_token_id, tok.sep_token_id, tok.pad_token_id}
 
 def phrase_map(ids, L):
-    """Matriks (4, L): rata-rata token tiap frasa (dipisah titik) -> skor per kelas."""
+    """Matriks (4, L) untuk merata-rata skor token tiap frasa menjadi skor kelas."""
     m = torch.zeros(len(CLASSES), L, device=dev)
     k = 0
     for i, t in enumerate(ids.tolist()):
@@ -84,7 +81,7 @@ def phrase_map(ids, L):
     return m / m.sum(1, keepdim=True).clamp(min=1)
 
 
-# ---------------------------------------------------------------- evaluasi (tingkat tile, seperti val YOLO)
+# evaluasi (tingkat tile, seperti val YOLO)
 @torch.no_grad()
 def evaluate(n):
     from pycocotools.coco import COCO
@@ -93,7 +90,7 @@ def evaluate(n):
     imgs = list_images("val")
     stems = sorted(imgs)
     if n and n < len(stems):
-        stems = random.Random(0).sample(stems, n)            # subset tetap (seed 0)
+        stems = random.Random(0).sample(stems, n)
     gt = {"images": [], "annotations": [],
           "categories": [{"id": i + 1, "name": c} for i, c in enumerate(CLASSES)]}
     dets, aid = [], 0
@@ -129,7 +126,7 @@ def evaluate(n):
         ev = COCOeval(cg, cg.loadRes(dets), "bbox")
         ev.params.maxDets = [10, 100, 300]
         ev.evaluate(); ev.accumulate()
-    prec = ev.eval["precision"][0, :, :, 0, -1]                         # IoU 0.5, area all, maxDet terbesar
+    prec = ev.eval["precision"][0, :, :, 0, -1]                         # IoU 0,5
     res = {}
     for k, c in enumerate(CLASSES):
         p = prec[:, k]
@@ -143,7 +140,7 @@ def report(res, tag):
     return m
 
 
-# ---------------------------------------------------------------- hanya evaluasi
+# hanya evaluasi
 if a.eval_only:
     ck = torch.load(ROOT / (a.ckpt or f"{a.out}/best.pt"), map_location="cpu", weights_only=False)
     load_trainable(ck["model"])
@@ -154,7 +151,7 @@ if a.eval_only:
     raise SystemExit
 
 
-# ---------------------------------------------------------------- training
+# training
 tr = list_images("train")
 pos, neg = [], []
 for s in sorted(tr):
@@ -170,7 +167,7 @@ def fwd(stem):
         return model(**inp, labels=[make_target(read_label("train", stem))]).loss
 
 use_neg = a.neg > 0 and len(neg) > 0
-if use_neg:                                                  # uji: apakah tile tanpa lesi aman untuk loss?
+if use_neg:
     try:
         model.train(); fwd(neg[0]).backward(); opt.zero_grad(set_to_none=True)
     except Exception as e:

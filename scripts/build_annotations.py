@@ -1,14 +1,4 @@
-"""Bangun tabel anotasi terproses dari dataset DDR.
-
-Output (data/processed/):
-  images.csv          : metadata per citra (ukuran, statistik warna, ringkasan lesi)
-  instances_mask.csv  : instance lesi hasil connected-components dari mask (kotak diturunkan dari mask)
-  instances_xml.csv   : kotak dari anotasi Pascal-VOC resmi (lesion_detection), dengan flag duplikat
-  coco/{split}.json   : anotasi format COCO (dari mask, duplikat XML tidak dipakai) untuk fine-tuning
-
-Jalankan dari root project:
-  python -m scripts.build_annotations
-"""
+"""Buat anotasi terproses (CSV dan COCO) dari mask DDR ke data/processed/."""
 from __future__ import annotations
 
 import json

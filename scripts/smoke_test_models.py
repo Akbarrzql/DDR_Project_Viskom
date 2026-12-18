@@ -1,12 +1,4 @@
-"""Smoke test: pastikan model yang diunduh bisa dimuat & inferensi pada satu citra DDR.
-
-  - Grounding DINO zero-shot dengan prompt nama lesi (proposal: query "nama lesi")
-  - YOLOv8 load + forward (bobot COCO, belum dilatih untuk lesi — hanya cek pipeline)
-
-Hasil visual disimpan ke reports/smoke_test/.
-
-  python -m scripts.smoke_test_models --model gdino-tiny --split test --image-id 007-4033-200
-"""
+"""Cek cepat bahwa Grounding DINO dan YOLOv8 bisa dimuat dan dijalankan."""
 from __future__ import annotations
 
 import argparse
@@ -40,12 +32,11 @@ def run_gdino(model_key: str, split: str, image_id: str, box_thr: float, text_th
     model = AutoModelForZeroShotObjectDetection.from_pretrained(path).to(dev).eval()
 
     img = Image.open(D.image_path(split, image_id)).convert("RGB")
-    # Grounding DINO: frasa dipisah titik, huruf kecil
     prompt = ". ".join(C.CLASS_FULL_NAME[c] for c in C.CLASSES) + "."
     inputs = processor(images=img, text=prompt, return_tensors="pt").to(dev)
 
     with torch.no_grad():
-        for _ in range(3):  # warm-up (kernel MPS pertama lambat)
+        for _ in range(3):  # pemanasan
             model(**inputs)
         if dev == "mps":
             torch.mps.synchronize()
@@ -61,7 +52,7 @@ def run_gdino(model_key: str, split: str, image_id: str, box_thr: float, text_th
     labels = res.get("text_labels", res.get("labels"))
     boxes = []
     for b, s, lab in zip(res["boxes"].cpu().numpy(), res["scores"].cpu().numpy(), labels):
-        # GDINO bisa menggabungkan beberapa frasa jadi satu label -> ambil kelas pertama yang disebut
+        # label bisa berisi beberapa frasa; ambil kelas yang disebut pertama
         hits = sorted((lab.find(v), k) for k, v in C.CLASS_FULL_NAME.items() if v in lab)
         boxes.append((hits[0][1] if hits else "?", *map(int, b)))
     print(f"[gdino] device={dev} input={tuple(inputs.pixel_values.shape)} infer={dt * 1000:.0f} ms "

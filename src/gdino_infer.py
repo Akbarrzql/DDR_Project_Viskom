@@ -1,9 +1,4 @@
-"""Inferensi Grounding DINO (hasil fine-tune) untuk citra utuh lewat tiling.
-
-File: src/gdino_infer.py
-Dipakai oleh: scripts/predict_gdino_val.py (evaluasi) dan, nanti, aplikasi web.
-Tiling dan pasca-proses sama dengan YOLO (src/tiling.py) agar perbandingan adil.
-"""
+"""Inferensi Grounding DINO fine-tune pada citra utuh (tiling sama dengan YOLO)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -39,7 +34,7 @@ class GDino:
         self._pm = None
 
     def _phrase_map(self, ids, L):
-        """Matriks (4, L): rata-rata token tiap frasa (dipisah titik) -> skor per kelas."""
+        """Matriks (4, L) untuk merata-rata skor token tiap frasa menjadi skor kelas."""
         m = torch.zeros(len(C.CLASSES), L, device=self.dev)
         k = 0
         for i, t in enumerate(ids.tolist()):
@@ -51,7 +46,7 @@ class GDino:
 
     @torch.no_grad()
     def _run(self, crops, min_score, topk):
-        """crops: list PIL berukuran sama. Kembalikan list (kotak xyxy px, skor, kelas) per crop."""
+        """crops berukuran sama -> list (kotak xyxy piksel, skor, kelas) per crop."""
         inp = self.proc(images=crops, text=[PROMPT] * len(crops), return_tensors="pt").to(self.dev)
         with torch.autocast(device_type=self.dev.split(":")[0], dtype=torch.bfloat16,
                             enabled=self.dev.startswith("cuda")):
@@ -77,7 +72,7 @@ class GDino:
 
     def predict_image(self, img, tile=400, overlap=128, min_fov=0.02, batch=4,
                       min_score=0.01, topk=300, nms_iou=0.5):
-        """img: RGB uint8 (H, W, 3). Kembalikan (kotak xyxy, skor, indeks kelas, jumlah tile)."""
+        """img RGB uint8 -> (kotak xyxy, skor, indeks kelas, jumlah tile)."""
         H, W = img.shape[:2]
         wins, fov = windows_for_image(img, tile, overlap, min_fov)
         all_b, all_s, all_k = [], [], []
@@ -86,7 +81,7 @@ class GDino:
             crops = [Image.fromarray(np.ascontiguousarray(img[y:y + h, x:x + w])) for x, y, w, h in chunk]
             if len({c.size for c in crops}) == 1:
                 outs = self._run(crops, min_score, topk)
-            else:                                    # ukuran berbeda: proses satu per satu
+            else:                                    # ukuran berbeda, satu per satu
                 outs = [self._run([c], min_score, topk)[0] for c in crops]
             for (x, y, w, h), (bp, s, k) in zip(chunk, outs):
                 if len(s) == 0:

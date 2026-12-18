@@ -1,16 +1,4 @@
-"""Utilitas tiling bersama untuk semua model (Grounding DINO zero-shot & YOLOv8).
-
-File: src/tiling.py
-Dipakai oleh: src/zeroshot.py, scripts/make_yolo_tiles.py, scripts/predict_yolo_val.py
-
-Isi:
-  - tile_origins()          : posisi jendela tile T x T dengan overlap
-  - fov_small()             : mask area fundus (FOV) beresolusi rendah
-  - windows_for_image()     : jendela tile yang cukup berisi fundus
-  - filter_tile_boxes()     : pasca-proses kotak dari satu tile (tanpa melihat GT)
-  - merge_tile_predictions(): gabung kotak semua tile + NMS per kelas
-Memakai fungsi yang sama untuk semua model menjaga perbandingan tetap adil.
-"""
+"""Tiling dan pasca-proses kotak, dipakai bersama oleh YOLO dan Grounding DINO."""
 from __future__ import annotations
 
 import cv2
@@ -18,12 +6,12 @@ import numpy as np
 import torch
 from torchvision.ops import batched_nms
 
-FOV_F = 8  # faktor perkecilan mask FOV
+FOV_F = 8  # mask FOV dihitung di resolusi 1/8
 
 
 def tile_origins(H: int, W: int, tile: int | None, overlap: int) -> list[tuple[int, int, int, int]]:
-    """Daftar jendela (x0, y0, w, h). Tile terakhir digeser agar menempel tepi citra
-    (tanpa padding), sehingga semua tile berukuran sama. tile=None -> citra utuh."""
+    """Daftar jendela (x0, y0, w, h). Tile terakhir digeser ke tepi citra supaya ukurannya sama.
+    tile=None berarti citra utuh."""
     if tile is None:
         return [(0, 0, W, H)]
     stride = tile - overlap
@@ -40,14 +28,13 @@ def tile_origins(H: int, W: int, tile: int | None, overlap: int) -> list[tuple[i
 
 
 def fov_small(img: np.ndarray, f: int = FOV_F, thresh: int = 15) -> np.ndarray:
-    """Mask FOV pada resolusi 1/f (cepat), untuk membuang tile hitam."""
     small = cv2.resize(img[..., 0], None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA)
     m = cv2.morphologyEx((small > thresh).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     return m.astype(bool)
 
 
 def windows_for_image(img: np.ndarray, tile: int | None, overlap: int = 128, min_fov: float = 0.02):
-    """Jendela tile untuk satu citra RGB + mask FOV-nya. Tile dengan porsi fundus < min_fov dibuang."""
+    """Jendela tile dan mask FOV. Tile dengan porsi fundus < min_fov dibuang."""
     H, W = img.shape[:2]
     wins = tile_origins(H, W, tile, overlap)
     fov, f = fov_small(img), FOV_F
@@ -58,12 +45,10 @@ def windows_for_image(img: np.ndarray, tile: int | None, overlap: int = 128, min
 
 def filter_tile_boxes(bp: np.ndarray, win: tuple[int, int, int, int], img_hw: tuple[int, int],
                       fov: np.ndarray, tile: int | None, overlap: int) -> np.ndarray:
-    """Mask boolean kotak yang dipertahankan. bp = kotak xyxy dalam piksel crop (relatif ke tile).
-    (a) buang kotak yang lebar ATAU tingginya > 80% crop (zero-shot sering mengotaki tepi fundus /
-        latar hitam; lesi terbesar p99 ~190 px, jauh di bawahnya)
-    (c) buang kotak yang pusatnya di luar FOV (lesi selalu di dalam fundus)
-    (b) buang kotak kecil yang menyentuh tepi DALAM tile: karena overlap, lesi itu muncul utuh
-        di tile tetangga (hindari kotak terpotong = FP ganda)."""
+    """Mask kotak yang dipertahankan; bp = kotak xyxy relatif ke tile. Yang dibuang:
+    - kotak dengan lebar atau tinggi > 80% tile (biasanya tepi fundus, bukan lesi)
+    - kotak yang pusatnya di luar fundus
+    - kotak kecil yang menyentuh tepi dalam tile; lesi itu muncul utuh di tile tetangga"""
     x, y, w, h = win
     H, W = img_hw
     f = FOV_F
@@ -82,8 +67,7 @@ def filter_tile_boxes(bp: np.ndarray, win: tuple[int, int, int, int], img_hw: tu
 
 def merge_tile_predictions(all_b: list[np.ndarray], all_s: list[np.ndarray], all_k: list[np.ndarray],
                            nms_iou: float = 0.5, max_det: int = 1000):
-    """Gabung kotak (sudah dalam koordinat citra) dari semua tile lalu NMS per kelas.
-    Kembalikan (boxes (N,4), scores (N,), cls_idx (N,))."""
+    """Gabung kotak semua tile (koordinat citra) lalu NMS per kelas. Kembalikan (boxes, scores, cls_idx)."""
     if not all_b:
         return np.zeros((0, 4), np.float32), np.zeros(0, np.float32), np.zeros(0, int)
     B = torch.from_numpy(np.concatenate(all_b).astype(np.float32))

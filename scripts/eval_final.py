@@ -1,26 +1,4 @@
-"""Evaluasi akhir (tahap 8.6): YOLO, Grounding DINO, dan mode gabungan dengan konfigurasi BEKU.
-
-File: scripts/eval_final.py
-Konfigurasi: reports/final/config.json (model, file prediksi, threshold per kelas, pembagian mode gabungan).
-Semua nilai dipilih di val. Skrip ini TIDAK memilih apa pun; ia hanya menghitung metrik dengan nilai beku.
-
-Yang dihitung per model (yolo, gdino, gabungan):
-  1. AP50 per kelas + mAP50 (citra utuh, pycocotools; sama dengan src/evaluation.ap50_per_class)
-  2. Precision / recall / F1 per kelas pada threshold BEKU (IoU 0,5; GT mask; pencocokan serakah menurut skor)
-  3. Query atribut geometri (scripts/eval_queries.evaluate): Acc@IoU0,5 atribut satu-kotak, F1 atribut himpunan
-
-Cara pakai:
-  python -m scripts.eval_final                        # val: uji kewarasan. Angka harus sama dengan hasil val
-                                                      # yang sudah dilaporkan (mis. mAP50 YOLO 0,362).
-  python -m scripts.eval_final --split test --final   # evaluasi akhir, SEKALI saja
-
-Masukan (dari predict_yolo_val.py / predict_gdino_val.py, lihat notebooks/colab_eval_test_final.ipynb):
-  reports/yolo/preds/<split>_yolo_t400_e30_sz800.csv, reports/gdino/preds/<split>_gdino_ep12_t400.csv
-Keluaran: reports/final/<split>/
-  ap50.csv, prf_threshold_beku.csv, query_per_atribut.csv, query_ringkas.csv, ringkasan.md,
-  manifest.json (commit git, waktu, sha256 file prediksi, konfigurasi)
-Untuk test, folder keluaran yang sudah berisi hasil tidak akan ditimpa (kecuali --overwrite, dengan alasan tertulis).
-"""
+"""Evaluasi akhir YOLO, Grounding DINO, dan gabungan dengan konfigurasi beku (reports/final/config.json)."""
 from __future__ import annotations
 
 import argparse
@@ -63,10 +41,10 @@ def _git() -> dict:
 
 
 def check_app(cfg: dict) -> list[str]:
-    """Konfigurasi beku harus sama dengan yang dipakai aplikasi web. Kembalikan daftar perbedaan."""
+    """Daftar perbedaan antara konfigurasi beku dan app/app.py."""
     try:
         import app.app as A
-    except Exception as e:                                  # mis. library aplikasi tidak terpasang di Colab
+    except Exception as e:                                  # mis. gradio tidak terpasang
         return [f"(app/app.py tidak bisa diimpor untuk diperiksa: {type(e).__name__})"]
     diff = []
     for key, app_thr in (("yolo", A.THRESH), ("gdino", A.GDINO_THRESH)):
@@ -80,7 +58,7 @@ def check_app(cfg: dict) -> list[str]:
 
 
 def md_table(df: pd.DataFrame) -> str:
-    """Tabel markdown sederhana (tanpa library tambahan); angka dibulatkan 3 desimal."""
+    """Tabel markdown tanpa library tambahan."""
     d = df.reset_index()
     cell = lambda v: f"{v:.3f}" if isinstance(v, (float, np.floating)) else str(v)
     lines = ["| " + " | ".join(map(str, d.columns)) + " |", "|" + "---|" * len(d.columns)]
@@ -89,7 +67,7 @@ def md_table(df: pd.DataFrame) -> str:
 
 
 def prf(gt: pd.DataFrame, preds: pd.DataFrame, thr: dict[str, float]) -> pd.DataFrame:
-    """Precision/recall/F1 per kelas pada threshold per kelas (prediksi di bawah threshold dibuang dulu)."""
+    """Precision, recall, F1 per kelas pada threshold per kelas."""
     keep = preds.score.to_numpy() >= preds.cls.map(thr).to_numpy()
     cnt = E.counts_at(gt, preds[keep], 0.0)
     n_img = gt.image_id.nunique()
@@ -123,7 +101,7 @@ def main():
     if diff:
         print("PERINGATAN: konfigurasi beku berbeda dengan app/app.py:\n  " + "\n  ".join(diff))
 
-    # ---------------------------------------------------------------- prediksi + threshold per model
+    # prediksi + threshold per model
     preds, thr, files = {}, {}, {}
     for key, m in cfg["models"].items():
         f = C.ROOT / m["preds"].format(split=a.split)
@@ -142,7 +120,7 @@ def main():
     print(f"== {a.split}: {n_img} citra dengan lesi, {len(gt)} lesi GT, {len(queries)} kalimat query | "
           f"citra di file prediksi: {n_ids}")
 
-    # ---------------------------------------------------------------- 1) AP50, 2) PRF threshold beku, 3) query
+    # metrik
     ap_rows, prf_tabs, q_att, q_sum = [], [], [], []
     for key in ("yolo", "gdino", "gabungan"):
         apc = E.ap50_per_class(a.split, preds[key])
@@ -160,7 +138,7 @@ def main():
                       "F1 himpunan (semua)": 2 * p * r / max(p + r, 1e-9),
                       "n kalimat": len(res)})
         att = {}
-        for (attr, kind), d in res.groupby(["attribute", "kind"]):   # satu-kotak: Acc; himpunan: F1 = 2TP/(nPred+nGT)
+        for (attr, kind), d in res.groupby(["attribute", "kind"]):   # satu kotak: Acc; himpunan: F1
             att[(attr, kind)] = d.correct.mean() if kind == "single" else 2 * d.tp.sum() / max(d.n_pred.sum() + d.n_gt.sum(), 1)
         q_att.append(pd.Series(att, name=NAMES[key]).rename_axis(["attribute", "kind"]))
 
@@ -171,7 +149,7 @@ def main():
     q_att_df = pd.concat(q_att, axis=1).reset_index().rename(columns={"attribute": "atribut", "kind": "jenis"})
     q_att_df["metrik"] = np.where(q_att_df.jenis == "single", "Acc@IoU0.5", "F1(P,R)")
 
-    # ---------------------------------------------------------------- simpan
+    # simpan
     out.mkdir(parents=True, exist_ok=True)
     ap_df.to_csv(out / "ap50.csv")
     prf_df.to_csv(out / "prf_threshold_beku.csv")

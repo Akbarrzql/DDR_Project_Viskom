@@ -1,8 +1,4 @@
-"""Analisis kualitatif dan kegagalan Grounding DINO (val, tile 400).
-Jalankan: python -m scripts.gdino_qualitative --n 300 --ckpt models/gdino-ft/final_ep12.pt --out reports/gdino_ep12
-Keluaran (folder --out, bawaan reports/gdino): qualitative/*.jpg, failure_summary.csv, failure_by_size.csv,
-                           failure_confusion.csv, thresholds.json
-"""
+"""Contoh kualitatif dan jenis kesalahan Grounding DINO pada tile val."""
 from __future__ import annotations
 import argparse, json, random, warnings
 from pathlib import Path
@@ -31,7 +27,7 @@ OUT = ROOT / a.out
 (OUT / "qualitative").mkdir(parents=True, exist_ok=True)
 
 
-# ---------------------------------------------------------------- model
+# model
 proc = AutoProcessor.from_pretrained(ROOT / "models" / "gdino-tiny")
 model = AutoModelForZeroShotObjectDetection.from_pretrained(ROOT / "models" / "gdino-tiny").to(dev)
 ck = torch.load(ROOT / a.ckpt, map_location="cpu", weights_only=False)
@@ -58,7 +54,7 @@ def phrase_map(ids, L):
 
 @torch.no_grad()
 def predict(img):
-    """Kembalikan array (m, 6): kelas, skor, x1, y1, x2, y2 (piksel tile)."""
+    """-> array (m, 6): kelas, skor, x1, y1, x2, y2 (piksel tile)."""
     inp = proc(images=img, text=PROMPT, return_tensors="pt").to(dev)
     with torch.autocast("cuda", dtype=torch.bfloat16):
         o = model(**inp)
@@ -80,7 +76,7 @@ def predict(img):
     return torch.cat([k[:, None].float(), val[:, None], xyxy], 1).cpu().numpy()
 
 
-# ---------------------------------------------------------------- data
+# data
 def read_gt(stem, W, H):
     p = D / "labels" / "val" / f"{stem}.txt"
     if not p.exists() or p.stat().st_size == 0:
@@ -109,7 +105,7 @@ for i, s in enumerate(stems):
         print(f"inferensi {i+1}/{len(stems)}", flush=True)
 
 
-# ---------------------------------------------------------------- threshold per kelas (maks. F1)
+# threshold per kelas (maks. F1)
 GRID = [0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5]
 
 def f1_at(c, t):
@@ -136,7 +132,7 @@ for c in range(4):
 (OUT / "thresholds.json").write_text(json.dumps({CLASSES[c]: t for c, t in thr.items()}, indent=1))
 
 
-# ---------------------------------------------------------------- klasifikasi kesalahan
+# klasifikasi kesalahan
 def analyse(gt, pr):
     """sgt: 1 = ditemukan, 0 = terlewat (tak ada prediksi), 2 = terlewat (salah kelas).
        spr: 1 = benar, 0 = FP latar, 2 = FP salah kelas."""
@@ -205,7 +201,7 @@ print("\n=== Salah kelas (lesi GT -> kelas prediksi yang menimpanya) ===\n", cf.
 cf.to_csv(OUT / "failure_confusion.csv")
 
 
-# ---------------------------------------------------------------- galeri
+# galeri
 def draw(stem, t, path):
     img = Image.open(imgs[stem]).convert("RGB")
     s = 2; W, H = img.size

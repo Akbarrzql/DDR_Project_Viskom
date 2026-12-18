@@ -14,12 +14,11 @@ ipykernel==7.4.0
 # Deep learning
 torch==2.15.0
 torchvision==0.29.2
-transformers==5.26.0     # Grounding DINO (IDEA-Research/grounding-dino-*)
+transformers==5.26.0     # Grounding DINO
 accelerate==1.16.0
 timm==1.0.31
 huggingface_hub==2.6.0
-ultralytics==8.4.229     # YOLOv8 baseline (closed-set)
+ultralytics==8.4.229     # YOLOv8
 
-# App (tahap berikutnya) — uncomment saat membangun web app
+# App
 gradio==6.33.0
-# streamlit

@@ -1,16 +1,4 @@
-"""Hitung Precision / Recall / F1 per kelas dari CSV prediksi citra utuh (IoU 0.5).
-Format CSV sama untuk GDINO dan YOLO: image_id, cls, x1, y1, x2, y2, score.
-
-Contoh:
-  python -m scripts.f1_from_preds --csv reports/gdino/preds/val_gdino_ep3_t400.csv
-  python -m scripts.f1_from_preds --csv ... --thr 0.25 0.2 0.2 0.15   # threshold tetap (urutan MA HE EX SE), mis. untuk test
-Tanpa --thr: threshold dipilih per kelas yang memaksimalkan F1 pada split itu (hanya untuk val).
-
-GT = kotak turunan mask (src/evaluation.load_gt, data/processed/instances_mask.csv), SAMA dengan AP50, label training
-YOLO, dan threshold di notebooks/03. Versi lama memakai kotak XML deteksi DDR, yang bergeser +1 px di keempat sisi
-(konvensi Pascal VOC 1-based). Untuk lesi kecil itu fatal: di val, 26% MA dan 24% EX punya IoU < 0,5 dengan kotak
-mask lesi yang sama, sehingga prediksi yang benar terhitung salah dan threshold F1 bias.
-"""
+"""Precision, recall, dan F1 per kelas dari CSV prediksi; tanpa --thr dipilih threshold F1 terbaik."""
 from __future__ import annotations
 
 import argparse
@@ -69,7 +57,7 @@ def main():
             tp = np.zeros(len(pb), bool)
             if len(gt):
                 iou = iou_matrix(pb, gt)
-                for i in range(len(pb)):            # greedy menurut skor
+                for i in range(len(pb)):
                     row = np.where(used, -1, iou[i])
                     j = int(row.argmax())
                     if row[j] >= a.iou:

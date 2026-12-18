@@ -1,23 +1,4 @@
-"""8.5e: evaluasi AP50 val dengan beberapa gaya prompt + uji apakah visual grounding benar-benar bekerja.
-
-Jalankan: python -m scripts.gdino_prompts --eval-n 600 --ckpt models/gdino-ft/final_ep12.pt
-          python -m scripts.gdino_prompts --eval-n 600 --grounding --out grounding_ep12     # uji grounding lengkap
-Keluaran: tabel di terminal + reports/gdino/<out>.csv (default prompt_eval_ep<epoch>.csv)
-          dengan --grounding juga reports/gdino/<out>_satu_frasa.csv (matriks frasa x kelas GT)
-
-Pertanyaan yang diuji: apakah model membaca TEKS prompt, atau hanya menghafal POSISI frasa
-(frasa ke-1 = MA, ke-2 = HE, dst., karena fine-tune selalu memakai prompt yang sama)?
-  1. Gaya prompt (nama_lesi, awam_*, sinonim_medis): urutan frasa tetap MA, HE, EX, SE.
-  2. Urutan diacak (acak_1, acak_2, tidak ada kelas di posisi aslinya). AP dihitung dua cara:
-       ikut_teks   = kotak diberi kelas sesuai ARTI frasa (benar bila model membaca teks)
-       ikut_posisi = kotak diberi kelas sesuai POSISI frasa (benar bila model hanya menghafal posisi)
-     Grounding nyata  -> ikut_teks tinggi (dekat nama_lesi), ikut_posisi rendah.
-     Hafal posisi     -> kebalikannya.
-  3. Kontrol (ngawur, sama): frasa tanpa arti medis / empat frasa identik. AP harus jatuh bila teks dipakai.
-  4. Satu frasa per prompt (seperti pengguna bertanya satu jenis lesi): kotak dari prompt "hemorrhage ."
-     dinilai terhadap GT tiap kelas. Diagonal harus dominan. Bila model hafal posisi, semua prompt satu frasa
-     akan mirip MA (posisi pertama).
-"""
+"""AP50 tile val untuk berbagai prompt, dan uji apakah Grounding DINO membaca teks (--grounding)."""
 from __future__ import annotations
 import argparse, contextlib, io, random, warnings
 from pathlib import Path
@@ -30,17 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "data" / "yolo" / "t400"
 OUT = ROOT / "reports" / "gdino"
 CLASSES = ["MA", "HE", "EX", "SE"]
-dev = "cuda" if torch.cuda.is_available() else "cpu"     # MPS sengaja tidak dipakai (hasil tidak konsisten)
+dev = "cuda" if torch.cuda.is_available() else "cpu"     # MPS tidak dipakai, hasilnya tidak konsisten
 
 NAMA = {"MA": "microaneurysm", "HE": "hemorrhage", "EX": "hard exudate", "SE": "soft exudate"}
 
 
 def ordered(names: dict[str, str], order: list[str]) -> tuple[str, list[str]]:
-    """Susun prompt dari frasa per kelas dengan urutan tertentu -> (prompt, kelas tiap posisi frasa)."""
+    """-> (prompt, kelas tiap posisi frasa)."""
     return " . ".join(names[c] for c in order) + " .", order
 
 
-# nama -> (prompt, kelas per posisi frasa). Urutan standar = CLASSES.
+# nama -> (prompt, kelas per posisi frasa)
 SETS = {
     "nama_lesi": ordered(NAMA, CLASSES),
     "awam_en": ("small red dot . red blot . yellow patch . white fluffy patch .", CLASSES),
@@ -91,7 +72,7 @@ SKIP = {tok.cls_token_id, tok.sep_token_id, tok.pad_token_id}
 
 
 def phrase_map(ids, L, n):
-    """Matriks (n, L): rata-rata token tiap frasa (dipisah titik) -> skor per posisi frasa."""
+    """Matriks (n, L) untuk merata-rata skor token tiap frasa."""
     m = torch.zeros(n, L, device=dev)
     k = 0
     for i, t in enumerate(ids.tolist()):
@@ -101,11 +82,11 @@ def phrase_map(ids, L, n):
             m[k, i] = 1
     return m / m.sum(1, keepdim=True).clamp(min=1)
 
-# ---------------------------------------------------------------- data val + GT (sekali)
+# data val + GT (sekali)
 imgs = {p.stem: p for p in (D / "images" / "val").iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
 stems = sorted(imgs)
 if a.eval_n and a.eval_n < len(stems):
-    stems = random.Random(0).sample(stems, a.eval_n)          # subset sama dengan evaluasi sebelumnya
+    stems = random.Random(0).sample(stems, a.eval_n)          # subset sama dengan gdino_train
 
 gt = {"images": [], "annotations": [], "categories": [{"id": i + 1, "name": c} for i, c in enumerate(CLASSES)]}
 aid = 0
@@ -143,12 +124,12 @@ def ap50(dets):
 
 @torch.no_grad()
 def predict(prompt, n_phrase):
-    """Deteksi mentah: list (image_id, posisi frasa, skor, bbox xywh). Kelas ditentukan belakangan."""
+    """Deteksi mentah (image_id, posisi frasa, skor, bbox xywh); kelas diberikan belakangan."""
     raw, pm = [], None
     for b in range(0, len(stems), a.batch):
         chunk = list(enumerate(stems))[b:b + a.batch]
         ims = [Image.open(imgs[s]).convert("RGB") for _, s in chunk]
-        groups = {}                                                # tile tepi bisa berukuran beda
+        groups = {}                                                # dikelompokkan per ukuran tile
         for j, im in enumerate(ims):
             groups.setdefault(im.size, []).append(j)
         for js in groups.values():
@@ -174,7 +155,6 @@ def predict(prompt, n_phrase):
 
 
 def label(raw, cls_of_slot):
-    """Beri kelas tiap kotak: cls_of_slot[posisi frasa] -> format deteksi COCO."""
     return [{"image_id": i, "category_id": CLASSES.index(cls_of_slot[k]) + 1, "score": v, "bbox": bb}
             for i, k, v, bb in raw]
 
@@ -189,7 +169,7 @@ for name, (prompt, order) in SETS.items():
     raw = predict(prompt, len(order))
     rows.append({"prompt": name, "teks": prompt, "kelas_dari": "teks", **with_map(ap50(label(raw, order)))})
     print("  ", rows[-1], flush=True)
-    if order != CLASSES:                                           # urutan acak: bandingkan dengan hipotesis posisi
+    if order != CLASSES:
         rows.append({"prompt": name, "teks": prompt, "kelas_dari": "posisi", **with_map(ap50(label(raw, CLASSES)))})
         print("  ", rows[-1], flush=True)
 
@@ -205,13 +185,13 @@ if rows:
     df.to_csv(OUT / f"{out}.csv")
     print("\nDisimpan:", OUT / f"{out}.csv")
 
-# ---------------------------------------------------------------- satu frasa per prompt: matriks frasa x GT
+# satu frasa per prompt: matriks frasa x GT
 if SINGLE:
     mat = {}
     for name, (prompt, (c_asked,)) in SINGLE.items():
         print(f"[{name}] {prompt}", flush=True)
         raw = predict(prompt, 1)
-        # kotak yang sama dinilai terhadap GT tiap kelas: AP baris c_asked kolom g = seberapa cocok dengan lesi g
+        # kotak dari satu prompt dinilai terhadap GT tiap kelas
         mat[c_asked] = {g: round(ap50(label(raw, [g]))[g], 3) for g in CLASSES}
         print("  ", mat[c_asked], flush=True)
     m = pd.DataFrame(mat).T.rename_axis("frasa_diminta")
