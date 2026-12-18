@@ -20,18 +20,23 @@ Kecepatan GDINO: median 5,3 detik/citra (58 tile/citra, RTX 3070).
 ## 2. Precision / Recall / F1 (citra val utuh, IoU 0,5)
 
 Threshold dipilih per kelas yang memaksimalkan F1 pada val (sedikit optimistis).
+GT = kotak turunan mask, sama dengan AP50 (diperbaiki 2026-12-18; versi awal memakai kotak XML yang bergeser +1 px,
+sehingga F1 MA dan EX terlalu rendah. Threshold terpilih tidak berubah).
 
 GDINO epoch 12:
 
 | Kelas | Threshold | Precision | Recall | F1 | TP | FP | FN |
 |---|---|---|---|---|---|---|---|
-| MA | 0,26 | 0,398 | 0,281 | 0,329 | 717 | 1085 | 1839 |
-| HE | 0,23 | 0,433 | 0,376 | 0,403 | 505 | 661 | 837 |
-| EX | 0,27 | 0,442 | 0,360 | 0,397 | 691 | 873 | 1229 |
-| SE | 0,22 | 0,532 | 0,499 | 0,515 | 174 | 153 | 175 |
-| Macro | | 0,451 | 0,379 | **0,411** | | | |
+| MA | 0,26 | 0,470 | 0,325 | 0,384 | 831 | 938 | 1725 |
+| HE | 0,23 | 0,428 | 0,373 | 0,399 | 501 | 670 | 841 |
+| EX | 0,27 | 0,500 | 0,395 | 0,442 | 759 | 758 | 1161 |
+| SE | 0,22 | 0,536 | 0,470 | 0,501 | 164 | 142 | 185 |
+| Macro | | 0,483 | 0,391 | **0,431** | | | |
 
-GDINO epoch 3 (pembanding): macro-F1 0,366 (MA 0,269 | HE 0,375 | EX 0,371 | SE 0,450).
+Versi lama (GT XML): macro-F1 0,411 (MA 0,329 | HE 0,403 | EX 0,397 | SE 0,515).
+
+GDINO epoch 3 (pembanding, **masih GT XML lama**; prediksi epoch 3 belum dihitung ulang): macro-F1 0,366
+(MA 0,269 | HE 0,375 | EX 0,371 | SE 0,450). Tidak sebanding langsung dengan angka epoch 12 di atas.
 
 File: `reports/gdino/f1_val_ep12.csv`, `reports/gdino/f1_val_ep3.csv`.
 
