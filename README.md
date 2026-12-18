@@ -53,6 +53,22 @@ jupyter lab notebooks/01_eda.ipynb
 - Lesi sangat kecil: median sisi kotak MA ≈ 8 px (resolusi asli) → ~3,5 px setelah resize default Grounding DINO. **Tiling (~512 px)** diperlukan.
 - Ketidakseimbangan kelas: EX ≫ HE ≈ MA ≫ SE.
 
+## Konfigurasi final (dipilih di split val, dibekukan untuk evaluasi test)
+
+Semua pilihan di bawah ditentukan memakai split **val**; split **test** belum dibuka dan hanya dievaluasi satu kali dengan konfigurasi ini.
+Nilainya dipakai di `app/app.py`.
+
+| Komponen | Nilai | Sumber |
+|---|---|---|
+| YOLOv8s | tile 400, overlap 128, **imgsz 800**, bobot `runs/yolo/t400_e30_sz800/weights/best.pt` | `notebooks/03_yolo_val.ipynb` bagian 8 (mAP50 val 0,362) |
+| Threshold YOLO | MA 0,10 · HE 0,13 · EX 0,17 · SE 0,39 | `reports/yolo/f1_val_t400_e30_sz800.csv` (F1-terbaik, GT mask) |
+| Grounding DINO | tiny, fine-tune epoch 12 (`models/gdino-ft/final_ep12.pt`), tile 400, prompt tetap 4 nama lesi | `notebooks/hasil_eval_gdino.ipynb` |
+| Threshold GDINO | MA 0,26 · HE 0,23 · EX 0,27 · SE 0,22 | `reports/gdino/f1_val_ep12.csv` (F1-terbaik, GT mask) |
+| Mode gabungan | MA, EX dari GDINO; HE, SE dari YOLO | AP50 val per kelas (GDINO 0,296 / 0,359 vs YOLO 0,249 / 0,294; YOLO 0,386 / 0,521 vs GDINO 0,319 / 0,416) |
+| Kalimat → lesi | pengurai aturan `parse_command()` di `app/app.py`; atribut geometri `src/queries.py` | kalimat tidak dikirim utuh ke model (lihat `notebooks/06_demo_grounding.ipynb`) |
+
+Bobot model tidak ada di git: ambil `yolo_runs/t400_e30_sz800/` dan `gdino_ft/final_ep12.pt` dari Google Drive kelompok.
+
 ## Langkah berikutnya
 
 1. Baseline zero-shot Grounding DINO: nama lesi vs istilah awam (`src/config.py: LAYMAN_TERMS`).
