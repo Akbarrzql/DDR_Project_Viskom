@@ -1,0 +1,12 @@
+prompt,teks,kelas_dari,MA,HE,EX,SE,mAP50,selisih_mAP50
+nama_lesi,microaneurysm . hemorrhage . hard exudate . soft exudate .,teks,0.167,0.206,0.173,0.242,0.197,0.0
+awam_en,small red dot . red blot . yellow patch . white fluffy patch .,teks,0.132,0.029,0.04,0.208,0.102,-0.095
+awam_en2,red dot . bleeding . yellow spot . cotton wool spot .,teks,0.125,0.025,0.129,0.166,0.111,-0.086
+awam_id,titik merah kecil . pendarahan . bercak kuning . bercak putih .,teks,0.156,0.0,0.0,0.001,0.039,-0.158
+sinonim_medis,microaneurysms . retinal haemorrhage . exudates . cotton wool spots .,teks,0.172,0.121,0.0,0.167,0.115,-0.082
+acak_1,hemorrhage . soft exudate . microaneurysm . hard exudate .,teks,0.171,0.209,0.169,0.225,0.194,-0.003
+acak_1,hemorrhage . soft exudate . microaneurysm . hard exudate .,posisi,0.029,0.0,0.0,0.004,0.008,-0.189
+acak_2,soft exudate . hard exudate . hemorrhage . microaneurysm .,teks,0.175,0.205,0.179,0.244,0.201,0.004
+acak_2,soft exudate . hard exudate . hemorrhage . microaneurysm .,posisi,0.0,0.0,0.0,0.0,0.0,-0.197
+kontrol_ngawur,cat . car . tree . house .,teks,0.124,0.037,0.0,0.0,0.04,-0.157
+kontrol_sama,object . object . object . object .,teks,0.166,0.018,0.0,0.0,0.046,-0.151

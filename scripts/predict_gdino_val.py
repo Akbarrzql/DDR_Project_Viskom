@@ -25,7 +25,7 @@ from src import evaluation as E  # noqa: E402
 from src.gdino_infer import DEFAULT_CKPT, GDino  # noqa: E402
 
 OUT_DIR = C.REPORTS_DIR / "gdino" / "preds"
-YOLO_AP = {"MA": 0.177, "HE": 0.385, "EX": 0.324, "SE": 0.515}      # YOLOv8 tile 400 (citra utuh)
+YOLO_AP = {"MA": 0.249, "HE": 0.386, "EX": 0.294, "SE": 0.521}      # YOLOv8 tile 400 imgsz 800 (val, citra utuh)
 
 
 def _sync():
@@ -81,7 +81,7 @@ def main():
         apc = E.ap50_per_class(a.split, preds, image_ids=ids)
     print("GDINO AP50 : " + " | ".join(f"{c} {apc[c]:.3f}" for c in C.CLASSES)
           + f" || mAP50 {np.nanmean(list(apc.values())):.3f}")
-    print("YOLO t400  : " + " | ".join(f"{c} {YOLO_AP[c]:.3f}" for c in C.CLASSES) + " || mAP50 0.350")
+    print("YOLO sz800 (val): " + " | ".join(f"{c} {YOLO_AP[c]:.3f}" for c in C.CLASSES) + " || mAP50 0.362")
 
 
 if __name__ == "__main__":

@@ -7,8 +7,11 @@ Tanpa --preds, gunakan --oracle: kotak GT dipakai sebagai "prediksi" -> harus 10
 
 Contoh:
   python -m scripts.eval_queries --oracle
-  python -m scripts.eval_queries --preds reports/yolo/preds/val_yolo_t400_e30.csv --name yolo_t400
+  python -m scripts.eval_queries --preds reports/yolo/preds/val_yolo_t400_e30_sz800.csv --thr-json <json> --name yolo_sz800
   python -m scripts.eval_queries --preds <csv> --thr-json reports/gdino/thresholds.json --name gdino
+Split test (8.6) dikunci: butuh --final, dijalankan SEKALI di akhir setelah epoch dan threshold dibekukan dari val.
+  python -m scripts.eval_queries --split test --final --preds <csv test> --thr-json <threshold beku> --name gdino_ep12
+  python -m scripts.eval_queries --split test --oracle     # boleh tanpa --final: hanya kotak GT, tanpa model
 Format CSV prediksi (sama dengan scripts/predict_yolo_val.py): image_id, cls, x1, y1, x2, y2, score.
 """
 from __future__ import annotations
@@ -26,8 +29,8 @@ from src import config as C  # noqa: E402
 from src import queries as Q  # noqa: E402
 from scripts.make_queries import OUT_DIR, load_gt_boxes  # noqa: E402
 
-# Threshold per kelas YOLOv8 tile 400 (dibekukan dari val; Peta Bagian 8)
-YOLO_THR = {"MA": 0.10, "HE": 0.20, "EX": 0.15, "SE": 0.50}
+# Threshold per kelas TIDAK punya nilai bawaan lagi: dulu bawaannya threshold YOLO imgsz 640, yang diam-diam salah
+# untuk model lain. Threshold beku tiap model ada di reports/final/config.json (evaluasi akhir: scripts/eval_final.py).
 IOU = 0.5
 
 
@@ -74,15 +77,21 @@ def main():
     ap.add_argument("--queries", default=None)
     ap.add_argument("--preds", default=None)
     ap.add_argument("--oracle", action="store_true", help="pakai kotak GT sebagai prediksi (harus 100%%)")
-    ap.add_argument("--thr-json", default=None, help="JSON threshold per kelas; default threshold YOLO t400")
+    ap.add_argument("--thr-json", default=None, help="JSON threshold per kelas {\"MA\": .., ...}; wajib dengan --preds")
     ap.add_argument("--name", default=None)
+    ap.add_argument("--final", action="store_true", help="wajib untuk split test dengan prediksi model (8.6, sekali saja)")
     a = ap.parse_args()
-    if a.split == "test":
-        sys.exit("Split test hanya untuk evaluasi akhir (tahap 8.6); skrip ini belum dibuka untuk test.")
+    # --oracle hanya memakai kotak GT (tanpa model), jadi aman untuk memeriksa soal test tanpa membuka test.
+    if a.split == "test" and not a.final and not a.oracle:
+        sys.exit("Split test dikunci. Evaluasi model di test hanya pada tahap 8.6 dengan --final "
+                 "(setelah epoch dan threshold dibekukan dari val). Untuk uji soal tanpa model: --oracle.")
 
     qpath = Path(a.queries or OUT_DIR / f"queries_{a.split}.csv")
-    queries = pd.read_csv(qpath)
-    thr = json.loads(Path(a.thr_json).read_text()) if a.thr_json else YOLO_THR
+    # image_id sebagai teks: sebagian id DDR berupa angka saja dan bisa terbaca sebagai bilangan oleh pandas
+    queries = pd.read_csv(qpath, dtype={"image_id": str})
+    if a.preds and not a.thr_json:
+        sys.exit("Beri --thr-json (threshold beku per kelas untuk model ini), mis. dari reports/final/config.json.")
+    thr = json.loads(Path(a.thr_json).read_text()) if a.thr_json else {}
     if a.oracle:
         preds, thr, name = load_gt_boxes(a.split).assign(score=1.0), {c: 0.0 for c in C.CLASSES}, a.name or "oracle"
     elif a.preds:
