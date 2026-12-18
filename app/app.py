@@ -11,7 +11,7 @@ Jalankan web (dari folder repo, dengan .venv aktif):
 Uji tanpa web (satu citra, hasil disimpan ke berkas):
   python -m app.app --image contoh.jpg --query "bercak putih" --out hasil.png
 
-Bobot: runs/yolo/t400_e30/weights/best.pt (tidak ada di git; minta dari kelompok / Google Drive).
+Bobot: runs/yolo/t400_e30_sz800/weights/best.pt (tidak ada di git; dari Google Drive: yolo_runs/t400_e30_sz800/).
 Alat bantu skrining, BUKAN alat diagnosis.
 """
 from __future__ import annotations
@@ -34,20 +34,24 @@ from src import queries as Q  # noqa: E402   (aturan atribut yang SAMA dengan ev
 from src.tiling import filter_tile_boxes, fov_small, merge_tile_predictions, windows_for_image  # noqa: E402
 
 # --------------------------------------------------------------------------------------
-# 1. PENGATURAN (nilai sama dengan evaluasi YOLOv8 tile 400 di Peta Implementasi Bagian 8)
+# 1. PENGATURAN (konfigurasi final; dipilih di split val, lihat notebooks/03_yolo_val.ipynb bagian 8)
 # --------------------------------------------------------------------------------------
-WEIGHTS = C.ROOT / "runs" / "yolo" / "t400_e30" / "weights" / "best.pt"
+# YOLOv8s tile 400 dilatih dengan imgsz 800 (run t400_e30_sz800): mAP50 val 0,362 vs 0,350 untuk imgsz 640,
+# terutama MA 0,249 vs 0,177 (kotak lesi kecil lebih tepat). Inferensi lebih lambat: 12,0 vs 9,9 s/citra (CPU M2),
+# 1,02 vs 0,69 s/citra (Colab T4).
+WEIGHTS = C.ROOT / "runs" / "yolo" / "t400_e30_sz800" / "weights" / "best.pt"
 TILE, OVERLAP, MIN_FOV = 400, 128, 0.02      # sama dengan scripts/predict_yolo_val.py
-IMGSZ, BATCH = 640, 16                        # tile 400 diperbesar ke 640 untuk YOLO
-# Threshold per kelas, dibekukan dari split val (jangan diubah tanpa alasan kuat)
-THRESH = {"MA": 0.10, "HE": 0.20, "EX": 0.15, "SE": 0.50}
+IMGSZ, BATCH = 800, 16                        # tile 400 diperbesar ke 800 (2x), sama dengan imgsz saat training
+# Threshold per kelas F1-terbaik di val untuk run sz800 (scripts/f1_from_preds.py, GT mask):
+# reports/yolo/f1_val_t400_e30_sz800.csv. Dibekukan untuk evaluasi test (jangan diubah tanpa alasan kuat).
+THRESH = {"MA": 0.10, "HE": 0.13, "EX": 0.17, "SE": 0.39}
 # Grounding DINO epoch 12: threshold F1-optimal citra utuh (reports/gdino/f1_val_ep12.csv), sama dengan evaluasi 8.4
 GDINO_THRESH = {"MA": 0.26, "HE": 0.23, "EX": 0.27, "SE": 0.22}
 MODEL_CHOICES = [("YOLOv8 tile 400 (cepat)", "yolo"), ("Grounding DINO epoch 12 (lambat di CPU)", "gdino"),
                  ("Bandingkan semua: YOLOv8, Grounding DINO, dan gabungan (±1 menit)", "all")]
 MODEL_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "all": "YOLOv8 + Grounding DINO"}
 # Mode gabungan: tiap jenis lesi memakai model yang lebih kuat pada data validasi (AP50 per kelas):
-# GDINO untuk MA (0,296 vs 0,177) dan EX (0,359 vs 0,324), YOLO untuk HE (0,385 vs 0,319) dan SE (0,515 vs 0,416).
+# GDINO untuk MA (0,296 vs 0,249) dan EX (0,359 vs 0,294), YOLO untuk HE (0,386 vs 0,319) dan SE (0,521 vs 0,416).
 HYBRID_FROM = {"MA": "gdino", "EX": "gdino", "HE": "yolo", "SE": "yolo"}
 COMPARE_NAME = {"yolo": "YOLOv8 tile 400", "gdino": "Grounding DINO epoch 12", "hybrid": "Gabungan"}
 
@@ -194,7 +198,7 @@ def get_model():
     if _model is None:
         if not WEIGHTS.exists():
             raise FileNotFoundError(
-                f"Bobot model tidak ditemukan di {WEIGHTS}. Minta best.pt (t400_e30) dari kelompok, lalu letakkan di sana.")
+                f"Bobot model tidak ditemukan di {WEIGHTS}. Ambil best.pt dari Drive (yolo_runs/t400_e30_sz800/weights/), lalu letakkan di sana.")
         from ultralytics import YOLO
         model = YOLO(str(WEIGHTS))
         names = [model.names[i] for i in range(len(model.names))]
