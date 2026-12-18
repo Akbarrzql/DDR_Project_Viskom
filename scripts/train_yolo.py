@@ -14,7 +14,8 @@ Eksperimen (opsional, default = perilaku lama):
   --data-suffix _clahe  -> pakai data/yolo/t{T}_clahe/data.yaml (dari make_yolo_tiles --clahe)
   --degrees / --hsv-v / --scale / --mixup -> diteruskan ke model.train (default 0 / 0,4 / 0,25 / 0,
   sama dengan run baseline). Bila salah satu berbeda dari default, nama run diberi akhiran "_aug".
-  Nama run default: t{T}_e{E}{suffix}[_aug], mis. runs/yolo/t400_e30_clahe_aug.
+  --imgsz 800           -> input YOLO 800 (default 640); nama run diberi akhiran "_sz800".
+  Nama run default: t{T}_e{E}[_sz{imgsz}]{suffix}[_aug], mis. runs/yolo/t400_e30_clahe_aug, runs/yolo/t400_e30_sz800.
 Jika sesi terputus, jalankan perintah yang sama: otomatis melanjutkan dari last.pt.
 Run yang sudah selesai (termasuk yang berhenti lebih awal karena early stopping) dilewati.
 
@@ -24,6 +25,7 @@ Contoh:
   python -m scripts.train_yolo --tile 400 --epochs 1 --fraction 0.05 --name t400_smoke   # uji cepat
   python -m scripts.train_yolo --tile 400 --data-suffix _clahe --degrees 10 --hsv-v 0.5 --mixup 0.1
                                                           # -> runs/yolo/t400_e30_clahe_aug
+  python -m scripts.train_yolo --tile 400 --imgsz 800     # -> runs/yolo/t400_e30_sz800
 """
 from __future__ import annotations
 
@@ -69,8 +71,9 @@ def main():
     from ultralytics import YOLO
     aug = {"degrees": a.degrees, "hsv_v": a.hsv_v, "scale": a.scale, "mixup": a.mixup}
     tag = "_aug" if aug != AUG_DEFAULTS else ""
-    # run 10 & 30 epoch / CLAHE / augmentasi tidak saling menimpa atau melanjutkan
-    name = a.name or f"t{a.tile}_e{a.epochs}{a.data_suffix}{tag}"
+    # run 10 & 30 epoch / CLAHE / augmentasi / imgsz lain tidak saling menimpa atau melanjutkan
+    sz = "" if a.imgsz == 640 else f"_sz{a.imgsz}"
+    name = a.name or f"t{a.tile}_e{a.epochs}{sz}{a.data_suffix}{tag}"
     last = RUNS / name / "weights" / "last.pt"
     results = RUNS / name / "results.csv"
     done_rows = results.exists() and len(results.read_text().strip().splitlines()) - 1 >= a.epochs
