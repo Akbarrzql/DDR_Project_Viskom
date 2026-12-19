@@ -19,3 +19,5 @@ DDR_data.zip
 data/yolo/
 reports/yolo/preds/
 reports/gdino/preds/
+reports/final/yolo_preds/
+reports/final/gdino_preds/

@@ -1,0 +1,57 @@
+{
+ "split": "test",
+ "waktu_utc": "2026-12-18T17:31:07+00:00",
+ "git": {
+  "commit": "c9cfeb3fd39575655fe6a8984c1f025a77cc1507",
+  "branch": "main",
+  "ada_perubahan_belum_commit": true
+ },
+ "file_prediksi": {
+  "yolo": {
+   "path": "reports/yolo/preds/test_yolo_t400_e30_sz800.csv",
+   "sha256": "b5e727085f7c4db076b54ea88a9042b3ba6d4ee7f90477e6c30f5dc6a2713a63",
+   "n_kotak": 182935
+  },
+  "gdino": {
+   "path": "reports/gdino/preds/test_gdino_ep12_t400.csv",
+   "sha256": "96f9842a1fcef0b3956bf7e306a4338c3702df9f83de6f489b9f6f85963447d8",
+   "n_kotak": 223720
+  }
+ },
+ "config": {
+  "_catatan": "Konfigurasi BEKU untuk evaluasi akhir. Semua nilai dipilih di split val; jangan diubah setelah melihat hasil test. Harus sama dengan app/app.py (diperiksa oleh scripts/eval_final.py).",
+  "models": {
+   "yolo": {
+    "nama": "YOLOv8s tile 400, imgsz 800 (t400_e30_sz800)",
+    "preds": "reports/yolo/preds/{split}_yolo_t400_e30_sz800.csv",
+    "thr": {
+     "MA": 0.1,
+     "HE": 0.13,
+     "EX": 0.17,
+     "SE": 0.39
+    },
+    "sumber_thr": "reports/yolo/f1_val_t400_e30_sz800.csv (F1-terbaik di val, GT mask)"
+   },
+   "gdino": {
+    "nama": "Grounding DINO tiny, fine-tune epoch 12, tile 400",
+    "preds": "reports/gdino/preds/{split}_gdino_ep12_t400.csv",
+    "thr": {
+     "MA": 0.26,
+     "HE": 0.23,
+     "EX": 0.27,
+     "SE": 0.22
+    },
+    "sumber_thr": "reports/gdino/f1_val_ep12.csv (F1-terbaik di val, GT mask)"
+   }
+  },
+  "hybrid_from": {
+   "MA": "gdino",
+   "HE": "yolo",
+   "EX": "gdino",
+   "SE": "yolo"
+  },
+  "sumber_hybrid": "AP50 val per kelas: notebooks/03_yolo_val.ipynb bagian 8 dan notebooks/hasil_eval_gdino.ipynb bagian 1"
+ },
+ "beda_dengan_app": [],
+ "overwrite_alasan": null
+}
