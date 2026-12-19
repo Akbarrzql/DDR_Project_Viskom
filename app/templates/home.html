@@ -6,33 +6,55 @@
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-card">
-    <h1 id="hero-title">Tinjau Lesi<br>untuk Mata<br>yang Lebih Sehat</h1>
-  </div>
-  <a class="hero-scroll" href="#tentang">Pelajari lebih lanjut tentang Peninjauan Fundus</a>
-</section>
-
-<section class="section section--intro" id="tentang">
-  <div class="container">
-    <p class="eyebrow">Tentang</p>
-    <p class="lead">
-      Web ini dibuat agar dokter umum dan tenaga kesehatan dapat melihat lokasi tanda pada citra fundus,
-      lalu <em>menggeser kotak, mengoreksi label, melengkapi temuan yang terlewat</em>, dan menyimpan
-      hasil tinjauan untuk setiap citra.
+    <h1 id="hero-title">Tinjau <span class="accent">Lesi</span><br>untuk Mata<br>yang Lebih <span class="accent">Sehat</span></h1>
+    <p class="hero-lead">
+      Fundus membantu tenaga kesehatan meninjau dugaan lesi pada citra retina,
+      mengoreksi posisi dan label kotak, lalu menyimpan hasil tinjauan.
     </p>
-    <a class="btn" href="/demo">Coba demo</a>
+    <a class="hero-action" href="/demo">Coba demo</a>
   </div>
 </section>
 
-<section class="section section--stats" aria-label="Ringkasan cakupan">
-  <div class="container stats">
+<div class="white-page">
+<section class="section section--about" id="tentang" aria-labelledby="about-title">
+  <div class="container">
+    <p class="eyebrow">Tentang proyek</p>
+    <h2 class="h2" id="about-title">Mengenal retinopati diabetik dan peran citra fundus</h2>
+    <p class="about-lead">
+      Fundus adalah proyek mata kuliah Visi Komputer yang menandai lesi retinopati diabetik
+      pada citra fundus. Modelnya dilatih dengan dataset DDR, lalu hasil deteksinya
+      ditinjau dan dikoreksi oleh dokter.
+    </p>
+    <ul class="about-cards">
+      <li>
+        <h3>Apa itu citra fundus?</h3>
+        <p>Foto bagian belakang mata yang memperlihatkan retina, saraf optik, dan pembuluh darah. Dokter memakainya untuk memeriksa kondisi retina.</p>
+      </li>
+      <li class="is-accent">
+        <h3>Apa itu retinopati diabetik?</h3>
+        <p>Komplikasi diabetes yang merusak pembuluh darah kecil di retina. Pada tahap awal sering belum menimbulkan keluhan, sehingga pemeriksaan retina menjadi penting.</p>
+      </li>
+      <li>
+        <h3>Apa yang dikerjakan Fundus?</h3>
+        <p>Menandai empat jenis lesi pada citra dengan model deteksi objek, lalu memberi ruang bagi peninjau untuk mengoreksi kotak dan labelnya.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section--stats" aria-labelledby="coverage-title">
+  <div class="container">
+    <h2 class="h2" id="coverage-title">Ringkasan cakupan</h2>
+    <div class="stats">
     <div class="stat"><p class="stat-label">Kelas lesi DDR</p><p class="stat-value">4</p><p class="stat-note">MA, HE, EX, dan SE</p></div>
     <div class="stat"><p class="stat-label">Citra per kasus</p><p class="stat-value">1</p><p class="stat-note">Setiap unggahan masuk Riwayat Unggahan</p></div>
-    <div class="stat"><p class="stat-label">Model aktif</p><p class="stat-value">1</p><p class="stat-note">YOLOv8 tile 400 pada tahap awal</p></div>
-    <div class="stat"><p class="stat-label">Login untuk demo</p><p class="stat-value">0</p><p class="stat-note">Langsung buka workspace</p></div>
+    <div class="stat"><p class="stat-label">Pilihan deteksi</p><p class="stat-value">2</p><p class="stat-note">YOLOv8 dan Grounding DINO</p></div>
+    <div class="stat"><p class="stat-label">Akses demo</p><p class="stat-value stat-value--text">Tanpa login</p><p class="stat-note">Langsung buka workspace</p></div>
+    </div>
   </div>
 </section>
 
-<section class="section section--classes">
+<section class="section section--classes" id="lesi">
   <div class="container">
     <p class="eyebrow">Kelas yang ditandai</p>
     <h2 class="h2">Empat jenis lesi pada citra fundus</h2>
@@ -53,11 +75,13 @@
       <li><span class="step-no">01</span><h3>Unggah citra</h3><p>Pilih satu citra JPG atau PNG. Unggahan yang berhasil langsung tercatat di Riwayat Unggahan.</p></li>
       <li><span class="step-no">02</span><h3>Jalankan deteksi</h3><p>Model menandai lesi pada keempat kelas, lengkap dengan daftar kotak dan jumlah per kelas.</p></li>
       <li><span class="step-no">03</span><h3>Koreksi kotak</h3><p>Geser, ubah ukuran, ganti label, gambar kotak baru, atau hapus deteksi yang keliru.</p></li>
-      <li><span class="step-no">04</span><h3>Fokus dengan filter</h3><p>Perintah seperti “bercak kuning” atau “pendarahan terbesar” hanya mengubah tampilan, bukan data.</p></li>
-      <li><span class="step-no">05</span><h3>Simpan tinjauan</h3><p>Simpan sebagai draf atau tandai sudah ditinjau, lalu buka lagi kapan saja dari riwayat.</p></li>
+      <li><span class="step-no">04</span><h3>Fokus dengan filter</h3><p>Perintah seperti “bercak kuning” atau “perdarahan terbesar” hanya mengubah tampilan, bukan data.</p></li>
+      <li class="is-accent"><span class="step-no">05</span><h3>Simpan tinjauan</h3><p>Simpan sebagai draf atau tandai sudah ditinjau, lalu buka lagi kapan saja dari riwayat.</p></li>
     </ol>
   </div>
 </section>
+
+</div>
 
 <section class="section section--scope" id="cakupan">
   <div class="container scope">

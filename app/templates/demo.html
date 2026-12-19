@@ -6,47 +6,309 @@
 {% block content %}
 <main class="demo">
   <div class="container">
-    <p class="eyebrow">Demo</p>
-    <h1 class="h2">Peninjauan Fundus</h1>
-    <p class="demo-intro">Pilih satu citra fundus untuk melihat pratinjaunya. Tidak perlu akun atau login.</p>
+    {% if case %}
+    <a class="back-link" id="back-link" href="/demo"><span aria-hidden="true">←</span> <span id="back-label">Kembali ke Demo</span></a>
+    {% else %}
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> Kembali ke Beranda</a>
+    {% endif %}
+
+    <header class="demo-heading">
+      <h1>Demo peninjauan fundus</h1>
+      <p>{% if case %}Tinjau citra tersimpan, lalu edit dan simpan kotak anotasinya.{% else %}Pilih citra fundus, lihat pratinjaunya, lalu simpan ke riwayat.{% endif %}</p>
+    </header>
 
     <div class="workspace">
-      <section class="viewer" aria-label="Pratinjau citra fundus">
-        <p id="placeholder">Pilih citra untuk melihat pratinjau.</p>
-        <img id="preview" alt="Citra fundus yang dipilih" hidden>
+      <section class="demo-preview{% if case %} demo-preview--fill{% endif %}" aria-labelledby="preview-title">
+        <header class="preview-heading{% if case %} preview-heading--saved{% endif %}">
+          {% if case %}<div>{% endif %}
+            <h2 id="preview-title">Pratinjau citra</h2>
+            <p id="preview-meta" aria-live="polite">{% if case %}{{ case.original_name }} · {{ case.width }} × {{ case.height }} px{% else %}Belum ada citra{% endif %}</p>
+          {% if case %}
+          </div>
+          <button class="edit-button" id="edit-toggle" type="button" aria-controls="editor-area" aria-expanded="false">Edit citra</button>
+          {% endif %}
+        </header>
+
+        <div class="viewer" id="viewer" aria-describedby="preview-meta">
+          {% if case %}
+          <div class="preview-stage" style="--ratio: {{ (case.width / case.height)|round(4) }}">
+            <img src="{{ case.image_url }}" alt="Citra fundus tersimpan">
+            <svg viewBox="0 0 {{ case.width }} {{ case.height }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kotak anotasi tersimpan">
+              <g id="preview-boxes"></g>
+            </svg>
+          </div>
+          {% else %}
+          <p id="placeholder">Citra fundus akan tampil di sini.</p>
+          <img id="preview" alt="Citra fundus yang dipilih" hidden>
+          {% endif %}
+        </div>
+
+        {% if case %}
+        <div id="editor-area" hidden>
+          <div class="editor-toolbar" id="editor-tools" role="group" aria-label="Kontrol kanvas">
+            <button type="button" data-mode="select" aria-pressed="true" disabled>Pilih kotak</button>
+            <button type="button" data-mode="draw" aria-pressed="false" disabled>Tambah kotak</button>
+            <button type="button" data-mode="pan" aria-pressed="false" disabled>Geser tampilan</button>
+            <button type="button" id="zoom-out" aria-label="Perkecil" disabled>−</button>
+            <button type="button" id="zoom-in" aria-label="Perbesar" disabled>+</button>
+            <button type="button" id="zoom-fit" disabled>Pas ke layar</button>
+          </div>
+          <div class="editor-canvas" id="editor-canvas" data-image-url="{{ case.image_url }}" data-annotations-url="/api/cases/{{ case.id }}/annotations" data-detect-url="/api/cases/{{ case.id }}/detect" data-max-annotations="{{ max_annotations }}" style="--ratio: {{ (case.width / case.height)|round(4) }}"></div>
+          <p class="editor-status" id="editor-status" role="status">Memuat citra…</p>
+        </div>
+        {% endif %}
       </section>
 
-      <aside class="panel">
-        <h2>Citra fundus</h2>
-        <label for="image">Pilih file JPG atau PNG</label>
-        <input id="image" type="file" accept="image/jpeg,image/png">
-        <p class="panel-note">Pratinjau berjalan di browser. Citra belum dikirim ke server.</p>
-      </aside>
+      <div class="demo-side">
+        {% if case %}
+        <aside class="panel" id="case-panel" aria-labelledby="case-title">
+          <h2 id="case-title">Citra tersimpan</h2>
+          <dl class="case-facts">
+            <div><dt>Status</dt><dd>{{ 'Belum dianalisis' if case.status == 'pending' else case.status }}</dd></div>
+            <div><dt>Diunggah</dt><dd><time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_at[:16] }} UTC</time></dd></div>
+            <div><dt>Kotak anotasi</dt><dd><span id="case-count">{{ annotations|length }}</span> kotak</dd></div>
+          </dl>
+          {% set lesion_types = [
+            ('MA', 'Mikroaneurisma', 'Titik merah kecil pada retina.'),
+            ('HE', 'Perdarahan', 'Bercak merah yang lebih besar.'),
+            ('EX', 'Eksudat keras', 'Bercak kuning berbatas jelas.'),
+            ('SE', 'Eksudat lunak', 'Bercak putih seperti kapas.')
+          ] %}
+          <ul class="class-legend" id="case-legend" aria-label="Jumlah kotak per label">
+            {% for code, name, description in lesion_types %}
+            <li data-label="{{ code }}">
+              <span class="class-legend-code">{{ code }}</span>
+              <div class="class-legend-detail">
+                <strong>{{ name }}</strong>
+                <span>{{ description }}</span>
+              </div>
+              <b title="Jumlah kotak">0</b>
+            </li>
+            {% endfor %}
+          </ul>
+          <div class="detector-choice">
+            <label for="detect-model">Model deteksi</label>
+            <div class="detector-select">
+              <select id="detect-model">
+                {% for key, name in models.items() %}
+                <option value="{{ key }}"{% if key == active_model %} selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <fieldset class="detector-classes" id="detect-classes"{% if active_model != 'yolo' %} hidden{% endif %}>
+              <legend>Pilih kelas lesi</legend>
+              {% for code, name, _ in lesion_types %}
+              <label>
+                <input type="checkbox" name="lesion-class" value="{{ code }}">
+                <span>{{ code }} · {{ name }}</span>
+              </label>
+              {% endfor %}
+            </fieldset>
+            <div class="detector-prompt" id="detect-prompt"{% if active_model != 'gdino' %} hidden{% endif %}>
+              <label for="detect-query">Deskripsi lesi</label>
+              <input id="detect-query" type="text" maxlength="160"
+                     placeholder="Contoh: cari bercak kuning di kiri" aria-describedby="detect-query-help">
+              <p class="detector-hint" id="detect-query-help">Tulis jenis lesi dan posisi jika diperlukan. Pisahkan beberapa jenis dengan koma atau “dan”, atau ketik “semua lesi”.</p>
+            </div>
+            <label for="detect-result-mode">Muat hasil deteksi</label>
+            <div class="detector-select">
+              <select id="detect-result-mode">
+                <option value="append">Tambahkan hasil</option>
+                <option value="replace">Ganti semua kotak</option>
+              </select>
+            </div>
+            <button class="upload-button" id="detect-button" type="button" disabled>Jalankan deteksi</button>
+            <p id="detect-status" role="status"></p>
+            <p class="detector-hint">Tinjau kotak hasil model sebelum menyimpan.</p>
+          </div>
+          <p class="panel-note"><a class="history-link" href="/cases">Riwayat unggahan</a></p>
+        </aside>
+        {% else %}
+        <aside class="panel" aria-labelledby="image-title">
+          <h2 id="image-title">Citra fundus</h2>
+          <form id="upload-form" action="/api/cases" method="post" enctype="multipart/form-data">
+            <p id="image-formats">JPG atau PNG, maksimal 20 MB.</p>
+            <input class="demo-file-input" id="image" name="image" type="file" accept="image/jpeg,image/png" aria-describedby="image-formats" required>
+            <label class="demo-file-button" for="image">Pilih citra</label>
+            <button class="upload-button" id="upload-button" type="submit" disabled>Simpan unggahan</button>
+            <p class="upload-status" id="upload-status" role="status"></p>
+          </form>
+          <p class="panel-note"><a class="history-link" href="/cases">Riwayat unggahan</a></p>
+        </aside>
+        {% endif %}
+
+        {% if case %}
+        <aside class="panel editor-panel" id="annotation-panel" aria-labelledby="annotation-title" hidden>
+          <h2 id="annotation-title">Anotasi</h2>
+          <p class="detector-hint" id="editor-detection-summary" hidden></p>
+          <label for="editor-label">Label kotak</label>
+          <select id="editor-label" disabled>
+            <option value="" disabled>Belum diklasifikasikan</option>
+            <option value="MA">MA · Mikroaneurisma</option>
+            <option value="HE">HE · Perdarahan</option>
+            <option value="EX">EX · Eksudat keras</option>
+            <option value="SE">SE · Eksudat lunak</option>
+          </select>
+          <ul class="editor-list" id="editor-list" aria-label="Daftar kotak"></ul>
+          <nav class="editor-pager" id="editor-pager" aria-label="Halaman daftar kotak" hidden>
+            <button type="button" id="editor-prev" aria-label="Halaman sebelumnya">‹</button>
+            <span id="editor-page" aria-live="polite"></span>
+            <button type="button" id="editor-next" aria-label="Halaman berikutnya">›</button>
+          </nav>
+          <p id="editor-coordinates" class="editor-coordinates"></p>
+          <p id="editor-box-source" class="detector-hint" hidden></p>
+          <button class="editor-delete" id="editor-delete" type="button" disabled>Hapus kotak</button>
+          <div class="editor-save">
+            <button class="upload-button" id="editor-save" type="button" disabled>Simpan perubahan</button>
+            <p id="editor-save-status" role="status">Memuat…</p>
+          </div>
+        </aside>
+        {% endif %}
+      </div>
     </div>
   </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
+{% if case %}
+<script>
+  // Citra tersimpan punya dua tampilan di kartu yang sama: pratinjau dan editor.
+  const editorArea = document.querySelector("#editor-area");
+  const viewer = document.querySelector("#viewer");
+  const casePanel = document.querySelector("#case-panel");
+  const annotationPanel = document.querySelector("#annotation-panel");
+  const previewTitle = document.querySelector("#preview-title");
+  const editToggle = document.querySelector("#edit-toggle");
+  const backLink = document.querySelector("#back-link");
+  const backLabel = document.querySelector("#back-label");
+  const editorCanvas = document.querySelector("#editor-canvas");
+
+  function setEditing(on) {
+    backLabel.textContent = on ? "Kembali ke Pratinjau" : "Kembali ke Demo";
+    editorArea.hidden = !on;
+    annotationPanel.hidden = !on;
+    casePanel.hidden = on;
+    viewer.hidden = on;
+    previewTitle.textContent = on ? "Editor citra" : "Pratinjau citra";
+    editToggle.setAttribute("aria-expanded", String(on));
+    editToggle.hidden = on;
+    (on ? document.querySelector("#editor-tools button") : editToggle).focus({ preventScroll: true });
+  }
+
+  editToggle.addEventListener("click", () => setEditing(true));
+
+  // Di mode edit, "kembali" berarti kembali ke pratinjau citra ini (bukan ke halaman unggah di /demo).
+  backLink.addEventListener("click", event => {
+    if (editorArea.hidden) return;
+    event.preventDefault();
+    if (editorCanvas.dataset.dirty === "true") {
+      if (!window.confirm("Perubahan belum disimpan dan akan dibuang. Kembali ke pratinjau?")) return;
+      editorCanvas.dispatchEvent(new Event("editor-revert"));
+    }
+    setEditing(false);
+  });
+  // Kotak tersimpan digambar di atas pratinjau (SVG satu sistem koordinat dengan citra).
+  const boxLayer = document.querySelector("#preview-boxes");
+  function renderAnnotations(items) {
+    boxLayer.replaceChildren(...items.map(({ label, bbox: [x1, y1, x2, y2] }) => {
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("class", "preview-box");
+      rect.dataset.label = label;
+      rect.setAttribute("x", x1);
+      rect.setAttribute("y", y1);
+      rect.setAttribute("width", x2 - x1);
+      rect.setAttribute("height", y2 - y1);
+      return rect;
+    }));
+    document.querySelector("#case-count").textContent = items.length;
+    for (const entry of document.querySelectorAll("#case-legend li")) {
+      entry.querySelector("b").textContent = items.filter(item => item.label === entry.dataset.label).length;
+    }
+  }
+  renderAnnotations({{ annotations|tojson }});
+
+  // Setelah perubahan tersimpan di database, kembali ke pratinjau dengan kotak terbaru.
+  editorCanvas.addEventListener("annotations-saved", event => {
+    renderAnnotations(event.detail.annotations);
+    setEditing(false);
+  });
+</script>
+<script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
+<script src="{{ url_for('static', path='editor.js').path }}?v=append-detections" defer></script>
+{% else %}
 <script>
   const input = document.querySelector("#image");
   const preview = document.querySelector("#preview");
   const placeholder = document.querySelector("#placeholder");
+  const meta = document.querySelector("#preview-meta");
+  const form = document.querySelector("#upload-form");
+  const uploadButton = document.querySelector("#upload-button");
+  const status = document.querySelector("#upload-status");
   let previewUrl;
+  let submitted = false;
 
-  input.addEventListener("change", () => {
+  input.addEventListener("change", async () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
 
     const file = input.files[0];
-    previewUrl = file ? URL.createObjectURL(file) : undefined;
-    preview.hidden = !file;
-    placeholder.hidden = Boolean(file);
+    uploadButton.disabled = true;
+    status.textContent = "";
+    preview.hidden = true;
+    placeholder.hidden = false;
 
-    if (previewUrl) {
-      preview.src = previewUrl;
-    } else {
+    if (!file) {
+      previewUrl = undefined;
+      meta.textContent = "Belum ada citra";
+      placeholder.textContent = "Citra fundus akan tampil di sini.";
       preview.removeAttribute("src");
+      return;
+    }
+
+    const nextUrl = URL.createObjectURL(file);
+    previewUrl = nextUrl;
+    preview.src = nextUrl;
+    meta.textContent = file.name;
+    placeholder.textContent = "Memuat pratinjau…";
+
+    try {
+      await preview.decode();
+      if (previewUrl !== nextUrl) return;
+      meta.textContent = `${file.name} · ${preview.naturalWidth} × ${preview.naturalHeight} px`;
+      placeholder.hidden = true;
+      preview.hidden = false;
+      uploadButton.disabled = false;
+    } catch {
+      if (previewUrl !== nextUrl) return;
+      placeholder.textContent = "Citra tidak dapat dibuka. Pilih file JPG atau PNG lain.";
+      meta.textContent = "Pratinjau gagal";
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submitted || uploadButton.disabled) return;
+
+    const data = new FormData(form);
+    submitted = true;
+    input.disabled = true;
+    uploadButton.disabled = true;
+    status.textContent = "Menyimpan unggahan…";
+
+    try {
+      const response = await fetch(form.action, { method: "POST", body: data });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof result.detail === "string" ? result.detail : "Unggahan gagal disimpan.");
+      }
+      window.location.assign(result.review_url);
+    } catch (error) {
+      status.textContent = error.message;
+      submitted = false;
+      input.disabled = false;
+      uploadButton.disabled = false;
     }
   });
 </script>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Unggahan — Peninjauan Fundus{% endblock %}
+{% block header_class %}site-header--solid{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/demo"><span aria-hidden="true">←</span> Kembali ke Demo</a>
+
+    <header class="demo-heading">
+      <h1>Riwayat unggahan</h1>
+      <p>Buka kembali citra fundus yang sudah disimpan.</p>
+    </header>
+
+    {% if cases %}
+    <ul class="history-list" aria-label="Daftar unggahan">
+      {% for case in cases %}
+      <li class="history-case">
+        <img src="{{ case.image_url }}" alt="" loading="lazy" width="80" height="60">
+        <div>
+          <strong>{{ case.original_name }}</strong>
+          <p>{{ case.width }} × {{ case.height }} px</p>
+          <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_at }} UTC</time>
+        </div>
+        <span class="history-status">{{ 'Belum dianalisis' if case.status == 'pending' else case.status }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>
+        <span class="history-actions">
+          <a class="history-link" href="{{ case.review_url }}">Buka citra</a>
+          <button class="history-delete" type="button" data-case-id="{{ case.id }}" data-case-name="{{ case.original_name }}">Hapus</button>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if pages > 1 %}
+    <nav class="history-pager" aria-label="Halaman riwayat">
+      {% if page > 1 %}
+      <a href="/cases?page={{ page - 1 }}" rel="prev" aria-label="Halaman sebelumnya">‹</a>
+      {% else %}
+      <span aria-disabled="true" aria-label="Halaman sebelumnya">‹</span>
+      {% endif %}
+      <span class="history-pager-info">Halaman {{ page }} dari {{ pages }} · {{ total }} unggahan</span>
+      {% if page < pages %}
+      <a href="/cases?page={{ page + 1 }}" rel="next" aria-label="Halaman berikutnya">›</a>
+      {% else %}
+      <span aria-disabled="true" aria-label="Halaman berikutnya">›</span>
+      {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="history-empty">Belum ada unggahan. Pilih dan simpan citra dari halaman Demo.</p>
+    {% endif %}
+    <p class="history-message" id="history-message" role="status"></p>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const message = document.querySelector("#history-message");
+  const flash = sessionStorage.getItem("history-flash");
+  if (flash) {
+    message.textContent = flash;
+    sessionStorage.removeItem("history-flash");
+  }
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest(".history-delete");
+    if (!button) return;
+
+    const name = button.dataset.caseName;
+    if (!window.confirm(`Hapus "${name}" dari riwayat? Berkas citranya ikut terhapus.`)) return;
+
+    button.disabled = true;
+    message.textContent = "";
+    try {
+      const response = await fetch(`/api/cases/${button.dataset.caseId}`, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error();
+      // Muat ulang agar jumlah halaman dan isi daftar ikut diperbarui; pesan dibawa lewat sessionStorage.
+      sessionStorage.setItem("history-flash", `"${name}" dihapus dari riwayat.`);
+      window.location.reload();
+    } catch {
+      button.disabled = false;
+      message.textContent = "Unggahan gagal dihapus. Coba lagi.";
+    }
+  });
+</script>
+{% endblock %}

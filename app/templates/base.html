@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Peninjauan Fundus{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css').path }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='fundus.css').path }}?v=yolo-class-picker">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header {% block header_class %}{% endblock %}">
+    <div class="container site-header-inner">
+      <a class="site-brand" href="/">Fundus</a>
+
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a href="/#tentang">Tentang</a>
+        <a href="/#lesi">Lesi</a>
+        <a href="/#alur">Alur Kerja</a>
+        <a href="/#cakupan">Cakupan</a>
+      </nav>
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+  <script>
+    // Garis hijau di navbar mengikuti section yang sedang tampil saat halaman digeser.
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.site-nav a[href^="/#"]'));
+      var items = links.map(function (a) {
+        return { link: a, target: document.getElementById(a.getAttribute('href').slice(2)) };
+      }).filter(function (item) { return item.target; });
+      if (!items.length) return;
+
+      function update() {
+        var header = document.querySelector('.site-header');
+        var line = (header ? header.offsetHeight : 0) + 24;
+        var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        var active = null;
+        items.forEach(function (item) {
+          if (item.target.getBoundingClientRect().top <= line) active = item;
+        });
+        if (atBottom) active = items[items.length - 1];
+        items.forEach(function (item) {
+          if (item === active) item.link.setAttribute('aria-current', 'location');
+          else item.link.removeAttribute('aria-current');
+        });
+      }
+
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
