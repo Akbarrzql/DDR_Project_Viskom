@@ -65,17 +65,19 @@ def _git() -> dict:
 def check_app(cfg: dict) -> list[str]:
     """Konfigurasi beku harus sama dengan yang dipakai aplikasi web. Kembalikan daftar perbedaan."""
     try:
-        import app.app as A
-    except Exception as e:                                  # mis. library aplikasi tidak terpasang di Colab
-        return [f"(app/app.py tidak bisa diimpor untuk diperiksa: {type(e).__name__})"]
+        from app.baseline import GDINO_THRESH
+        from app.inference import YOLO_800, yolo_profile
+    except Exception as error:
+        return [f"Modul inferensi tidak bisa diimpor untuk diperiksa: {type(error).__name__}"]
+
     diff = []
-    for key, app_thr in (("yolo", A.THRESH), ("gdino", A.GDINO_THRESH)):
-        if {c: float(v) for c, v in app_thr.items()} != cfg["models"][key]["thr"]:
-            diff.append(f"threshold {key}: app {app_thr} vs config {cfg['models'][key]['thr']}")
-    if dict(A.HYBRID_FROM) != cfg["hybrid_from"]:
-        diff.append(f"hybrid_from: app {A.HYBRID_FROM} vs config {cfg['hybrid_from']}")
-    if "sz800" in cfg["models"]["yolo"]["preds"] and (A.IMGSZ != 800 or "sz800" not in str(A.WEIGHTS)):
-        diff.append(f"YOLO aplikasi: IMGSZ {A.IMGSZ}, WEIGHTS {A.WEIGHTS}")
+    for key, thresholds in (("yolo", YOLO_800.thresholds), ("gdino", GDINO_THRESH)):
+        if thresholds != cfg["models"][key]["thr"]:
+            diff.append(f"threshold {key}: app {thresholds} vs config {cfg['models'][key]['thr']}")
+    try:
+        yolo_profile()
+    except FileNotFoundError as error:
+        diff.append(str(error))
     return diff
 
 
@@ -121,7 +123,7 @@ def main():
 
     diff = check_app(cfg)
     if diff:
-        print("PERINGATAN: konfigurasi beku berbeda dengan app/app.py:\n  " + "\n  ".join(diff))
+        print("PERINGATAN: konfigurasi beku berbeda dengan inferensi aplikasi:\n  " + "\n  ".join(diff))
 
     # ---------------------------------------------------------------- prediksi + threshold per model
     preds, thr, files = {}, {}, {}

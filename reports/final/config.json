@@ -1,5 +1,5 @@
 {
-  "_catatan": "Konfigurasi BEKU untuk evaluasi akhir. Semua nilai dipilih di split val; jangan diubah setelah melihat hasil test. Harus sama dengan app/app.py (diperiksa oleh scripts/eval_final.py).",
+  "_catatan": "Konfigurasi BEKU untuk evaluasi akhir. Semua nilai dipilih di split val; jangan diubah setelah melihat hasil test. Threshold model dibandingkan dengan app/inference.py dan app/baseline.py oleh scripts/eval_final.py.",
   "models": {
     "yolo": {
       "nama": "YOLOv8s tile 400, imgsz 800 (t400_e30_sz800)",
