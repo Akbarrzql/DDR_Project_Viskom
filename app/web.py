@@ -25,7 +25,7 @@ INFERENCE_URL = os.getenv("FUNDUS_INFERENCE_URL", "").rstrip("/")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     cases.init_db()
-    if not INFERENCE_URL:
+    if not INFERENCE_URL or detector.key == "yolo":
         try:
             detector.load()
         except Exception:
@@ -164,15 +164,19 @@ def case_image(case_id: str) -> FileResponse:
 @app.get("/api/ready")
 def readiness(response: Response) -> dict:
     ready = detector.ready
+    gdino_remote = None
     if INFERENCE_URL:
         try:
             with urlopen(f"{INFERENCE_URL}/health", timeout=3) as result:
-                ready = json.load(result).get("ready") is True
+                gdino_remote = json.load(result).get("ready") is True
         except (OSError, ValueError):
-            ready = False
+            gdino_remote = False
     if not ready:
         response.status_code = 503
-    return {"ready": ready, "model": detector.key}
+    body = {"ready": ready, "model": detector.key}
+    if gdino_remote is not None:
+        body["gdino_remote"] = gdino_remote
+    return body
 
 
 @app.post("/api/cases/{case_id}/detect")
@@ -187,7 +191,7 @@ def detect_case(
     image_path = cases.UPLOAD_DIR / case["storage_name"]
     if not image_path.is_file():
         raise HTTPException(status_code=404, detail="Berkas citra tidak ditemukan.")
-    if INFERENCE_URL:
+    if INFERENCE_URL and (model or detector.key) == "gdino":
         params = [("model", model or detector.key), ("query", query), ("position", position)]
         params.extend(("labels", label) for label in labels or [])
         req = InferenceRequest(
