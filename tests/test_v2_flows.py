@@ -651,6 +651,14 @@ class FundusV2Test(unittest.TestCase):
                               files={"image": ("a.jpg", jpeg_bytes(), "image/jpeg")})
         self.assertEqual(response.status_code, 403)
 
+    # --- alamat khusus tombol yang dibuka langsung ---
+    def test_opening_logout_directly_redirects_without_ending_session(self):
+        guest = self.client().get("/logout", follow_redirects=False)
+        self.assertEqual((guest.status_code, guest.headers["location"]), (303, "/login"))
+        doctor, _ = self.doctor("keluar@uji.id")
+        self.assertEqual(doctor.get("/logout", follow_redirects=False).status_code, 303)
+        self.assertEqual(doctor.get("/dokter").status_code, 200)
+
     # --- visual grounding ---
     def test_grounding_explains_prompt_without_model(self):
         doctor, _ = self.doctor("ground@uji.id")

@@ -161,10 +161,13 @@ async def access_guard(request: Request, call_next):
 async def http_error(request: Request, error: StarletteHTTPException):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=error.headers)
-    titles = {401: "Perlu masuk", 403: "Akses ditolak", 404: "Halaman tidak ditemukan"}
+    titles = {401: "Perlu masuk", 403: "Akses ditolak", 404: "Halaman tidak ditemukan",
+              405: "Halaman tidak bisa dibuka langsung"}
     message = error.detail
     if error.status_code == 404 and message == "Not Found":
         message = "Alamat ini tidak ada. Periksa kembali tautannya atau mulai dari Beranda."
+    if error.status_code == 405:
+        message = "Alamat ini hanya dipakai oleh tombol di dalam aplikasi. Mulai lagi dari Beranda."
     return render(request, "error.html", {"code": error.status_code,
                   "title": titles.get(error.status_code, "Terjadi kesalahan"), "message": message},
                   status_code=error.status_code)
@@ -310,6 +313,13 @@ def authenticate(request: Request, email: Annotated[str, Form()], password: Anno
     response = RedirectResponse(safe_next(next, user["role"]), status_code=303)
     start_session(response, request, token, user["role"])
     return response
+
+
+@app.get("/logout")
+def logout_page():
+    """Alamat keluar yang dibuka langsung (dimuat ulang atau dari riwayat): jangan mengubah sesi, cukup arahkan.
+    /login meneruskan pengguna yang masih masuk ke dashboard masing-masing."""
+    return RedirectResponse("/login", status_code=303)
 
 
 @app.post("/logout")
