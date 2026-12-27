@@ -3,7 +3,7 @@
 {% block body_class %}page-demo page-doctor has-side marketing{% endblock %}
 {% block head_extra %}
 {# workspace.css lebih dulu agar gaya dokter bisa menimpanya #}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=sorot-1">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=foto-1">
 {{ super() }}
 {% endblock %}
 
@@ -371,7 +371,7 @@
     }
   });
 </script>
-<script src="{{ url_for('static', path='grounding.js').path }}?v=2"></script>
+<script src="{{ url_for('static', path='grounding.js').path }}?v=3"></script>
 <script nonce="{{ request.state.csp_nonce }}">
   // Tombol segmen model mengendalikan <select> asli yang dipakai editor.js.
   (function () {

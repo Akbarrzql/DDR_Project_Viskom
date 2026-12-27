@@ -665,6 +665,9 @@ class FundusV2Test(unittest.TestCase):
         self.assertIn('href="/#kalimat"', page)
         self.assertIn("Dashboard admin", self.login("admin@uji.id")[0].get("/").text)
         self.assertIn('id="grounding-data"', page)
+        for name in ("ma", "he", "ex", "se", "kuning-kiri", "titik-merah", "putih-atas"):
+            self.assertEqual(self.client().get(f"/static/retina/{name}.webp").status_code, 200, name)
+        self.assertIn("CC BY-NC-SA 4.0", page)
 
 
 if __name__ == "__main__":

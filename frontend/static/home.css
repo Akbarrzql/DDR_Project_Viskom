@@ -132,7 +132,6 @@ html:not(.js) .home .preview { display: none; }
 #cakupan .chapter, #cakupan h2 { color: var(--ink); }
 .home #cakupan a { color: var(--ink); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .lesions { grid-template-columns: repeat(4,1fr); gap: 32px; margin-top: 48px; }
-.lesions svg { width: 84px; display: block; margin-bottom: 18px; }
 .lesions b { color: var(--ink); background: var(--class-color); border-radius: 5px; padding: 2px 6px; font-size: 13px; font-weight: 800; margin-left: 6px; vertical-align: 2px; }
 .switch:not([hidden]) { display: inline-flex; border-radius: 40px; background: var(--soft); padding: 4px; }
 .switch button, .home dialog button { border: 0; border-radius: 40px; color: var(--ink); background: transparent; font: 600 15px Inter,sans-serif; padding: 13px 22px; }
@@ -190,7 +189,6 @@ html:not(.js) .home .preview { display: none; }
   .actions :is(a,.primary) { font-size: 16px; gap: 7px; padding: 13px 15px; }
   .highlights,.lesions { grid-template-columns: 1fr; gap: 22px; }
   .highlights li,.highlights li + li { flex-direction: row; text-align: left; padding: 0; border: none; gap: 15px; }
-  .lesions svg { width: 62px; float: left; margin: 0 16px 0 0; }
   .lesions { font-size: 14px; }
   .home h3,.home summary { font-size: 18px; }
 }
@@ -216,13 +214,15 @@ html:not(.js) .home .preview { display: none; }
 .home .highlights { padding-block: 26px; }
 .home .split, .home .grounding { grid-template-columns: 43% 50%; justify-content: space-between; gap: 0; }
 .home .lesions { gap: 16px; margin-top: 24px; font-size: 13.5px; }
-.home .lesions li { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-content: center; column-gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; line-height: 1.45; }
-.home .lesions svg { float: none; grid-row: 1 / 3; align-self: center; width: 46px; margin: 0; }
+.home .lesions li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; column-gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; line-height: 1.45; }
+.home .lesions img { grid-row: 1 / 3; align-self: center; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
 .home .lesions h3 { align-self: end; font-size: 16px; line-height: 1.35; }
 .home .lesions b { margin-left: 3px; padding: 1px 5px; font-size: 11px; }
 .home .grounding-figure { gap: 14px; padding: 20px; }
 .home .grounding .prompt-line { font-size: 20px; }
-.home .grounding-map { max-height: 210px; background: var(--surface); }
+.home .grounding-map { max-height: 280px; border-radius: 0; }
+/* Garis gelap tipis di balik kotak agar warna kelas terbaca di atas foto retina yang terang. */
+.home .grounding-map .preview-box { vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #232323) drop-shadow(0 0 1px #232323); }
 .home .grounding-pick { margin-top: 16px; }
 .home ol { margin-bottom: 20px; }
 @media (max-width: 1180px) { .home .lesions { grid-template-columns: 1fr 1fr; } }

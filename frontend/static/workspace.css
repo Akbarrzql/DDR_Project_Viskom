@@ -468,10 +468,6 @@
 }
 .ground-chip--error { background: rgb(255 138 128 / 16%); font-weight: 500; }
 .grounding-map { width: 100%; height: auto; border-radius: 14px; }
-.map-bg { fill: color-mix(in srgb, var(--ink) 88%, white); }
-.map-retina { fill: #c9693f; }
-.map-vessel { fill: none; stroke: #9a3f28; stroke-width: 3; stroke-linecap: round; }
-.map-disc { fill: #f2b77a; }
 .map-shade { fill: var(--ink); opacity: 0.72; transition: all 0.45s var(--ease); }
 .grounding-map .preview-box { fill: transparent; stroke-width: 2; }
 .grounding-figure figcaption { color: var(--console-text); font-size: 13px; line-height: 1.5; }
@@ -653,7 +649,6 @@
 .ground-mark { padding: 1px 8px; border-radius: 8px; background: color-mix(in srgb, var(--class-color, var(--brand-amber)) 28%, var(--surface)); box-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ground-chip { background: var(--surface); }
 .ground-chip--error { background: color-mix(in srgb, #b3261e 8%, var(--surface)); }
-.map-bg { fill: var(--surface); }
 .map-shade,
 .ground-region { fill: var(--surface); opacity: 0.78; }
 

@@ -2,9 +2,9 @@
 {% block title %}Fundus — Deteksi lesi retina berbasis AI{% endblock %}
 {% block body_class %}home marketing{% endblock %}
 {% block head_extra %}
-  <link rel="stylesheet" href="/static/workspace.css?v=sorot-1">
+  <link rel="stylesheet" href="/static/workspace.css?v=foto-1">
   <link rel="stylesheet" href="/static/shell.css?v=5">
-  <link rel="stylesheet" href="/static/home.css?v=skala-2">
+  <link rel="stylesheet" href="/static/home.css?v=foto-1">
 {% endblock %}
 {% block navigation %}
   <a href="/#beranda">Beranda</a>
@@ -66,7 +66,7 @@
   <section id="lesi" class="tinted">
     <div class="wrap chapter">
       <h2>Empat jenis lesi retina</h2>
-      <p>Ilustrasi berikut membantu Anda mengenali kode pada hasil deteksi.</p>
+      <p>Potongan foto retina asli ini membantu Anda mengenali kode pada hasil deteksi.</p>
       <ul class="lesions">
         {% for code, name, description in [
           ('MA','Mikroaneurisma','Titik merah kecil pada retina.'),
@@ -74,19 +74,7 @@
           ('EX','Eksudat keras','Bercak kuning berbatas jelas.'),
           ('SE','Eksudat lunak','Bercak putih seperti kapas.')] %}
         <li data-label="{{ code }}">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="50" fill="#d9794e"/>
-            <path d="M0 50Q31 55 41 24L57 1M29 45Q47 75 82 88M34 40L20 10M50 68L89 61" fill="none" stroke="#aa462e" stroke-width="3"/>
-            {% if code == 'MA' %}
-            <g fill="#7e1a19"><circle cx="48" cy="36" r="3"/><circle cx="59" cy="48" r="3"/><circle cx="74" cy="32" r="3"/></g>
-            {% elif code == 'HE' %}
-            <path fill="#8c2321" d="M44 39Q43 24 58 27T76 44Q82 59 61 55T44 39Z"/>
-            {% elif code == 'EX' %}
-            <path fill="#ffe187" d="M50 29l9-4 5 8-10 7-6-5Zm17 10 8-4 6 8-9 6Zm-13 7 7-2 3 9-9 2Z"/>
-            {% else %}
-            <path fill="#fff4da" d="M43 45Q37 34 49 32Q55 20 66 29Q78 26 78 38Q88 50 73 53Q62 64 54 54Q40 56 43 45"/>
-            {% endif %}
-          </svg>
+          <img src="/static/retina/{{ code|lower }}.webp" width="200" height="200" alt="" loading="lazy">
           <h3>{{ name }} <b>{{ code }}</b></h3>{{ description }}
         </li>
         {% endfor %}
@@ -112,21 +100,18 @@
           <p class="grounding-label">Dibaca sebagai</p>
           <ul class="grounding-chips" id="grounding-chips"></ul>
         </div>
-        <svg class="grounding-map" id="grounding-map" viewBox="0 0 400 300" role="img" aria-label="Ilustrasi wilayah dan kotak yang dicari">
+        <svg class="grounding-map" id="grounding-map" viewBox="0 0 400 400" role="img" aria-label="Foto retina dengan kotak pada lesi yang diminta">
           <defs>
-            <clipPath id="fov"><circle cx="200" cy="150" r="132"/></clipPath>
+            <clipPath id="fov"><circle cx="200" cy="200" r="198"/></clipPath>
           </defs>
-          <rect width="400" height="300" class="map-bg"/>
           <g clip-path="url(#fov)">
-            <circle cx="200" cy="150" r="132" class="map-retina"/>
-            <path class="map-vessel" d="M105 140Q150 120 160 70T190 18M110 152Q165 175 230 250M118 146Q170 130 250 112T330 96M114 156Q150 205 140 282"/>
-            <circle cx="112" cy="148" r="18" class="map-disc"/>
+            <image id="map-photo" href="/static/retina/{{ grounding_examples[0].photo }}.webp" width="400" height="400"/>
             <rect id="map-shade" class="map-shade" x="0" y="0" width="0" height="0"/>
           </g>
           <g id="map-boxes"></g>
         </svg>
       </div>
-      <figcaption id="grounding-caption">Ilustrasi cara Grounding DINO membaca perintah, bukan hasil model. Penerjemahan kata memakai aturan yang sama dengan ruang kerja dokter.</figcaption>
+      <figcaption id="grounding-caption">Foto retina asli dari dataset DDR (Li dkk., 2019, CC BY-NC-SA 4.0), dipotong. Kotaknya penanda bawaan dataset, bukan hasil model.</figcaption>
     </figure>
     <script type="application/json" id="grounding-data">{{ grounding_examples|tojson }}</script>
   </section>
@@ -189,7 +174,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script src="/static/grounding.js?v=2" defer></script>
+<script src="/static/grounding.js?v=3" defer></script>
 <script nonce="{{ nonce }}">
   const chooser = document.querySelector('.switch');
   const choices = chooser.querySelectorAll('button');

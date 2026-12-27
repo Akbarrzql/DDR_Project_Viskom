@@ -7,6 +7,7 @@ Tiga zona akses dijaga di middleware `access_guard` (PRD v2 AKN-05):
 Tanpa sesi, halaman dialihkan ke /login dan API menjawab 401. Peran yang salah mendapat 403.
 """
 from contextlib import asynccontextmanager
+import json
 import logging
 import os
 import secrets
@@ -23,7 +24,10 @@ from backend.ui import FRONTEND_DIR, client_ip, render, safe_next
 from backend.inference import explain_query
 
 # Contoh kalimat untuk penjelasan visual grounding di Beranda (diurai dengan aturan yang sama dengan GDINO).
-GROUNDING_EXAMPLES = ("cari bercak kuning di kiri", "titik merah dan perdarahan", "bercak putih di bagian atas")
+# Tiap kalimat berpasangan dengan foto DDR di frontend/static/retina/ (dibuat scripts/make_home_photos.py).
+GROUNDING_EXAMPLES = (("cari bercak kuning di kiri", "kuning-kiri"), ("titik merah dan perdarahan", "titik-merah"),
+                      ("bercak putih di bagian atas", "putih-atas"))
+GROUNDING_BOXES = json.loads((FRONTEND_DIR / "static" / "retina" / "boxes.json").read_text(encoding="utf-8"))
 
 logger = logging.getLogger("fundus.web")
 SESSION_COOKIE = account_routes.SESSION_COOKIE
@@ -172,7 +176,9 @@ async def http_error(request: Request, error: StarletteHTTPException):
 def home(request: Request):
     return render(request, "home.html", {"settings": auth.get_settings(), "samples": jobs.list_samples(),
                                          "updates": posts.visible(("public", "all"), limit=3),
-                                         "grounding_examples": [explain_query(q) for q in GROUNDING_EXAMPLES]})
+                                         "grounding_examples": [
+                                             {**explain_query(query), "photo": photo, "boxes": GROUNDING_BOXES[photo]}
+                                             for query, photo in GROUNDING_EXAMPLES]})
 
 
 @app.get("/coba")

@@ -76,7 +76,7 @@
 
   window.FundusGrounding = { renderPrompt, renderChips, shade, NAMES };
 
-  // --- Ilustrasi di Beranda ---------------------------------------------------------------
+  // --- Contoh foto di Beranda ---------------------------------------------------------------
   const data = document.querySelector("#grounding-data");
   if (!data) return;
   const examples = JSON.parse(data.textContent);
@@ -85,19 +85,15 @@
   const boxes = document.querySelector("#map-boxes");
   const shadeRect = document.querySelector("#map-shade");
   const picker = document.querySelector("#grounding-examples");
-  // Posisi ilustratif (bukan hasil model) di bidang 400 × 300.
-  const MAP = {
-    MA: [[124, 108], [150, 196], [262, 96], [290, 172], [214, 216]].map(([x, y]) => [x, y, 9, 9]),
-    HE: [[92, 176, 26, 18], [244, 204, 28, 20], [176, 92, 22, 16]],
-    EX: [[132, 74, 18, 13], [104, 210, 16, 12], [272, 132, 18, 13], [252, 84, 15, 12]],
-    SE: [[164, 50, 24, 17], [232, 232, 24, 17], [296, 210, 22, 16]],
-  };
+  const photo = document.querySelector("#map-photo");
+  const SIZE = 400; // foto dan kotak penanda DDR memakai bidang 400 × 400
+  const PAD = 4; // ruang di sekitar kotak agar lesi kecil tetap terlihat
 
   function inside(position, x, y) {
-    if (position === "separuh_kiri") return x < 200;
-    if (position === "separuh_kanan") return x >= 200;
-    if (position === "separuh_atas") return y < 150;
-    if (position === "separuh_bawah") return y >= 150;
+    if (position === "separuh_kiri") return x < SIZE / 2;
+    if (position === "separuh_kanan") return x >= SIZE / 2;
+    if (position === "separuh_atas") return y < SIZE / 2;
+    if (position === "separuh_bawah") return y >= SIZE / 2;
     return true;
   }
 
@@ -105,23 +101,21 @@
     const explanation = examples[index];
     renderPrompt(prompt, explanation);
     renderChips(chips, explanation);
-    shade(shadeRect, explanation.position, 400, 300);
+    shade(shadeRect, explanation.position, SIZE, SIZE);
+    photo.setAttribute("href", `/static/retina/${explanation.photo}.webp`);
     const rects = [];
-    let order = 0;
-    for (const code of explanation.classes || []) {
-      for (const [x, y, w, h] of MAP[code]) {
-        if (!inside(explanation.position, x + w / 2, y + h / 2)) continue;
-        const rect = document.createElementNS(SVG, "rect");
-        rect.setAttribute("class", "preview-box");
-        rect.dataset.label = code;
-        rect.setAttribute("x", x - 3);
-        rect.setAttribute("y", y - 3);
-        rect.setAttribute("width", w + 6);
-        rect.setAttribute("height", h + 6);
-        rect.setAttribute("rx", 2);
-        rect.style.setProperty("--i", order++);
-        rects.push(rect);
-      }
+    for (const { label, box: [x, y, w, h] } of explanation.boxes) {
+      if (!explanation.classes.includes(label) || !inside(explanation.position, x + w / 2, y + h / 2)) continue;
+      const rect = document.createElementNS(SVG, "rect");
+      rect.setAttribute("class", "preview-box");
+      rect.dataset.label = label;
+      rect.setAttribute("x", x - PAD);
+      rect.setAttribute("y", y - PAD);
+      rect.setAttribute("width", w + PAD * 2);
+      rect.setAttribute("height", h + PAD * 2);
+      rect.setAttribute("rx", 2);
+      rect.style.setProperty("--i", rects.length);
+      rects.push(rect);
     }
     boxes.replaceChildren(...rects);
     for (const button of picker.querySelectorAll("button")) {
