@@ -1,4 +1,4 @@
-/* Halaman masuk dan akun: formulir di tengah, ornamen titik kecil di dua sudut latar. */
+/* Halaman masuk dan akun: ilustrasi pemeriksaan mata di kiri, formulir di kanan. */
 .account-page .site-header:not(:has(.account-menu)) { display: none; }
 .account-page {
   font: 400 15px/1.55 Inter, sans-serif;
@@ -6,11 +6,13 @@
   --subtle: color-mix(in srgb, var(--ink) 76%, var(--surface));
   --soft-green: color-mix(in srgb, var(--brand-green) 14%, var(--surface));
 }
-.account-stage { position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh; display: grid; background: var(--surface); }
-.account-ornament { position: absolute; z-index: -1; }
-.account-ornament--top { top: 40px; right: 40px; fill: color-mix(in srgb, var(--brand-green) 55%, var(--surface)); }
-.account-ornament--bottom { bottom: 32px; left: 40px; fill: color-mix(in srgb, var(--brand-amber) 75%, var(--surface)); }
-.account-panel { display: flex; flex-direction: column; min-width: 0; padding: 28px 40px; }
+.account-stage { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface); }
+.auth-art { display: grid; place-items: center; min-width: 0; padding: clamp(24px, 4vw, 56px); background: color-mix(in srgb, var(--brand-green) 15%, var(--surface)); }
+.art-wrap { width: min(100%, 460px, 54svh); text-align: center; }
+.art { display: block; width: 100%; height: auto; }
+.art-wrap strong { display: block; margin-top: 28px; font-size: clamp(20px, 1.65vw, 24px); font-weight: 700; letter-spacing: -.025em; line-height: 1.3; }
+.art-wrap p { max-width: 45ch; margin: 8px auto 0; color: var(--subtle); font-size: 15px; line-height: 1.6; text-wrap: balance; }
+.account-panel { display: flex; flex-direction: column; width: min(100% - 64px, 400px); margin-inline: auto; padding-block: clamp(24px, 5svh, 48px); }
 .account-back, .account-privacy, .guest-link a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
 .account-back { align-self: start; min-height: 36px; color: var(--subtle); font-size: 14px; font-weight: 600; }
 .account-back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
@@ -76,14 +78,15 @@
   .account-page .doctor-entry :is(.account-label, .account-signup) .help-link { font-size: 13px; }
 }
 
-.account-page .doctor-entry :is(h1, h1 + p) { text-align: center; }
 .account-page .doctor-entry .guest-link { justify-content: center; }
 
 /* Formulir langsung tampil tanpa animasi masuk. */
 .account-page .doctor-entry, .account-page .doctor-entry * { animation: none !important; }
 
 @media (max-width: 860px) {
-  .account-panel { padding: 18px 20px; }
-  .account-ornament--top { top: 22px; right: 20px; }
-  .account-ornament--bottom { display: none; }
+  .account-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth-art { padding: 14px 20px 0; }
+  .art { width: clamp(150px, 26svh, 230px); margin-inline: auto; }
+  .art-wrap strong, .art-wrap p { display: none; }
+  .account-panel { width: min(100% - 40px, 400px); padding-block: 18px; }
 }

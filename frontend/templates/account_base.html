@@ -2,7 +2,8 @@
 {% block title %}Masuk — Fundus{% endblock %}
 {% block body_class %}account-page{% endblock %}
 {% block head_extra %}
-  <link rel="stylesheet" href="/static/account.css?v=tengah-2">
+  <link rel="stylesheet" href="/static/art.css?v=1">
+  <link rel="stylesheet" href="/static/account.css?v=garis-3">
 {% endblock %}
 {% block brand %}<img src="/static/fundus-mark.svg" width="40" height="36" alt="">Fundus{% endblock %}
 
@@ -41,8 +42,13 @@
 
 {% block content %}
 <main class="account-stage">
-  <svg class="account-ornament account-ornament--top" width="104" height="80" aria-hidden="true"><pattern id="dots-top" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.5"/></pattern><rect width="104" height="80" fill="url(#dots-top)"/></svg>
-  <svg class="account-ornament account-ornament--bottom" width="104" height="80" aria-hidden="true"><pattern id="dots-bottom" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.5"/></pattern><rect width="104" height="80" fill="url(#dots-bottom)"/></svg>
+  <div class="auth-art">
+    <div class="art-wrap">
+      {% include "_auth_art.html" %}
+      <strong>Peninjauan citra retina</strong>
+      <p>Tinjau hasil deteksi, sesuaikan penanda lesi, dan akses riwayat pemeriksaan pasien.</p>
+    </div>
+  </div>
   <div class="account-panel">
     <a class="account-back" href="{{ '/login' if purpose else '/' }}">
       {{ icon('M20 12H4m7-7-7 7 7 7') }} {{ 'Kembali ke halaman masuk' if purpose else 'Kembali ke beranda' }}
