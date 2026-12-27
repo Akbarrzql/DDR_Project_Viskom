@@ -4,7 +4,7 @@
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-8">
 <link rel="stylesheet" href="/static/shell.css?v=biru-8">
-<link rel="stylesheet" href="/static/coba.css?v=biru-8">
+<link rel="stylesheet" href="/static/coba.css?v=popup-1">
 {% endblock %}
 
 {% block content %}
@@ -125,8 +125,19 @@
     </div>
   </div>
 </main>
+<dialog class="switch-dialog" id="switch-dialog" aria-labelledby="switch-title" aria-describedby="switch-text">
+  <form method="dialog">
+    <img id="switch-thumb" width="88" height="88" alt="" hidden>
+    <h2 id="switch-title">Ganti foto?</h2>
+    <p id="switch-text"></p>
+    <div class="switch-actions">
+      <button class="switch-cancel" value="cancel">Batal</button>
+      <button class="run" value="ok">Ya, ganti foto</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', path='coba.js').path }}?v=4" defer></script>
+<script src="{{ url_for('static', path='coba.js').path }}?v=5" defer></script>
 {% endblock %}

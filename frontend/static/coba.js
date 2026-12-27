@@ -105,10 +105,17 @@
   for (const radio of document.querySelectorAll('input[name="sample"]')) {
     radio.addEventListener("change", () => {
       if (busy || !radio.checked) return;
-      fileInput.value = "";
-      choice = { sampleId: radio.value };
-      status.textContent = "";
-      showImage(radio.dataset.src, radio.dataset.title);
+      confirmSwitch(radio.dataset.title.split(":")[0], radio.parentElement.querySelector("img").src, () => {
+        fileInput.value = "";
+        choice = { sampleId: radio.value };
+        status.textContent = "";
+        showImage(radio.dataset.src, radio.dataset.title);
+      }, () => {
+        // Batal: tandai lagi foto yang hasilnya sedang tampil.
+        for (const other of document.querySelectorAll('input[name="sample"]')) {
+          other.checked = Boolean(choice) && other.value === choice.sampleId;
+        }
+      });
     });
   }
 
@@ -126,12 +133,41 @@
   fileInput.addEventListener("change", () => {
     const file = fileInput.files[0];
     if (!file || !consent.checked) return;
-    for (const radio of document.querySelectorAll('input[name="sample"]')) radio.checked = false;
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(file);
-    choice = { file };
-    status.textContent = "";
-    showImage(objectUrl, file.name);
+    confirmSwitch("foto yang Anda pilih dari perangkat", "", () => {
+      for (const radio of document.querySelectorAll('input[name="sample"]')) radio.checked = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      choice = { file };
+      status.textContent = "";
+      showImage(objectUrl, file.name);
+    }, () => { fileInput.value = ""; });
+  });
+
+  // Hasil deteksi hilang saat foto diganti, jadi tanyakan dulu. Tanpa hasil di layar, langsung ganti.
+  const dialog = $("#switch-dialog");
+  let onSwitch = null;
+
+  function confirmSwitch(name, thumb, proceed, undo) {
+    if (result.hidden) {
+      proceed();
+      return;
+    }
+    $("#switch-text").textContent = `Anda akan pindah ke ${name}. Hasil pemeriksaan foto ini akan hilang dari layar.`;
+    const picture = $("#switch-thumb");
+    picture.hidden = !thumb;
+    if (thumb) picture.src = thumb;
+    onSwitch = { proceed, undo };
+    dialog.returnValue = "cancel";
+    dialog.showModal();
+  }
+
+  dialog.addEventListener("close", () => {
+    const pending = onSwitch;
+    onSwitch = null;
+    if (pending) (dialog.returnValue === "ok" ? pending.proceed : pending.undo)();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close("cancel");
   });
 
   function setBusy(on) {
