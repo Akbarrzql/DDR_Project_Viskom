@@ -1,6 +1,6 @@
 """Workspace dokter: dasbor, kasus milik sendiri, editor, dan deteksi (PRD v2 §5.3).
 
-Middleware di app.web sudah menolak pengunjung tanpa sesi dokter. Setiap route di sini juga meminta
+Middleware di backend.web sudah menolak pengunjung tanpa sesi dokter. Setiap route di sini juga meminta
 `ui.doctor` dan meneruskan id dokter ke lapisan data, sehingga kasus dokter lain selalu 404.
 """
 import json
@@ -15,8 +15,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import auth, cases, exports, jobs, posts, ui
-from app.inference import MODELS, InvalidQuery, explain_query
+from backend import auth, cases, exports, jobs, posts, ui
+from backend.inference import MODELS, InvalidQuery, explain_query
 
 logger = logging.getLogger("fundus.doctor")
 router = APIRouter()

@@ -1,14 +1,14 @@
 """Perintah server untuk pengelola Fundus.
 
-    python -m app.admin create-admin admin@contoh.id      # admin pertama (kata sandi diketik di terminal)
-    python -m app.admin assign-cases dokter@contoh.id     # berikan kasus lama tanpa pemilik ke satu dokter
-    python -m app.admin add-sample citra.jpg --title "Contoh 7" --source "RS ..." --permission "Izin tertulis ..."
+    python -m backend.admin create-admin admin@contoh.id      # admin pertama (kata sandi diketik di terminal)
+    python -m backend.admin assign-cases dokter@contoh.id     # berikan kasus lama tanpa pemilik ke satu dokter
+    python -m backend.admin add-sample citra.jpg --title "Contoh 7" --source "RS ..." --permission "Izin tertulis ..."
 """
 import argparse
 from getpass import getpass
 from pathlib import Path
 
-from app import auth, cases, db, jobs, posts
+from backend import auth, cases, db, jobs, posts
 
 
 def main() -> None:

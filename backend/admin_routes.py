@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 
-from app import auth, cases, db, jobs, maintenance, posts, ui
+from backend import auth, cases, db, jobs, maintenance, posts, ui
 
 router = APIRouter()
 Admin = Annotated[dict, Depends(ui.admin)]

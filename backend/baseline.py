@@ -1,15 +1,15 @@
 """Web app penunjuk lokasi tanda retinopati diabetik (tahap 8.7, versi YOLOv8 tile 400).
 
-File: app/baseline.py
+File: backend/baseline.py
 Alur: unggah citra fundus + ketik perintah -> perintah diterjemahkan ke kelas lesi lewat kamus istilah awam
       -> citra dipotong tile 400 -> YOLOv8 -> kotak digabung (NMS) -> threshold per kelas -> kotak berwarna.
 Atribut (opsional, mis. "perdarahan terbesar", "bercak kuning di separuh atas"): setelah deteksi, aturan Python di
 src/queries.py (sama dengan evaluasi 8.4) memilih kotak yang cocok. Model tidak memahami kata "terbesar".
 
 Jalankan web (dari folder repo, dengan .venv aktif):
-  python -m app.baseline
+  python -m backend.baseline
 Uji tanpa web (satu citra, hasil disimpan ke berkas):
-  python -m app.baseline --image contoh.jpg --query "bercak putih" --out hasil.png
+  python -m backend.baseline --image contoh.jpg --query "bercak putih" --out hasil.png
 
 Bobot: runs/yolo/t400_e30/weights/best.pt (tidak ada di git; minta dari kelompok / Google Drive).
 Alat bantu skrining, BUKAN alat diagnosis.
@@ -31,7 +31,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import config as C  # noqa: E402
 from src import queries as Q  # noqa: E402   (aturan atribut yang SAMA dengan evaluasi 8.4)
-from app.inference import GDINO_THRESH, MIN_FOV, OVERLAP, TILE, detect, get_gdino, select_classes  # noqa: E402
+from backend.inference import GDINO_THRESH, MIN_FOV, OVERLAP, TILE, detect, get_gdino, select_classes  # noqa: E402
 from src.tiling import fov_small, windows_for_image  # noqa: E402
 
 # --------------------------------------------------------------------------------------

@@ -15,7 +15,7 @@ import re
 import secrets
 import time
 
-from app import db
+from backend import db
 
 ROLES = ("doctor", "admin")
 MIN_PASSWORD = 12
@@ -30,7 +30,7 @@ EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 DEFAULT_SETTINGS = {
     "public_demo_enabled": True,
-    "maintenance_scope": "none",  # none, public, doctor, atau all; lihat app/maintenance.py
+    "maintenance_scope": "none",  # none, public, doctor, atau all; lihat backend/maintenance.py
     "maintenance_start": 0,
     "maintenance_end": 0,  # 0 berarti sampai diakhiri admin
     "maintenance_message": "Kami sedang merawat server supaya Fundus tetap lancar. Silakan kembali lagi nanti.",
@@ -248,7 +248,7 @@ def delete_doctor(actor_id: int, user_id: int, ip: str | None = None) -> dict:
     Admin tidak boleh membuka citra kasus dokter, jadi kasus yang ditinggal tanpa pemilik tidak akan
     terlihat siapa pun. Karena itu kasus ikut dihapus. Nama dan email disimpan di log audit.
     """
-    from app import cases  # impor lambat: cases tidak bergantung pada auth
+    from backend import cases  # impor lambat: cases tidak bergantung pada auth
 
     with db.connect(write=True) as c:
         user = c.execute("SELECT email, full_name, status FROM users WHERE id = ? AND role = 'doctor'",

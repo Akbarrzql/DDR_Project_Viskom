@@ -10,7 +10,7 @@ from datetime import datetime
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from app import db
+from backend import db
 
 CATEGORIES = {"feature": "Fitur", "model": "Model", "maintenance": "Pemeliharaan", "announcement": "Pengumuman"}
 AUDIENCES = {"public": "Publik", "doctor": "Dokter", "all": "Publik dan dokter"}

@@ -26,6 +26,11 @@ DDR_Project_Viskom/
 │   ├── build_annotations.py      # mask -> kotak, CSV, COCO
 │   ├── download_models.py        # unduh bobot pretrained
 │   └── smoke_test_models.py      # uji muat & inferensi model
+├── backend/                      # web Fundus: route, akun, database, antrean, model (FastAPI)
+├── frontend/
+│   ├── templates/                #   halaman HTML (Jinja2)
+│   └── static/                   #   CSS, JavaScript, gambar, font
+├── tests/                        # uji web Fundus
 └── src/
     ├── config.py                 # path, split, kelas, istilah awam
     └── data_utils.py             # loader citra/mask/XML, mask->boxes, visualisasi
@@ -68,9 +73,9 @@ Dataset: DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.
 ### Web Fundus v2: publik, dokter, admin
 
 ```bash
-FUNDUS_MODEL=yolo uvicorn app.web:app --port 8000      # web + worker antrean dalam satu proses
-python -m app.admin create-admin admin@contoh.id        # sekali: admin pertama (sandi diketik di terminal)
-python -m app.admin assign-cases dokter@contoh.id       # sekali: kasus v1 tanpa pemilik -> satu dokter
+FUNDUS_MODEL=yolo uvicorn backend.web:app --port 8000      # web + worker antrean dalam satu proses
+python -m backend.admin create-admin admin@contoh.id        # sekali: admin pertama (sandi diketik di terminal)
+python -m backend.admin assign-cases dokter@contoh.id       # sekali: kasus v1 tanpa pemilik -> satu dokter
 python -m unittest tests.test_v2_flows -v               # uji aturan peran, CSRF, kuota, hapus otomatis
 ```
 

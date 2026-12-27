@@ -19,8 +19,8 @@ os.environ.update(FUNDUS_DATA_DIR=_TMP.name, FUNDUS_WORKER="0", FUNDUS_SEED_SAMP
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from app import auth, cases, db, jobs, posts  # noqa: E402
-from app.web import app  # noqa: E402
+from backend import auth, cases, db, jobs, posts  # noqa: E402
+from backend.web import app  # noqa: E402
 
 PASSWORD = "kata-sandi-panjang-12"
 

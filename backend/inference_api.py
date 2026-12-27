@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import Body, FastAPI, HTTPException, Query
 
-from app.inference import Detector, InvalidQuery
+from backend.inference import Detector, InvalidQuery
 
 app = FastAPI(title="Fundus Inference")
 detector = Detector("yolo")

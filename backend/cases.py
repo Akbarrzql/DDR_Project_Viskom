@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from PIL import Image, ImageOps
 
-from app import db
+from backend import db
 
 DATA_DIR = db.DATA_DIR
 UPLOAD_DIR = DATA_DIR / "uploads"
@@ -64,7 +64,7 @@ def init_db() -> None:
         """)
         c.execute("CREATE INDEX IF NOT EXISTS annotations_case ON annotations(case_id)")
         # Kolom v2. Kasus lama tanpa pemilik tidak terlihat siapa pun sampai diberikan ke satu dokter
-        # dengan `python -m app.admin assign-cases EMAIL`.
+        # dengan `python -m backend.admin assign-cases EMAIL`.
         for column, definition in (
             ("owner_id", "INTEGER REFERENCES users(id)"),
             ("case_code", "TEXT NOT NULL DEFAULT ''"),

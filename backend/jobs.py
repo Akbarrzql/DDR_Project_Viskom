@@ -22,8 +22,8 @@ from uuid import uuid4
 
 from PIL import Image
 
-from app import auth, cases, db, maintenance
-from app.inference import Detector, InvalidQuery
+from backend import auth, cases, db, maintenance
+from backend.inference import Detector, InvalidQuery
 
 logger = logging.getLogger("fundus.jobs")
 

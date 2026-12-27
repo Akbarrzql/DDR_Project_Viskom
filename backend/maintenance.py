@@ -7,7 +7,7 @@ Semua jam memakai WIB, apa pun zona waktu server.
 import time
 from datetime import datetime, timedelta, timezone
 
-from app import auth, ui
+from backend import auth, ui
 
 WIB = timezone(timedelta(hours=7))
 AUDIENCES = {"all": "Publik dan dokter", "public": "Publik", "doctor": "Dokter"}

@@ -14,10 +14,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from app import cases
+from backend import cases
 
 WIB = timezone(timedelta(hours=7))
-FONT = Path(__file__).parent / "static" / "fonts" / "Inter-400.woff2"
+FONT = Path(__file__).resolve().parents[1] / "frontend" / "static" / "fonts" / "Inter-400.woff2"
 COLORS = {"MA": "#ff7189", "HE": "#ff9957", "EX": "#f5da73", "SE": "#83e1ea"}
 NAMES = {"MA": "Mikroaneurisma", "HE": "Perdarahan", "EX": "Eksudat keras", "SE": "Eksudat lunak"}
 MODELS = {"yolo": "YOLOv8", "gdino": "Grounding DINO"}

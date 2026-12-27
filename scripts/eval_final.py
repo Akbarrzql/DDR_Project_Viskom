@@ -65,8 +65,8 @@ def _git() -> dict:
 def check_app(cfg: dict) -> list[str]:
     """Konfigurasi beku harus sama dengan yang dipakai aplikasi web. Kembalikan daftar perbedaan."""
     try:
-        from app.baseline import GDINO_THRESH
-        from app.inference import YOLO_800, yolo_profile
+        from backend.baseline import GDINO_THRESH
+        from backend.inference import YOLO_800, yolo_profile
     except Exception as error:
         return [f"Modul inferensi tidak bisa diimpor untuk diperiksa: {type(error).__name__}"]
 

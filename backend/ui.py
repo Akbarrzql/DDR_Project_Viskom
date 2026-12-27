@@ -6,10 +6,10 @@ from pathlib import Path
 from fastapi import HTTPException, Request
 from fastapi.templating import Jinja2Templates
 
-from app import cases, posts
+from backend import cases, posts
 
-APP_DIR = Path(__file__).resolve().parent
-templates = Jinja2Templates(directory=APP_DIR / "templates")
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+templates = Jinja2Templates(directory=FRONTEND_DIR / "templates")
 templates.env.globals.update(status_labels=cases.STATUS_LABELS, eyes=cases.EYES,
                              post_categories=posts.CATEGORIES, post_audiences=posts.AUDIENCES)
 templates.env.filters["datetime"] = lambda ts: time.strftime("%d-%m-%Y %H:%M", time.localtime(ts)) if ts else "—"

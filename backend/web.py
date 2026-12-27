@@ -18,9 +18,9 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import account_routes, auth, cases, db, jobs, maintenance, posts, ui
-from app.ui import APP_DIR, client_ip, render, safe_next
-from app.inference import explain_query
+from backend import account_routes, auth, cases, db, jobs, maintenance, posts, ui
+from backend.ui import FRONTEND_DIR, client_ip, render, safe_next
+from backend.inference import explain_query
 
 # Contoh kalimat untuk penjelasan visual grounding di Beranda (diurai dengan aturan yang sama dengan GDINO).
 GROUNDING_EXAMPLES = ("cari bercak kuning di kiri", "titik merah dan perdarahan", "bercak putih di bagian atas")
@@ -78,7 +78,7 @@ async def csrf_guard(request: Request) -> None:
 
 app = FastAPI(title="Fundus", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
               dependencies=[Depends(csrf_guard)])
-app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR / "static"), name="static")
 
 
 def zone(path: str) -> str | None:
@@ -362,7 +362,7 @@ def legacy_review(case_id: str):
     return RedirectResponse(f"/dokter/kasus/{case_id}", status_code=301)
 
 
-from app import admin_routes, doctor_routes  # noqa: E402  (router memakai objek di atas)
+from backend import admin_routes, doctor_routes  # noqa: E402  (router memakai objek di atas)
 
 app.include_router(doctor_routes.router)
 app.include_router(admin_routes.router)

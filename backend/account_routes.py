@@ -1,6 +1,6 @@
 """Halaman "Akun saya" untuk dokter dan admin: ubah nama dan ganti kata sandi sendiri (PRD v2 AKN-09).
 
-Kedua alamat memakai isi yang sama. Middleware di app.web menjaga peran menurut awalan alamat, dan setiap
+Kedua alamat memakai isi yang sama. Middleware di backend.web menjaga peran menurut awalan alamat, dan setiap
 perubahan hanya berlaku untuk pemilik sesi: id pengguna tidak pernah diterima dari formulir.
 """
 from typing import Annotated
@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
-from app import auth, ui
+from backend import auth, ui
 
 router = APIRouter()
 SESSION_COOKIE = "fundus_session"
