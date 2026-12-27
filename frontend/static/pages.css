@@ -206,7 +206,7 @@
 .login-error { border-radius: 12px; }
 
 /* --- Pembaruan, privasi, galat ------------------------------------------------------------ */
-.prose h2 { margin: 40px 0 14px; font-size: 22px; font-weight: 700; letter-spacing: 0; }
+.prose h2 { margin: 40px 0 14px; font-size: 20px; font-weight: 700; letter-spacing: 0; }
 .prose li { line-height: 1.6; }
 
 .error-page { display: grid; justify-items: start; gap: 8px; padding-block: clamp(24px, 6vw, 72px); }

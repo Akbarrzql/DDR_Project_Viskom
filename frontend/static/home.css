@@ -213,11 +213,11 @@ html:not(.js) .home .preview { display: none; }
 .home .chapter, .home .grounding { padding-block: clamp(36px, 3.6vw, 52px); }
 .home .highlights { padding-block: 26px; }
 .home .split, .home .grounding { grid-template-columns: 43% 50%; justify-content: space-between; gap: 0; }
-.home .lesions { gap: 16px; margin-top: 24px; font-size: 13.5px; }
+.home .lesions { gap: 16px; margin-top: 24px; font-size: 14px; }
 .home .lesions li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; column-gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; line-height: 1.45; }
 .home .lesions img { grid-row: 1 / 3; align-self: center; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
 .home .lesions h3 { align-self: end; font-size: 16px; line-height: 1.35; }
-.home .lesions b { margin-left: 3px; padding: 1px 5px; font-size: 11px; }
+.home .lesions b { margin-left: 3px; padding: 1px 5px; font-size: 12px; }
 .home .grounding-figure { gap: 14px; padding: 20px; }
 .home .grounding .prompt-line { font-size: 20px; }
 .home .grounding-map { max-height: 280px; border-radius: 0; }

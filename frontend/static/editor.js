@@ -29,6 +29,7 @@ const detectStatus = document.querySelector("#detect-status");
 const editToggle = document.querySelector("#edit-toggle");
 const PAGE_SIZE = 7;
 const TOAST_MS = 3000;
+const UNDO_MS = 8000;
 
 // Notifikasi singkat di pojok layar; elemennya dibuat sejak awal agar pembaca layar ikut mengumumkan.
 const toast = document.createElement("div");
@@ -37,21 +38,31 @@ toast.setAttribute("role", "status");
 document.body.append(toast);
 let toastTimer;
 
-function showToast(message, ok) {
+function showToast(message, ok, action) {
   const icon = document.createElement("span");
   icon.setAttribute("aria-hidden", "true");
   icon.textContent = ok ? "✓" : "✕";
   toast.replaceChildren(icon, message);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      toast.classList.remove("is-visible");
+      action.run();
+    });
+    toast.append(button);
+  }
   toast.dataset.state = ok ? "success" : "error";
   toast.classList.add("is-visible");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), TOAST_MS);
+  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), action ? UNDO_MS : TOAST_MS);
 }
 const classColors = { MA: "#ff7189", HE: "#ff9957", EX: "#f5da73", SE: "#83e1ea" };
 const unclassifiedColor = "#d8d8d8";
 const lesionNames = { MA: "Mikroaneurisma", HE: "Perdarahan", EX: "Eksudat keras", SE: "Eksudat lunak" };
 const modeHelp = {
-  select: "Pilih kotak dari kanvas atau daftar, lalu geser atau ubah ukurannya.",
+  select: "Pilih kotak dari kanvas atau daftar, lalu geser, ubah ukurannya, atau tekan Delete untuk menghapus.",
   draw: "Tarik dari satu sudut ke sudut lain untuk menambah kotak.",
   pan: "Tarik kanvas untuk menggeser tampilan citra.",
 };
@@ -83,6 +94,7 @@ async function startEditor() {
   const boxes = [];
   let page = 0;
   let dirty = false;
+  let boxesVersion = 0;   // naik setiap kali seluruh isi editor diganti
   let saving = false;
   let mode = "select";
   let selected = null;
@@ -306,12 +318,44 @@ async function startEditor() {
     markDirty();
     refreshControls();
   });
-  deleteButton.addEventListener("click", () => {
-    if (!selected) return;
-    boxes.splice(boxes.indexOf(selected), 1);
+  function deleteSelected() {
+    if (!selected || saving) return;
+    const index = boxes.indexOf(selected);
+    const code = selected.getAttr("classCode");
+    const removed = {
+      classCode: code, x: selected.x(), y: selected.y(), width: selected.width(), height: selected.height(),
+      score: selected.getAttr("modelScore"), phrase: selected.getAttr("modelPhrase"),
+    };
+    boxes.splice(index, 1);
     selected.destroy();
     markDirty();
     setMode("select");
+    const version = boxesVersion;
+    showToast(`Kotak ${index + 1} (${lesionNames[code] ?? "belum diklasifikasikan"}) dihapus`, true, {
+      label: "Urungkan",
+      run() {
+        // Isi editor sudah diganti (deteksi ulang atau perubahan dibuang): kotak lama tidak relevan lagi.
+        if (version !== boxesVersion) return;
+        const box = createBox(removed);
+        boxes.pop();
+        boxes.splice(Math.min(index, boxes.length), 0, box);
+        transformer.moveToTop();
+        markDirty();
+        setMode("select", box);
+      },
+    });
+  }
+
+  deleteButton.addEventListener("click", deleteSelected);
+
+  // Tombol Delete (di Mac: delete/Backspace) menghapus kotak terpilih, kecuali saat sedang mengetik di kolom isian.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Delete" && event.key !== "Backspace") return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!selected || !canvas.offsetParent) return;
+    if (event.target.closest?.("input:not([type=radio]), textarea, select, [contenteditable]")) return;
+    event.preventDefault();
+    deleteSelected();
   });
 
   pagePrev.addEventListener("click", () => {
@@ -428,6 +472,7 @@ async function startEditor() {
         transformer.nodes([]);
         for (const box of boxes) box.destroy();
         boxes.length = 0;
+        boxesVersion += 1;
       }
       page = Math.floor(boxes.length / PAGE_SIZE);
       addAnnotations(result.detections);
@@ -468,6 +513,7 @@ async function startEditor() {
     transformer.nodes([]);
     for (const box of boxes) box.destroy();
     boxes.length = 0;
+    boxesVersion += 1;
     selected = null;
     page = 0;
     addAnnotations(annotations);

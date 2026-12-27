@@ -81,5 +81,5 @@ html:has(.marketing) { --site-header-height: 73px; }
   .marketing .site-header .site-nav { gap: 12px; }
   .marketing .site-nav :is(a, summary) { font-size: 13px; }
   .marketing .account-menu { gap: 6px; }
-  .marketing .account-menu .account-link { padding: 7px 10px; font-size: 12.5px; }
+  .marketing .account-menu .account-link { padding: 7px 10px; font-size: 13px; }
 }

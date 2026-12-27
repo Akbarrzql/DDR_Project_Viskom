@@ -273,3 +273,10 @@
 .account-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .page-doctor .account-form .form-error { margin: 0 0 18px; padding: 10px 14px; border-radius: 10px; background: #fbeceb; color: #952d24; font-size: 14px; line-height: 1.5; }
 @media (max-width: 1000px) { .my-account { grid-template-columns: minmax(0, 1fr); max-width: 560px; } }
+
+/* Petunjuk tombol keyboard dan "Urungkan" di notifikasi hapus kotak */
+.editor-delete kbd { margin-left: 6px; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ink) 25%, var(--surface)); border-radius: 5px; background: var(--tint-panel); font: 600 12px/1.3 "Nunito Sans", sans-serif; color: var(--ink); }
+.toast button { flex: none; margin-left: 6px; padding: 5px 10px; border: 1px solid rgb(255 255 255 / 60%); border-radius: 6px; background: transparent; color: white; font: 700 14px/1.3 "Nunito Sans", sans-serif; cursor: pointer; }
+.toast button:hover { background: white; color: var(--deep); }
+.toast button:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
+@media (hover: none) and (pointer: coarse) { .editor-delete kbd { display: none; } }

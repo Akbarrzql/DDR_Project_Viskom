@@ -3,7 +3,7 @@
 {% block body_class %}page-demo page-doctor has-side marketing{% endblock %}
 {% block head_extra %}
 {# workspace.css lebih dulu agar gaya dokter bisa menimpanya #}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-8">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-9">
 {{ super() }}
 {% endblock %}
 
@@ -210,7 +210,7 @@
             <button type="button" id="editor-next" aria-label="Halaman berikutnya">›</button>
           </nav>
           <p id="editor-box-source" class="detector-hint" hidden></p>
-          <button class="editor-delete" id="editor-delete" type="button" disabled>Hapus kotak</button>
+          <button class="editor-delete" id="editor-delete" type="button" aria-keyshortcuts="Delete Backspace" disabled>Hapus kotak <kbd>Delete</kbd></button>
           <div class="editor-save">
             <button class="upload-button" id="editor-save" type="button" disabled>Simpan perubahan</button>
             <p id="editor-save-status" role="status">Memuat…</p>
@@ -424,7 +424,7 @@
   })();
 </script>
 <script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
-<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-4" defer></script>
+<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-5" defer></script>
 {% else %}
 <script nonce="{{ request.state.csp_nonce }}">
   const input = document.querySelector("#image");

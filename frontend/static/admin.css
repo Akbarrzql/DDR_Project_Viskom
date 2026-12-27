@@ -55,7 +55,7 @@ html:has(.has-side) { --site-header-height: 0px; }
 .side-account span { min-width: 0; }
 .side-account :is(strong, small) { display: block; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .side-account strong { font-size: 14px; font-weight: 600; }
-.side-account small { color: var(--secondary-text); font-size: 12.5px; }
+.side-account small { color: var(--secondary-text); font-size: 13px; }
 /* Sidebar navy untuk admin dan dokter, sewarna dengan banner dashboard */
 .has-side .admin-side { --line: rgb(255 255 255 / 20%); border-right: 0; background: #1c2674; color: white; scrollbar-color: rgb(255 255 255 / 35%) transparent; }
 .has-side .admin-side :is(.site-brand, .side-toggle, .side-account) { color: white; }
@@ -312,13 +312,13 @@ a.metric:hover { border-color: var(--brand-blue); }
 .date-card .date-days .is-past { color: var(--secondary-text); }
 .date-card .date-days [aria-current] { border-color: var(--brand-blue); font-weight: 700; }
 .date-card .date-days [aria-pressed="true"] { border-color: var(--brand-blue); background: var(--brand-blue); color: white; font-weight: 700; }
-.date-result { margin: 14px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--soft-blue); font-size: 13.5px; line-height: 1.45; }
+.date-result { margin: 14px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--soft-blue); font-size: 13px; line-height: 1.45; }
 .date-result.is-draft { background: var(--soft-gold); }
 @media (max-width: 1000px) { .publish { grid-template-columns: minmax(0, 1fr); } .date-card { max-width: 360px; } }
 @media (max-width: 480px) { .choices > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .admin-form .choice { flex-direction: column; align-items: flex-start; } .choice:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* Pemeliharaan */
-.maintenance-hint { display: none; margin: -10px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--soft-gold); font-size: 13.5px; line-height: 1.45; }
+.maintenance-hint { display: none; margin: -10px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--soft-gold); font-size: 13px; line-height: 1.45; }
 .publish-choices:has([value="maintenance"]:checked) .maintenance-hint { display: block; }
 .page-admin .maintenance-form { gap: 24px; margin-top: 20px; }
 .maintenance-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
