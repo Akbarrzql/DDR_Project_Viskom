@@ -2,9 +2,9 @@
 {% block title %}Coba deteksi — Fundus{% endblock %}
 {% block body_class %}page-demo page-try marketing{% endblock %}
 {% block head_extra %}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=foto-1">
-<link rel="stylesheet" href="/static/shell.css?v=5">
-<link rel="stylesheet" href="/static/coba.css?v=4">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-8">
+<link rel="stylesheet" href="/static/shell.css?v=biru-8">
+<link rel="stylesheet" href="/static/coba.css?v=biru-8">
 {% endblock %}
 
 {% block content %}
@@ -67,7 +67,6 @@
           <p class="try-empty" id="try-empty" hidden>Fundus tidak menemukan tanda kerusakan pada foto ini. Ini belum tentu berarti mata Anda sehat.</p>
           <p class="detector-hint">Ketuk nama tanda di bawah foto untuk menampilkan atau menyembunyikan kotaknya.</p>
           <p class="disclaimer disclaimer--result" role="note"><strong>Ini hanya demo, bukan hasil pemeriksaan dokter.</strong> Hasil bisa keliru. Periksakan mata Anda ke dokter, terutama bila Anda menyandang diabetes. Penyandang diabetes dianjurkan memeriksakan retina setahun sekali.</p>
-          <button class="run run--quiet" id="try-again" type="button">Coba foto lain</button>
         </section>
       </div>
 
@@ -129,5 +128,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', path='coba.js').path }}?v=3" defer></script>
+<script src="{{ url_for('static', path='coba.js').path }}?v=4" defer></script>
 {% endblock %}

@@ -1,16 +1,16 @@
 /* Lapisan desain bersama untuk semua halaman aplikasi (dasbor, riwayat, admin, pembaruan, privasi, galat).
-   Dimuat setelah fundus.css. Palet tetap: putih, kuning #e9b55f, hijau #859b2c, arang #232323; font Inter.
-   Prinsip: permukaan putih bergaris tipis, sudut 16–20 px, angka besar arang, aksi utama hijau,
+   Dimuat setelah fundus.css. Palet tetap: putih, kuning #ffcf00, biru #173b9f, arang #333333; font Nunito Sans.
+   Prinsip: permukaan putih bergaris tipis, sudut 16–20 px, angka besar arang, aksi utama biru,
    kuning hanya untuk penanda dan sorotan, arang untuk struktur (footer, layar citra). */
 
 :root {
   --radius-lg: 20px;
   --radius-md: 14px;
-  --muted: color-mix(in srgb, var(--ink) 66%, var(--surface));
+  --muted: color-mix(in srgb, var(--ink) 80%, var(--surface));
   --line: color-mix(in srgb, var(--ink) 12%, var(--surface));
-  --soft-green: color-mix(in srgb, var(--brand-green) 12%, var(--surface));
-  --soft-amber: color-mix(in srgb, var(--brand-amber) 20%, var(--surface));
-  --shadow-soft: 0 1px 2px rgb(35 35 35 / 4%), 0 8px 24px -12px rgb(35 35 35 / 14%);
+  --soft-blue: #e8f0fb;
+  --soft-gold: color-mix(in srgb, var(--brand-gold) 20%, var(--surface));
+  --shadow-soft: 0 1px 2px rgb(28 38 116 / 4%), 0 8px 24px -12px rgb(28 38 116 / 14%);
 }
 
 /* --- Judul halaman --------------------------------------------------------------------- */
@@ -18,15 +18,15 @@
 .demo-heading h1 {
   margin: 0 0 10px;
   font-size: clamp(32px, 4.2vw, 52px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
 }
 .demo-heading p { max-width: 62ch; color: var(--muted); font-size: 17px; line-height: 1.55; }
 .demo-heading p a { color: var(--ink); }
 .back-link { font-size: 15px; text-decoration: none; }
-.back-link:hover { text-decoration: underline; text-decoration-color: var(--brand-green); }
-.dash-title { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+.back-link:hover { text-decoration: underline; text-decoration-color: var(--brand-blue); }
+.dash-title { font-size: 20px; font-weight: 700; letter-spacing: 0; }
 
 /* --- Tombol ------------------------------------------------------------------------------ */
 .btn,
@@ -37,45 +37,45 @@
   gap: 8px;
   padding: 12px 22px;
   border: 0;
-  border-radius: 999px;
-  background: var(--brand-green);
-  color: var(--ink);
-  font: 700 15px/1.2 Inter, system-ui, sans-serif;
+  border-radius: 8px;
+  background: var(--brand-blue);
+  color: white;
+  font: 700 15px/1.2 "Nunito Sans", system-ui, sans-serif;
   text-decoration: none;
   transition: background-color 0.2s ease;
 }
-.btn:not(:disabled):hover { background: var(--brand-amber); }
+.btn:not(:disabled):hover { background: var(--deep); color: white; }
 .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .upload-button {
   padding: 10px 20px;
   border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border-radius: 8px;
   font-weight: 700;
 }
-.upload-button:not(:disabled):hover { border-color: var(--brand-green); background: var(--brand-green); }
+.upload-button:not(:disabled):hover { border-color: var(--brand-blue); background: var(--brand-blue); color: white; }
 
 .account-link {
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 8px 16px;
   border: 1.5px solid var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
-.account-link:hover { border-color: var(--brand-amber); background: var(--brand-amber); }
+.account-link:hover { border-color: var(--deep); background: var(--deep); color: white; }
 .account-link--plain { border-color: transparent; }
 
 .history-delete {
   padding: 8px 16px;
   border: 1.5px solid color-mix(in srgb, #b3261e 70%, var(--surface));
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface);
   color: #b3261e;
-  font-weight: 650;
+  font-weight: 600;
 }
 .history-delete:hover:not(:disabled) { border-color: #b3261e; background: #b3261e; color: var(--surface); }
 
 .demo .demo-file-button {
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 10px 20px;
 }
 
@@ -97,10 +97,10 @@
 .admin-search input:focus-visible, .demo .detector-select select:focus-visible {
   border-color: var(--ink);
   outline: none;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-amber) 45%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-gold) 45%, transparent);
 }
-.admin-form label, .case-form label { font-size: 14px; font-weight: 650; }
-.admin-form input[type="file"] { padding: 10px; border: 1.5px dashed color-mix(in srgb, var(--brand-green) 70%, var(--surface)); border-radius: 12px; background: var(--soft-green); }
+.admin-form label, .case-form label { font-size: 14px; font-weight: 600; }
+.admin-form input[type="file"] { padding: 10px; border: 1.5px dashed color-mix(in srgb, var(--brand-blue) 70%, var(--surface)); border-radius: 12px; background: var(--soft-blue); }
 
 /* --- Panel: putih bergaris, tidak lagi kuning tebal -------------------------------------- */
 .demo .panel,
@@ -113,7 +113,7 @@
   backdrop-filter: none;
   box-shadow: var(--shadow-soft);
 }
-.demo .panel h2 { margin: 0 0 6px; font-size: 19px; font-weight: 750; letter-spacing: -0.02em; }
+.demo .panel h2 { margin: 0 0 6px; font-size: 19px; font-weight: 700; letter-spacing: 0; }
 .demo .panel-note { border-top-color: var(--line); }
 
 /* --- Kartu angka (dasbor dokter dan admin) ------------------------------------------------ */
@@ -127,7 +127,7 @@
   box-shadow: var(--shadow-soft);
 }
 .dash-stats .stat-label { color: var(--muted); font-size: 14px; font-weight: 600; }
-.dash-stats .stat-value { margin: 8px 0 0; font-size: clamp(30px, 3vw, 40px); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.dash-stats .stat-value { margin: 8px 0 0; font-size: clamp(30px, 3vw, 40px); font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .dash-stats .stat-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .dash-actions { gap: 12px 20px; margin: 0 0 8px; }
 
@@ -142,17 +142,17 @@
   background: var(--surface);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.history-case:hover { border-color: color-mix(in srgb, var(--brand-green) 60%, var(--surface)); box-shadow: var(--shadow-soft); }
-.history-case img { border-radius: 10px; background: var(--soft-green); object-fit: cover; }
+.history-case:hover { border-color: color-mix(in srgb, var(--brand-blue) 60%, var(--surface)); box-shadow: var(--shadow-soft); }
+.history-case img { border-radius: 10px; background: var(--soft-blue); object-fit: cover; }
 .history-case strong { font-size: 16px; }
 .history-case p, .history-case time { color: var(--muted); }
 .history-status {
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--soft-green);
+  background: var(--soft-blue);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .history-empty {
   padding: 28px;
@@ -165,9 +165,9 @@
 /* --- Tabel -------------------------------------------------------------------------------- */
 .table-wrap { border-color: var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-soft); }
 .data-table th, .data-table td { padding: 13px 16px; border-bottom-color: var(--line); vertical-align: middle; }
-.data-table thead th { background: var(--soft-green); color: var(--muted); font-size: 13px; font-weight: 650; }
-.data-table tbody tr:hover { background: color-mix(in srgb, var(--brand-green) 5%, var(--surface)); }
-.data-table tbody th { font-weight: 650; }
+.data-table thead th { background: var(--soft-blue); color: var(--muted); font-size: 13px; font-weight: 600; }
+.data-table tbody tr:hover { background: color-mix(in srgb, var(--brand-blue) 5%, var(--surface)); }
+.data-table tbody th { font-weight: 600; }
 .badge { padding: 3px 10px; font-size: 12px; }
 
 /* --- Panel admin ------------------------------------------------------------------------- */
@@ -179,7 +179,7 @@
   padding: 5px;
   border: 0;
   border-radius: 999px;
-  background: var(--soft-green);
+  background: var(--soft-blue);
 }
 .admin-nav a {
   padding: 9px 16px;
@@ -187,11 +187,11 @@
   border-radius: 999px;
   color: var(--ink);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 .admin-nav a:hover { background: rgb(255 255 255 / 60%); }
-.admin-nav a[aria-current] { background: var(--surface); box-shadow: 0 2px 8px rgb(35 35 35 / 12%); }
+.admin-nav a[aria-current] { background: var(--surface); box-shadow: 0 2px 8px rgb(28 38 116 / 12%); }
 .admin-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .admin .demo-heading p { font-size: 15px; }
 .admin-form { max-width: 640px; gap: 8px; }
@@ -201,12 +201,12 @@
 .admin-invite .admin-form .upload-button { grid-column: 1 / -1; justify-self: start; }
 .admin-invite .admin-form label { margin: 0; }
 .admin-search { padding: 0; }
-.issued-link { border-color: var(--brand-green) !important; background: var(--soft-green) !important; }
-.account-notice { border-left: 0; border-radius: 12px; background: var(--soft-green); font-weight: 600; }
+.issued-link { border-color: var(--brand-blue) !important; background: var(--soft-blue) !important; }
+.account-notice { border-left: 0; border-radius: 12px; background: var(--soft-blue); font-weight: 600; }
 .login-error { border-radius: 12px; }
 
 /* --- Pembaruan, privasi, galat ------------------------------------------------------------ */
-.prose h2 { margin: 40px 0 14px; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+.prose h2 { margin: 40px 0 14px; font-size: 22px; font-weight: 700; letter-spacing: 0; }
 .prose li { line-height: 1.6; }
 
 .error-page { display: grid; justify-items: start; gap: 8px; padding-block: clamp(24px, 6vw, 72px); }
@@ -215,13 +215,13 @@
   margin: 0 0 8px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--soft-amber);
+  background: var(--soft-gold);
   font-size: 14px;
   font-weight: 700;
 }
 .error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
 
-/* --- Footer hijau di semua halaman (latar hanya hijau, kuning, putih) ---------------------- */
+/* --- Footer biru di semua halaman (latar hanya biru, kuning, putih) ---------------------- */
 .site-footer { border-top: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .site-footer-inner { padding-block: 32px; }
 .site-footer-inner strong { color: var(--ink); }
@@ -236,9 +236,9 @@
 }
 .home .site-footer-inner strong { color: var(--ink); }
 
-/* Notifikasi singkat: hijau atau kuning dengan teks arang, bukan kotak arang */
-.toast { background: var(--brand-green); color: var(--ink); }
-.toast[data-state="error"] { background: var(--brand-amber); color: var(--ink); }
+/* Notifikasi singkat: biru atau kuning dengan teks putih atau arang, bukan kotak arang */
+.toast { background: var(--brand-blue); color: white; }
+.toast[data-state="error"] { background: var(--brand-gold); color: var(--ink); }
 .toast > span, .toast[data-state="error"] > span { background: var(--surface); color: var(--ink); }
 
 /* --- Halaman kerja tanpa menu situs: merek di kiri, akun di kanan ------------------------- */
@@ -270,10 +270,10 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--brand-amber);
+  background: var(--brand-gold);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 .disclaimer strong,

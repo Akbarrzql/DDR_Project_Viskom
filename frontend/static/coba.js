@@ -23,7 +23,6 @@
   const summary = $("#try-summary");
   const legend = $("#try-legend");
   const empty = $("#try-empty");
-  const again = $("#try-again");
   const panel = $("#try-panel");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const NAMES = { MA: "titik merah kecil", HE: "bercak merah", EX: "bercak kuning", SE: "bercak putih" };
@@ -35,7 +34,6 @@
   let choice = null;      // { sampleId } atau { file }
   let objectUrl = null;
   let busy = false;
-  let pollTimer = null;
   let runningSince = null;
 
   function setState(key, text) {
@@ -226,7 +224,7 @@
       } else {
         throw new Error(body.error || "Pemeriksaan foto gagal. Silakan coba lagi.");
       }
-      pollTimer = setTimeout(() => poll(jobId, token), 2000);
+      setTimeout(() => poll(jobId, token), 2000);
     } catch (error) {
       status.textContent = error.message;
       setState("failed");
@@ -262,23 +260,5 @@
       setProgress(null);
       setBusy(false);
     }
-  });
-
-  again.addEventListener("click", () => {
-    clearTimeout(pollTimer);
-    resetResult();
-    setProgress(null);
-    choice = null;
-    fileInput.value = "";
-    for (const radio of document.querySelectorAll('input[name="sample"]')) radio.checked = false;
-    stage.hidden = true;
-    placeholderText.textContent = "Pilih foto contoh atau unggah foto retina Anda.";
-    placeholder.hidden = false;
-    meta.textContent = "Belum ada foto";
-    status.textContent = "";
-    detectButton.disabled = true;
-    setState("idle");
-    setStep("pick");
-    panel.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
   });
 })();

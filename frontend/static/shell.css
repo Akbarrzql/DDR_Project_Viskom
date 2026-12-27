@@ -18,24 +18,24 @@ html:has(.marketing) { --site-header-height: 73px; }
   align-items: center;
 }
 .marketing .site-nav { gap: clamp(20px,2.6vw,40px); }
-.marketing .site-nav :is(a, summary) { font-size: 15px; font-weight: 550; letter-spacing: -.005em; text-transform: none; }
-.marketing .site-nav :is(a, summary)::after { bottom: 17px; height: 2px; background: var(--brand-amber); border-radius: 4px; }
+.marketing .site-nav :is(a, summary) { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.marketing .site-nav :is(a, summary)::after { bottom: 17px; height: 2px; background: var(--brand-gold); border-radius: 4px; }
 .marketing .account-link {
-  border-radius: 30px;
+  border-radius: 8px;
   padding: 8px 20px;
-  font: 600 14px/1.4 Inter,sans-serif;
+  font: 600 14px/1.4 "Nunito Sans",sans-serif;
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   background: transparent;
 }
 .marketing .account-link { transition: background-color .15s ease, border-color .15s ease; }
-.marketing .account-link:hover { background: var(--brand-amber); border-color: var(--brand-amber); text-decoration: none; }
+.marketing .account-link:hover { background: var(--deep); border-color: var(--deep); text-decoration: none; color: white; }
 .marketing .account-menu .account-link { padding: 9px; font-size: 13px; white-space: nowrap; }
 .marketing .site-nav a { white-space: nowrap; }
-/* Sudah masuk: tombol dashboard dokter dan admin sama bentuk, hijau; Keluar tetap garis tipis */
+/* Sudah masuk: tombol dashboard dokter dan admin sama bentuk, biru; Keluar tetap garis tipis */
 .marketing .account-menu { align-items: center; gap: 8px; }
 .marketing .account-menu .account-link { padding: 8px 16px; }
-.marketing .account-link--plain { border-color: var(--brand-green); background: var(--brand-green); }
+.marketing .account-link--plain { border-color: var(--brand-blue); background: var(--brand-blue); color: white; }
 .marketing .site-footer { background: var(--surface); border-top: 1px solid var(--border); }
 @media (max-width: 850px) {
   html:has(.marketing) { --site-header-height: 107px; }
@@ -57,10 +57,10 @@ html:has(.marketing) { --site-header-height: 73px; }
 .home h1, .page-admin .admin .demo-heading h1 {
   font-size: min(4.2vw, 62px);
   line-height: 1.14;
-  letter-spacing: -.04em;
-  font-weight: 800;
+  letter-spacing: 0;
+  font-weight: 700;
 }
-.home h1 mark { color: var(--brand-green); background: none; white-space: nowrap; }
+.home h1 mark { color: var(--brand-blue); background: none; white-space: nowrap; }
 .intro-copy > p, .page-admin .admin .demo-heading p {
   color: var(--secondary-text, var(--hero-tone));
   font-size: clamp(16px, 1.3vw, 18px);

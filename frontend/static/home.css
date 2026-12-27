@@ -1,7 +1,7 @@
-/* Beranda: semua latar putih, hijau dan kuning hanya sebagai aksen */
+/* Beranda: semua latar putih, biru dan kuning hanya sebagai aksen */
 .home {
-  --soft: color-mix(in srgb, var(--brand-green) 9%, var(--surface));
-  --leaf-ink: color-mix(in srgb, var(--brand-green) 64%, var(--ink));
+  --soft: #e8f0fb;
+  --link-ink: color-mix(in srgb, var(--brand-blue) 64%, var(--ink));
   --secondary-text: color-mix(in srgb, var(--ink) 78%, var(--surface));
   --border: color-mix(in srgb, var(--ink) 13%, var(--surface));
   --width: min(1200px, calc(100% - 2 * clamp(20px, 5vw, 64px)));
@@ -12,7 +12,7 @@
 .home { --header-space: 73px; }
 .intro { margin-top: calc(-1 * var(--header-space)); padding-top: var(--header-space); }
 html:not(.js) .home .preview { display: none; }
-.home main a:not(.primary,.secondary) { color: var(--ink); text-decoration-color: var(--brand-green); text-underline-offset: 4px; }
+.home main a:not(.primary,.secondary) { color: var(--ink); text-decoration-color: var(--brand-blue); text-underline-offset: 4px; }
 .intro {
   overflow: hidden;
   position: relative;
@@ -37,16 +37,16 @@ html:not(.js) .home .preview { display: none; }
 .actions a, .home .primary {
   justify-content: center;
   text-decoration: none;
-  font-weight: 650;
+  font-weight: 600;
   padding: 13px 25px;
-  border-radius: 40px;
+  border-radius: 8px;
 }
-.home .primary { color: var(--ink); background: var(--brand-green); gap: 18px; }
-.home .primary:hover, .home .switch [aria-pressed=false]:hover { background: var(--brand-amber); color: var(--ink); }
+.home .primary { color: white; background: var(--brand-blue); gap: 18px; }
+.home .primary:hover, .home .switch [aria-pressed=false]:hover { background: var(--deep); color: white; }
 .secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--border); }
-.secondary svg, .more svg { color: var(--leaf-ink); }
-.secondary:hover, .home .preview:hover { background: var(--soft); border-color: var(--brand-green); }
-.preview svg { width: 18px; height: 18px; color: var(--brand-green); }
+.secondary svg, .more svg { color: var(--link-ink); }
+.secondary:hover, .home .preview:hover { background: var(--soft); border-color: var(--brand-blue); }
+.preview svg { width: 18px; height: 18px; color: var(--brand-blue); }
 .intro-copy { z-index: 1; }
 .portrait {
   position: absolute;
@@ -80,7 +80,7 @@ html:not(.js) .home .preview { display: none; }
   right: max(4%, (100% - 1200px) / 2);
   background: white;
   border: 1px solid white;
-  box-shadow: 0 8px 24px rgb(35 35 35 / 14%);
+  box-shadow: 0 8px 24px rgb(28 38 116 / 14%);
   display: flex;
   align-items: center;
   text-align: left;
@@ -90,34 +90,34 @@ html:not(.js) .home .preview { display: none; }
   border-radius: 999px;
   font-size: 16px;
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .preview img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 .highlights,.lesions { display: grid; list-style: none; padding: 0; margin: 0; }
 .highlights { grid-template-columns: 1fr 1fr 1.16fr; padding-block: 42px; border-bottom: 1px solid var(--border); }
 .highlights li { color: var(--secondary-text); display: flex; align-items: center; gap: 18px; font-size: 14px; }
 .highlights li + li { border-left: 1px solid var(--border); padding-left: 4vw; }
-.highlights strong { display: block; font-size: 19px; letter-spacing: -.035em; }
+.highlights strong { display: block; font-size: 19px; letter-spacing: 0; }
 .highlights svg {
   flex: none;
   width: 56px;
   height: 56px;
   padding: 13px;
   border-radius: 50%;
-  background: var(--brand-amber);
+  background: var(--brand-gold);
   color: var(--ink);
 }
 .chapter { padding-block: clamp(56px,6vw,88px); }
 .split { display: grid; grid-template-columns: 43% 50%; justify-content: space-between; }
 .home h2 { margin: 0; }
-.home h3,.home summary { margin: 0; font-size: 20px; letter-spacing: -.02em; font-weight: 700; }
+.home h3,.home summary { margin: 0; font-size: 20px; letter-spacing: 0; font-weight: 700; }
 .home details { border-block-start: 1px solid var(--border); }
 .home details:last-child { border-bottom: 1px solid var(--border); }
 .home summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; cursor: pointer; transition: color .15s ease; }
 .home summary::-webkit-details-marker { display: none; }
-.home summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--leaf-ink); font-weight: 700; line-height: 1; transition: background-color .15s ease, color .15s ease; }
-.home summary:hover { color: var(--leaf-ink); }
-.home summary:hover::after { background: var(--brand-amber); color: var(--ink); }
+.home summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--link-ink); font-weight: 700; line-height: 1; transition: background-color .15s ease, color .15s ease; }
+.home summary:hover { color: var(--link-ink); }
+.home summary:hover::after { background: var(--deep); color: white; }
 .home details[open] summary::after { content: "−"; }
 .home details p { margin: 0 48px 20px 0; }
 .more { font-weight: 600; text-decoration: none; }
@@ -128,23 +128,23 @@ html:not(.js) .home .preview { display: none; }
 /* Kode lesi memakai warna kotak hasil deteksi */
 #lesi .lesions b { box-shadow: 0 0 0 1.5px var(--ink); }
 .home .chapter { color: var(--secondary-text); }
-.home .chapter a.more { color: var(--leaf-ink); }
+.home .chapter a.more { color: var(--link-ink); }
 #cakupan .chapter, #cakupan h2 { color: var(--ink); }
 .home #cakupan a { color: var(--ink); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .lesions { grid-template-columns: repeat(4,1fr); gap: 32px; margin-top: 48px; }
-.lesions b { color: var(--ink); background: var(--class-color); border-radius: 5px; padding: 2px 6px; font-size: 13px; font-weight: 800; margin-left: 6px; vertical-align: 2px; }
-.switch:not([hidden]) { display: inline-flex; border-radius: 40px; background: var(--soft); padding: 4px; }
-.switch button, .home dialog button { border: 0; border-radius: 40px; color: var(--ink); background: transparent; font: 600 15px Inter,sans-serif; padding: 13px 22px; }
-.switch [aria-pressed=true] { color: var(--ink); background: var(--surface); box-shadow: 0 2px 6px rgb(35 35 35 / 12%); }
+.lesions b { color: var(--ink); background: var(--class-color); border-radius: 5px; padding: 2px 6px; font-size: 13px; font-weight: 700; margin-left: 6px; vertical-align: 2px; }
+.switch:not([hidden]) { display: inline-flex; border-radius: 8px; background: var(--soft); padding: 4px; }
+.switch button, .home dialog button { border: 0; border-radius: 8px; color: var(--ink); background: transparent; font: 600 15px "Nunito Sans",sans-serif; padding: 13px 22px; }
+.switch [aria-pressed=true] { color: var(--ink); background: var(--surface); box-shadow: 0 2px 6px rgb(28 38 116 / 12%); }
 .home ol { padding-left: 1.3em; margin-bottom: 32px; }
 .home ol li { padding: 5px 0 5px 10px; }
 .home ol li::marker { font-weight: 700; color: var(--ink); }
 .home dialog { width: min(92%,620px); border: none; border-radius: 24px; color: var(--ink); padding: 24px; }
-.home dialog::backdrop { background: rgb(35 35 35 / 80%); }
+.home dialog::backdrop { background: rgb(28 38 116 / 80%); }
 .home dialog h2 { font-size: 24px; }
 .home dialog form,.controls { display: flex; align-items: center; justify-content: space-between; }
 .home dialog button { background: var(--soft); display: grid; place-items: center; padding: 11px; }
-.home dialog button:hover { background: var(--brand-amber); }
+.home dialog button:hover { background: var(--deep); color: white; }
 .home figure { margin: 18px 0; }
 .home figure img { display: block; width: 100%; height: 48vh; background: var(--soft); object-fit: contain; border-radius: 12px; margin-bottom: 10px; }
 .home figcaption small { display: block; color: var(--hero-tone); }
@@ -222,7 +222,7 @@ html:not(.js) .home .preview { display: none; }
 .home .grounding .prompt-line { font-size: 20px; }
 .home .grounding-map { max-height: 280px; border-radius: 0; }
 /* Garis gelap tipis di balik kotak agar warna kelas terbaca di atas foto retina yang terang. */
-.home .grounding-map .preview-box { vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #232323) drop-shadow(0 0 1px #232323); }
+.home .grounding-map .preview-box { vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #333333) drop-shadow(0 0 1px #333333); }
 .home .grounding-pick { margin-top: 16px; }
 .home ol { margin-bottom: 20px; }
 @media (max-width: 1180px) { .home .lesions { grid-template-columns: 1fr 1fr; } }
@@ -233,10 +233,10 @@ html:not(.js) .home .preview { display: none; }
 /* Satu skala untuk semua bagian di bawah hero: judul, subjudul 18, isi 16, teks kecil 14.
    Jarak: judul ke teks 12, teks ke isi berikutnya 24. */
 .home .chapter { font-size: 16px; line-height: 1.6; }
-.home .chapter h2 { margin: 0 0 12px; letter-spacing: -.02em; }
+.home .chapter h2 { margin: 0 0 12px; letter-spacing: 0; }
 .home .chapter :is(p, li) { font-size: 16px; line-height: 1.6; }
 .home .chapter h2 + p { margin: 0; }
-.home .chapter :is(h3, summary, .prompt-line), .home .highlights strong { font-size: 18px; line-height: 1.4; letter-spacing: -.02em; font-weight: 700; }
+.home .chapter :is(h3, summary, .prompt-line), .home .highlights strong { font-size: 18px; line-height: 1.4; letter-spacing: 0; font-weight: 700; }
 .home .highlights li,
 .home .chapter :is(.lesions li, .detector-hint, .grounding-label, .ground-chip, figcaption, .prompt-examples button, .switch button) { font-size: 14px; line-height: 1.5; }
 @media (min-width: 581px) { .home .highlights { grid-template-columns: repeat(3, 1fr); } }

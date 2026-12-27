@@ -13,6 +13,7 @@ templates = Jinja2Templates(directory=FRONTEND_DIR / "templates")
 templates.env.globals.update(status_labels=cases.STATUS_LABELS, eyes=cases.EYES,
                              post_categories=posts.CATEGORIES, post_audiences=posts.AUDIENCES)
 templates.env.filters["datetime"] = lambda ts: time.strftime("%d-%m-%Y %H:%M", time.localtime(ts)) if ts else "—"
+templates.env.filters["clock"] = lambda ts: time.strftime("%H.%M", time.localtime(ts))
 templates.env.filters["date"] = lambda ts: format_date(ts)
 templates.env.filters["date_input"] = lambda ts: time.strftime("%Y-%m-%d", time.localtime(ts)) if ts else ""
 templates.env.filters["initials"] = lambda name: "".join(

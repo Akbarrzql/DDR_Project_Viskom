@@ -5,6 +5,7 @@ Admin sengaja tidak punya route untuk membuka citra atau kotak kasus dokter; yan
 import statistics
 import time
 from datetime import date, datetime, timedelta
+from itertools import groupby
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -29,7 +30,6 @@ MESSAGES = {
     "dokter-dihapus": "Akun dokter dihapus permanen beserta kasusnya.",
 }
 PER_PAGE = 10
-AUDIT_PER_PAGE = 25
 
 # Kalimat untuk log audit. Kode tindakan asli tetap tersedia di "Rincian".
 AUDIT_LABELS = {
@@ -87,8 +87,12 @@ def describe_audit(entry: dict) -> dict:
         target = entry["sample_title"] or detail.get("title") or f"citra #{entry['target_id']}"
     elif entry["target_type"] == "case":
         target = "satu kasus"  # admin tidak melihat isi kasus dokter
-    note = ""
-    if action == "settings_changed" and detail:
+    label, note = AUDIT_LABELS.get(action, action), ""
+    if action == "settings_changed" and "maintenance_scope" in detail:
+        scope = detail["maintenance_scope"]
+        label = "Pemeliharaan diatur" if scope in maintenance.AUDIENCES else "Pemeliharaan diakhiri"
+        note = f"Untuk {maintenance.AUDIENCES[scope].lower()}" if scope in maintenance.AUDIENCES else ""
+    elif action == "settings_changed" and detail:
         note = "Diubah: " + ", ".join(SETTING_LABELS.get(key, key) for key in detail)
     elif action == "doctor_deleted" and "cases" in detail:
         note = f"{detail['cases']} kasus ikut dihapus"
@@ -98,8 +102,21 @@ def describe_audit(entry: dict) -> dict:
         actor = "Sistem" if action == "admin_created" else "—"
     else:
         actor = entry["actor_name"] or entry["actor_email"] or f"akun #{entry['actor_id']} (sudah dihapus)"
-    return {"label": AUDIT_LABELS.get(action, action), "target": target, "note": note, "actor": actor,
+    if entry["target_type"] == "user" and str(entry["actor_id"]) == str(entry["target_id"]):
+        target = entry["target_email"] or target  # namanya sudah tampil sebagai pelaku
+    return {"label": label, "target": target, "note": note, "actor": actor,
             "failed": action in ("login_failed", "login_locked", "password_change_failed")}
+
+
+def audit_days(entries: list[dict]) -> list[tuple[str, list[dict]]]:
+    """Kelompokkan entri (sudah urut terbaru) per tanggal, dengan judul 'Hari ini' dan 'Kemarin'."""
+    names = {date.today(): "Hari ini", date.today() - timedelta(days=1): "Kemarin"}
+    groups = []
+    for day, items in groupby(entries, key=lambda e: date.fromtimestamp(e["at"])):
+        items = list(items)
+        full = ui.format_date(items[0]["at"])
+        groups.append((f"{names[day]}, {full}" if day in names else full, items))
+    return groups
 
 
 def stats() -> dict:
@@ -312,10 +329,10 @@ def audit_log(request: Request, admin: Admin, kategori: str = "", action: str = 
     day = valid_day(tanggal)
     category = kategori if kategori in auth.AUDIT_CATEGORIES else ""
     action = action[:60]
-    paging = ui.paginate(auth.count_audit(action, category, day), halaman, AUDIT_PER_PAGE)
-    entries = auth.audit_entries(action, AUDIT_PER_PAGE, paging["offset"], category, day)
+    paging = ui.paginate(auth.count_audit(action, category, day), halaman, PER_PAGE)
+    entries = auth.audit_entries(action, PER_PAGE, paging["offset"], category, day)
     return ui.render(request, "admin_audit.html", {
-        "section": "audit", "entries": [{**e, **describe_audit(e)} for e in entries],
+        "section": "audit", "days": audit_days([{**e, **describe_audit(e)} for e in entries]),
         "categories": {key: label for key, (label, _) in auth.AUDIT_CATEGORIES.items()},
         "category": category, "action": action, "paging": paging, "day": day,
         "day_label": ui.format_date(time.mktime(time.strptime(day, "%Y-%m-%d"))) if day else "",

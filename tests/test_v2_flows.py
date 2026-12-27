@@ -370,8 +370,15 @@ class FundusV2Test(unittest.TestCase):
         self.assertEqual(len(rows(admin.get("/admin/dokter?q=halaman&halaman=2").text)), 2)
         self.assertEqual(len(rows(admin.get("/admin/dokter?q=halaman&halaman=99").text)), 2)  # dijepit
         audit_page = admin.get("/admin/audit?kategori=pengaturan").text
-        self.assertEqual(audit_page.count(">Pengaturan layanan diubah<"), 25)
+        self.assertEqual(audit_page.count(">Pengaturan layanan diubah<"), 10)
         self.assertIn("Diubah: batas antrean", audit_page)
+        self.assertIn("Hari ini, ", audit_page)
+        auth.update_settings(1, {"maintenance_scope": "public"})
+        auth.update_settings(1, {"maintenance_scope": "none"})
+        audit_page = admin.get("/admin/audit?kategori=pengaturan").text
+        self.assertIn(">Pemeliharaan diatur<", audit_page)
+        self.assertIn("Untuk publik", audit_page)
+        self.assertIn(">Pemeliharaan diakhiri<", audit_page)
         self.assertIn('href="/admin/audit?kategori=pengaturan&amp;halaman=2"', audit_page)
         self.assertGreaterEqual(admin.get("/admin/audit?kategori=pengaturan&halaman=2").text
                                 .count(">Pengaturan layanan diubah<"), 5)
@@ -547,6 +554,7 @@ class FundusV2Test(unittest.TestCase):
             self.assertEqual(page.status_code, 503)
             self.assertIn("Server dirawat.", page.text)
             self.assertIn("Diperkirakan selesai", page.text)
+            self.assertIn("maintenance-art", page.text)
         self.assertEqual([guest.get(p).status_code for p in ("/", "/pembaruan", "/login")], [200] * 3)
         self.assertEqual(admin.get("/admin").status_code, 200)
         headers = {"X-CSRF-Token": doctor_csrf}

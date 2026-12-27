@@ -22,7 +22,7 @@
   window.addEventListener('resize', onScroll);
   onScroll();
 
-  if (reduce) return;
+  if (reduce || document.body.classList.contains('has-side')) return; // ruang kerja langsung tampil
 
   // 2. Muncul perlahan saat digulir -------------------------------------------
   var singles = '.section .eyebrow, .section .h2, .about-lead, .scope-body > *';

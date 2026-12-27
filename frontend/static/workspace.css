@@ -1,15 +1,15 @@
 /* Ruang deteksi: demo publik /coba dan ruang kerja dokter.
-   Satu elemen yang menonjol: penampil citra bergaya layar alat periksa mata (hijau, cincin batas
-   retina, sapuan pemindai saat model bekerja). Latar hanya hijau, kuning, putih; arang untuk teks.
-   Palet tetap: putih, kuning #e9b55f, hijau #859b2c, arang #232323. Font tetap Inter. */
+   Satu elemen yang menonjol: penampil citra bergaya layar alat periksa mata (biru, cincin batas
+   retina, sapuan pemindai saat model bekerja). Latar hanya biru, kuning, putih; arang untuk teks.
+   Palet tetap: putih, kuning #ffcf00, biru #173b9f, arang #333333. Font tetap Nunito Sans. */
 
 .console-page {
-  /* Latar hanya hijau, kuning, putih. Arang dipakai untuk teks saja. */
-  --console: color-mix(in srgb, var(--brand-green) 14%, var(--surface));
-  --console-line: color-mix(in srgb, var(--brand-green) 34%, var(--surface));
-  --console-text: color-mix(in srgb, var(--ink) 74%, var(--surface));
-  --soft-green: color-mix(in srgb, var(--brand-green) 12%, var(--surface));
-  --soft-amber: color-mix(in srgb, var(--brand-amber) 20%, var(--surface));
+  /* Latar hanya biru, kuning, putih. Arang dipakai untuk teks saja. */
+  --console: #e8f0fb;
+  --console-line: color-mix(in srgb, var(--brand-blue) 34%, var(--surface));
+  --console-text: color-mix(in srgb, var(--ink) 80%, var(--surface));
+  --soft-blue: #e8f0fb;
+  --soft-gold: color-mix(in srgb, var(--brand-gold) 20%, var(--surface));
   --rail-radius: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -39,9 +39,9 @@
 .console-page .demo-heading h1 {
   margin: 0 0 10px;
   font-size: clamp(32px, 4.2vw, 52px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
 }
 .try-head p { max-width: 52ch; margin: 0; font-size: 17px; line-height: 1.55; }
 
@@ -50,9 +50,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: color-mix(in srgb, var(--ink) 55%, var(--surface));
+  color: color-mix(in srgb, var(--ink) 80%, var(--surface));
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .flow li + li::before {
   content: "";
@@ -73,10 +73,10 @@
   font-size: 14px;
 }
 .flow li[data-state="active"] { color: var(--ink); }
-.flow li[data-state="active"] span { border-color: var(--brand-amber); background: var(--brand-amber); }
+.flow li[data-state="active"] span { border-color: var(--brand-gold); background: var(--brand-gold); }
 .flow li[data-state="done"] { color: var(--ink); }
-.flow li[data-state="done"] span { border-color: var(--brand-green); background: var(--brand-green); }
-.flow li[data-state="done"] + li::before { background: var(--brand-green); }
+.flow li[data-state="done"] span { border-color: var(--brand-blue); background: var(--brand-blue); color: white; }
+.flow li[data-state="done"] + li::before { background: var(--brand-blue); }
 
 
 /* --- Tata letak dua kolom ---------------------------------------------------------- */
@@ -101,7 +101,7 @@
   border-radius: var(--rail-radius);
   background: var(--console);
   color: var(--surface);
-  box-shadow: 0 28px 60px -32px rgb(35 35 35 / 55%);
+  box-shadow: 0 28px 60px -32px rgb(28 38 116 / 55%);
 }
 .console-bar,
 .console-page .preview-heading {
@@ -138,7 +138,7 @@
   background: rgb(255 255 255 / 8%);
   color: var(--surface);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .console-state::before {
   content: "";
@@ -148,10 +148,10 @@
   background: rgb(255 255 255 / 40%);
 }
 .console-state[data-state="ready"]::before,
-.console-state[data-state="done"]::before { background: var(--brand-green); }
+.console-state[data-state="done"]::before { background: var(--brand-blue); }
 .console-state[data-state="sending"]::before,
 .console-state[data-state="queued"]::before,
-.console-state[data-state="running"]::before { background: var(--brand-amber); }
+.console-state[data-state="running"]::before { background: var(--brand-gold); }
 .console-state[data-state="failed"]::before { background: #ff8a80; }
 
 .console-screen,
@@ -224,7 +224,7 @@
   aspect-ratio: 1;
   translate: -50% 0;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 280deg, rgb(233 181 95 / 0%) 280deg, rgb(233 181 95 / 45%) 358deg, rgb(255 255 255 / 70%) 360deg);
+  background: conic-gradient(from 0deg, transparent 0 280deg, rgb(255 207 0 / 0%) 280deg, rgb(255 207 0 / 45%) 358deg, rgb(255 255 255 / 70%) 360deg);
 }
 .scan::after {
   content: "";
@@ -234,7 +234,7 @@
   height: 100%;
   aspect-ratio: 1;
   translate: -50% 0;
-  border: 1px solid rgb(233 181 95 / 55%);
+  border: 1px solid rgb(255 207 0 / 55%);
   border-radius: 50%;
 }
 .is-scanning .scan { opacity: 1; }
@@ -276,9 +276,9 @@
   justify-self: end;
   color: var(--surface);
   font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   line-height: 1;
 }
 .legend-name { grid-column: 1 / -1; color: var(--console-text); font-size: 13px; }
@@ -289,7 +289,7 @@
   background: var(--class-color);
   color: var(--ink);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .console-legend li[data-empty="true"] b { color: rgb(255 255 255 / 35%); }
 .console-legend input:not(:checked) ~ * { opacity: 0.4; }
@@ -313,9 +313,9 @@
 .rail > section { padding: 22px; }
 .rail > section + section { border-top: 1px solid var(--border); }
 .rail h2,
-.console-page .panel h2 { margin: 0 0 14px; font-size: 18px; font-weight: 750; letter-spacing: -0.02em; }
+.console-page .panel h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: 0; }
 .console-page .panel { padding: 22px; gap: 0; }
-.console-page .detector-hint { color: color-mix(in srgb, var(--ink) 72%, var(--surface)); font-size: 13px; line-height: 1.5; }
+.console-page .detector-hint { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 13px; line-height: 1.5; }
 @media (min-width: 761px) {
   .rail { position: sticky; top: calc(var(--site-header-height) + 16px); }
 }
@@ -333,7 +333,7 @@
 }
 .console-page .sample:hover img { transform: scale(1.03); }
 .console-page .sample input { inset: 6px 6px auto auto; width: 20px !important; height: 20px; opacity: 0; }
-.console-page .sample input:checked ~ img { outline-color: var(--brand-amber); }
+.console-page .sample input:checked ~ img { outline-color: var(--brand-gold); }
 .console-page .sample input:focus-visible ~ img { outline-color: var(--ink); }
 .console-page .sample input:checked ~ span { color: var(--ink); }
 .console-page .sample-sources { margin: 0; padding-left: 1.1em; }
@@ -347,10 +347,10 @@
   gap: 10px;
   margin: 14px 0 8px !important;
   padding: 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--brand-green) 70%, var(--surface));
+  border: 1.5px dashed color-mix(in srgb, var(--brand-blue) 70%, var(--surface));
   border-radius: 14px;
-  background: var(--soft-green);
-  font-weight: 650;
+  background: var(--soft-blue);
+  font-weight: 600;
   cursor: pointer;
 }
 .drop svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -368,36 +368,34 @@
   padding: 15px 20px;
   border: 0;
   border-radius: 14px;
-  background: var(--brand-green);
-  color: var(--ink);
-  font: 750 16px/1.2 Inter, system-ui, sans-serif;
+  background: var(--brand-blue);
+  color: white;
+  font: 700 16px/1.2 "Nunito Sans", system-ui, sans-serif;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 .run svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.run:not(:disabled):hover { background: var(--brand-amber); }
+.run:not(:disabled):hover { background: var(--deep); color: white; }
 .run:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.run:disabled { background: var(--soft-green); color: color-mix(in srgb, var(--ink) 45%, var(--surface)); cursor: not-allowed; }
-.run--quiet { width: auto; padding: 12px 20px; border: 1.5px solid var(--brand-green); background: transparent; }
+.run:disabled { background: var(--soft-blue); color: color-mix(in srgb, var(--ink) 45%, var(--surface)); cursor: not-allowed; }
 
-.progress { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: var(--soft-green); }
+.progress { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: var(--soft-blue); }
 .progress[hidden] { display: none; }
-.progress span { display: block; width: var(--p, 4%); height: 100%; border-radius: inherit; background: var(--brand-green); transition: width 0.8s var(--ease); }
+.progress span { display: block; width: var(--p, 4%); height: 100%; border-radius: inherit; background: var(--brand-blue); transition: width 0.8s var(--ease); color: white; }
 .progress[data-mode="wait"] span { width: 30%; }
 @media (prefers-reduced-motion: no-preference) {
   .progress[data-mode="wait"] span { animation: wait 1.4s ease-in-out infinite; }
 }
 @keyframes wait { from { translate: -100% 0; } to { translate: 340% 0; } }
-.console-page .try-status { min-height: 1.4em; margin: 12px 0 6px; font-size: 14px; font-weight: 650; }
+.console-page .try-status { min-height: 1.4em; margin: 12px 0 6px; font-size: 14px; font-weight: 600; }
 .console-page .try-status:empty { margin: 6px 0 0; }
 
 /* Ringkasan hasil di bawah penampil */
-.try-result { display: grid; gap: 12px; padding: 0; }
+.try-result { display: grid; gap: 12px; padding: 12px 0 0; }
 .try-result[hidden] { display: none; }
-.try-summary { margin: 0; font-size: clamp(19px, 2vw, 24px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.try-summary { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
 .try-empty { margin: 0; font-size: 19px; font-weight: 700; }
-.try-result .run--quiet { justify-self: start; }
-
+.try-result 
 /* --- Penjelasan visual grounding --------------------------------------------------------- */
 .grounding {
   display: grid;
@@ -408,22 +406,22 @@
   padding-top: clamp(40px, 5vw, 56px);
   border-top: 1px solid var(--border);
 }
-.grounding h2 { margin: 0 0 14px; font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+.grounding h2 { margin: 0 0 14px; font-size: clamp(26px, 3vw, 36px); font-weight: 700; letter-spacing: 0; line-height: 1.1; }
 .grounding-copy > p { max-width: 54ch; margin: 0 0 16px; font-size: 16px; line-height: 1.65; }
 .grounding-copy .grounding-pick { margin: 22px 0 10px; font-weight: 700; }
 .prompt-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .prompt-examples button {
   padding: 9px 16px;
   border: 1.5px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font: 600 14px/1.3 Inter, system-ui, sans-serif;
+  font: 600 14px/1.3 "Nunito Sans", system-ui, sans-serif;
   cursor: pointer;
 }
-.prompt-examples button:hover { border-color: var(--brand-green); }
+.prompt-examples button:hover { border-color: var(--brand-blue); }
 .prompt-examples button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-.prompt-examples button:focus-visible { outline: 3px solid var(--brand-amber); outline-offset: 2px; }
+.prompt-examples button:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
 
 .grounding-figure {
   display: grid;
@@ -434,18 +432,18 @@
   background: var(--console);
   color: var(--surface);
 }
-.prompt-line { margin: 0; font-size: clamp(20px, 2.2vw, 26px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.5; }
-.prompt-line::before { content: "“"; color: var(--brand-amber); }
-.prompt-line::after { content: "”"; color: var(--brand-amber); }
+.prompt-line { margin: 0; font-size: clamp(20px, 2.2vw, 26px); font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+.prompt-line::before { content: "“"; color: var(--brand-gold); }
+.prompt-line::after { content: "”"; color: var(--brand-gold); }
 .ground-mark {
   padding: 0 4px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--class-color, var(--brand-amber)) 26%, transparent);
-  box-shadow: inset 0 -3px 0 var(--class-color, var(--brand-amber));
+  background: color-mix(in srgb, var(--class-color, var(--brand-gold)) 26%, transparent);
+  box-shadow: inset 0 -3px 0 var(--class-color, var(--brand-gold));
   color: inherit;
 }
-.ground-mark--position, .ground-mark--all { --class-color: var(--brand-amber); }
-.ground-mark--all { --class-color: var(--brand-green); }
+.ground-mark--position, .ground-mark--all { --class-color: var(--brand-gold); }
+.ground-mark--all { --class-color: var(--brand-blue); }
 .grounding-body { display: grid; grid-template-columns: minmax(150px, 0.7fr) minmax(0, 1.3fr); gap: 18px; align-items: center; }
 .grounding-label { margin: 0 0 10px; color: var(--console-text); font-size: 13px; font-weight: 600; }
 .grounding-chips, .ground-chips { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -463,7 +461,7 @@
   content: "";
   width: 14px;
   height: 14px;
-  border: 2px dashed var(--brand-amber);
+  border: 2px dashed var(--brand-gold);
   border-radius: 3px;
 }
 .ground-chip--error { background: rgb(255 138 128 / 16%); font-weight: 500; }
@@ -476,24 +474,24 @@
 .console-page .edit-button {
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
-  background: var(--brand-amber);
+  border-radius: 8px;
+  background: var(--brand-gold);
   color: var(--ink);
   font-weight: 700;
 }
 .console-page .editor-toolbar { gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--console-line); }
 .console-page .editor-toolbar button {
   border-color: var(--console-line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: rgb(255 255 255 / 6%);
   color: var(--surface);
 }
-.console-page .editor-toolbar button[aria-pressed="true"] { border-color: var(--brand-amber); background: var(--brand-amber); color: var(--ink); }
+.console-page .editor-toolbar button[aria-pressed="true"] { border-color: var(--brand-gold); background: var(--brand-gold); color: var(--ink); }
 .console-page .editor-status { border-top-color: var(--console-line); color: var(--console-text); }
 
 .console-page .case-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 4px 0 18px; }
 .console-page .case-facts div { display: grid; gap: 2px; justify-content: start; }
-.console-page .case-facts dt { font-size: 12px; color: color-mix(in srgb, var(--ink) 62%, var(--surface)); }
+.console-page .case-facts dt { font-size: 12px; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
 .console-page .case-facts dd { text-align: left; font-size: 15px; }
 .console-page .case-facts div.wide { grid-column: 1 / -1; }
 
@@ -509,15 +507,15 @@
 .console-page .class-legend li:last-child { border-bottom: 1px solid var(--border); }
 .console-page .class-legend-detail { grid-area: name; overflow-wrap: normal; font-size: 13px; }
 .console-page .class-legend-detail span { display: none; }
-.console-page .class-legend b { grid-area: count; justify-self: end; font-size: 22px; font-weight: 800; line-height: 1; }
+.console-page .class-legend b { grid-area: count; justify-self: end; font-size: 22px; font-weight: 700; line-height: 1; }
 .console-page .class-legend-code { grid-area: code; justify-self: start; padding: 3px 6px; font-size: 12px; }
 
 .console-page .review-actions .btn { border-radius: 12px; }
 .panel-section { margin: 0 -22px; padding: 20px 22px 0; border-top: 1px solid var(--border); }
-.panel-section > h3 { margin: 0 0 12px; font-size: 16px; font-weight: 750; }
+.panel-section > h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
 
 /* Pilihan model sebagai tombol segmen; <select> asli tetap ada untuk editor.js */
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--soft-green); }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--soft-blue); }
 .segmented label { position: relative; margin: 0 !important; }
 .segmented input { position: absolute; opacity: 0; }
 .segmented span {
@@ -529,7 +527,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.segmented input:checked + span { background: var(--surface); box-shadow: 0 2px 8px rgb(35 35 35 / 12%); }
+.segmented input:checked + span { background: var(--surface); box-shadow: 0 2px 8px rgb(28 38 116 / 12%); }
 .segmented input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 .segmented input:disabled + span { opacity: 0.5; cursor: not-allowed; }
 .model-native { display: none !important; }
@@ -546,7 +544,7 @@
   border: 1.5px solid var(--border);
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .console-page .detector-classes label span::before {
@@ -574,13 +572,13 @@
 .prompt-suggestions button {
   padding: 5px 10px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font: 600 12px/1.3 Inter, system-ui, sans-serif;
+  font: 600 12px/1.3 "Nunito Sans", system-ui, sans-serif;
   cursor: pointer;
 }
-.prompt-suggestions button:hover { border-color: var(--brand-green); background: var(--soft-green); }
+.prompt-suggestions button:hover { border-color: var(--brand-blue); background: var(--soft-blue); }
 .ground-preview { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border-radius: 14px; background: var(--console); color: var(--surface); }
 .ground-preview[hidden] { display: none; }
 .ground-preview .grounding-label { margin: 0; }
@@ -612,16 +610,16 @@
   .console-page .sample-grid { gap: 8px; }
 }
 
-/* --- Palet latar tiga warna: hijau, kuning, putih ------------------------------------------ */
+/* --- Palet latar tiga warna: biru, kuning, putih ------------------------------------------ */
 .console,
 .console-page .preview {
   border: 1px solid var(--console-line);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 24px 50px -34px rgb(35 35 35 / 40%);
+  box-shadow: 0 24px 50px -34px rgb(28 38 116 / 40%);
 }
 .console-bar,
-.console-page .preview-heading { border-bottom: 0; background: var(--brand-green); }
+.console-page .preview-heading { border-bottom: 0; background: var(--brand-blue); color: white; }
 .console-title,
 .console-page .preview-heading h2 { color: var(--ink); }
 .console-bar p,
@@ -634,19 +632,19 @@
   background: radial-gradient(closest-side, var(--surface), var(--console));
 }
 .console-screen::before,
-.console-page .viewer::before { --tick: var(--brand-green); }
-.console-empty svg { stroke: var(--brand-green); }
+.console-page .viewer::before { --tick: var(--brand-blue); }
+.console-empty svg { stroke: var(--brand-blue); }
 .is-scanning img { filter: saturate(0.7) brightness(0.85); }
 .console-legend { background: var(--surface); }
-.console-legend label:hover { background: var(--soft-green); }
+.console-legend label:hover { background: var(--soft-blue); }
 .console-legend input:focus-visible ~ .legend-code { outline-color: var(--ink); }
 .console-legend b { color: var(--ink); }
 .console-legend li[data-empty="true"] b { color: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
 
 .grounding-figure,
 .ground-preview { border: 1px solid var(--console-line); background: var(--console); color: var(--ink); }
-.prompt-line::before, .prompt-line::after { color: var(--leaf-ink, var(--ink)); }
-.ground-mark { padding: 1px 8px; border-radius: 8px; background: color-mix(in srgb, var(--class-color, var(--brand-amber)) 28%, var(--surface)); box-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.prompt-line::before, .prompt-line::after { color: var(--link-ink, var(--ink)); }
+.ground-mark { padding: 1px 8px; border-radius: 8px; background: color-mix(in srgb, var(--class-color, var(--brand-gold)) 28%, var(--surface)); box-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ground-chip { background: var(--surface); }
 .ground-chip--error { background: color-mix(in srgb, #b3261e 8%, var(--surface)); }
 .map-shade,
@@ -654,6 +652,6 @@
 
 .console-page .editor-toolbar { border-bottom-color: var(--console-line); background: var(--console); }
 .console-page .editor-toolbar button { border-color: var(--console-line); background: var(--surface); color: var(--ink); }
-.console-page .editor-toolbar button:hover { border-color: var(--brand-green); }
+.console-page .editor-toolbar button:hover { border-color: var(--brand-blue); }
 .prompt-examples button[aria-pressed="true"],
-.console-page .detector-classes input:checked + span { border-color: var(--brand-green); background: var(--brand-green); color: var(--ink); }
+.console-page .detector-classes input:checked + span { border-color: var(--brand-blue); background: var(--brand-blue); color: white; }

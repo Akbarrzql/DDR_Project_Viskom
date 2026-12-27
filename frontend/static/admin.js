@@ -68,7 +68,7 @@ document.addEventListener("submit", async event => {
 const side = document.querySelector("#admin-side");
 const compact = matchMedia("(max-width: 850px)");
 function layoutSide() {
-  side.close();
+  if (compact.matches || side.matches(":modal")) side.close(); // di desktop biarkan terbuka supaya tidak berkedip
   if (!compact.matches) side.setAttribute("open", "");
 }
 layoutSide();

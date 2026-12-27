@@ -3,7 +3,7 @@
 {% block body_class %}page-demo page-doctor has-side marketing{% endblock %}
 {% block head_extra %}
 {# workspace.css lebih dulu agar gaya dokter bisa menimpanya #}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=foto-1">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-8">
 {{ super() }}
 {% endblock %}
 
@@ -193,39 +193,28 @@
         <aside class="panel editor-panel" id="annotation-panel" aria-labelledby="annotation-title" hidden>
           <h2 id="annotation-title">Periksa kotak</h2>
           <p class="detector-hint" id="editor-detection-summary" hidden></p>
-          <label for="editor-label">Label kotak</label>
-          <select id="editor-label" disabled>
-            <option value="" disabled>Belum diklasifikasikan</option>
-            <option value="MA">MA · Mikroaneurisma</option>
-            <option value="HE">HE · Perdarahan</option>
-            <option value="EX">EX · Eksudat keras</option>
-            <option value="SE">SE · Eksudat lunak</option>
-          </select>
+          <fieldset class="lesion-picker" id="editor-label" disabled>
+            <legend id="editor-label-title">Pilih jenis lesi</legend>
+            {% for code, name, _ in lesion_types %}
+            <label class="lesion-option" data-label="{{ code }}">
+              <input type="radio" name="lesion" value="{{ code }}">
+              <span class="lesion-code">{{ code }}</span>
+              <span class="lesion-name">{{ name }}</span>
+            </label>
+            {% endfor %}
+          </fieldset>
           <ul class="editor-list" id="editor-list" aria-label="Daftar kotak"></ul>
           <nav class="editor-pager" id="editor-pager" aria-label="Halaman daftar kotak" hidden>
             <button type="button" id="editor-prev" aria-label="Halaman sebelumnya">‹</button>
             <span id="editor-page" aria-live="polite"></span>
             <button type="button" id="editor-next" aria-label="Halaman berikutnya">›</button>
           </nav>
-          <p id="editor-coordinates" class="editor-coordinates"></p>
           <p id="editor-box-source" class="detector-hint" hidden></p>
           <button class="editor-delete" id="editor-delete" type="button" disabled>Hapus kotak</button>
           <div class="editor-save">
             <button class="upload-button" id="editor-save" type="button" disabled>Simpan perubahan</button>
             <p id="editor-save-status" role="status">Memuat…</p>
           </div>
-          <section class="threshold-compare" id="threshold-compare" aria-labelledby="threshold-title" hidden>
-            <details class="case-fold">
-            <summary><h3 id="threshold-title">Atur kepekaan (threshold)</h3></summary>
-            <p class="detector-hint" id="threshold-hint">Geser untuk melihat berapa kotak yang muncul bila threshold berbeda dari yang sudah kita tetapkan.</p>
-            <ul class="threshold-rows" id="threshold-rows"></ul>
-            <p class="detector-hint" id="threshold-preview" role="status"></p>
-            <div class="threshold-actions">
-              <button class="editor-delete" id="threshold-reset" type="button">Kembali ke default</button>
-              <button class="upload-button" id="threshold-apply" type="button" disabled>Terapkan ke editor</button>
-            </div>
-            </details>
-          </section>
         </aside>
         {% endif %}
       </div>
@@ -435,7 +424,7 @@
   })();
 </script>
 <script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
-<script src="{{ url_for('static', path='editor.js').path }}?v=tahap" defer></script>
+<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-4" defer></script>
 {% else %}
 <script nonce="{{ request.state.csp_nonce }}">
   const input = document.querySelector("#image");

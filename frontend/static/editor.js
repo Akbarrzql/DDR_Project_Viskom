@@ -3,9 +3,14 @@ const canvas = document.querySelector("#editor-canvas");
 const tools = document.querySelector("#editor-tools");
 const status = document.querySelector("#editor-status");
 const labels = document.querySelector("#editor-label");
+const labelTitle = document.querySelector("#editor-label-title");
+const labelInputs = [...labels.querySelectorAll("input")];
+const getLabel = () => labelInputs.find(input => input.checked)?.value ?? "";
+const setLabel = code => {
+  for (const input of labelInputs) input.checked = input.value === code;
+};
 const list = document.querySelector("#editor-list");
 const boxSource = document.querySelector("#editor-box-source");
-const coordinates = document.querySelector("#editor-coordinates");
 const deleteButton = document.querySelector("#editor-delete");
 const pager = document.querySelector("#editor-pager");
 const pagePrev = document.querySelector("#editor-prev");
@@ -22,12 +27,6 @@ const detectPrompt = document.querySelector("#detect-prompt");
 const detectClasses = document.querySelector("#detect-classes");
 const detectStatus = document.querySelector("#detect-status");
 const editToggle = document.querySelector("#edit-toggle");
-const compare = document.querySelector("#threshold-compare");
-const compareRows = document.querySelector("#threshold-rows");
-const comparePreview = document.querySelector("#threshold-preview");
-const compareHint = document.querySelector("#threshold-hint");
-const compareReset = document.querySelector("#threshold-reset");
-const compareApply = document.querySelector("#threshold-apply");
 const PAGE_SIZE = 7;
 const TOAST_MS = 3000;
 
@@ -51,7 +50,6 @@ function showToast(message, ok) {
 const classColors = { MA: "#ff7189", HE: "#ff9957", EX: "#f5da73", SE: "#83e1ea" };
 const unclassifiedColor = "#d8d8d8";
 const lesionNames = { MA: "Mikroaneurisma", HE: "Perdarahan", EX: "Eksudat keras", SE: "Eksudat lunak" };
-const GHOST_DASH = [6, 4];
 const modeHelp = {
   select: "Pilih kotak dari kanvas atau daftar, lalu geser atau ubah ukurannya.",
   draw: "Tarik dari satu sudut ke sudut lain untuk menambah kotak.",
@@ -73,6 +71,9 @@ async function startEditor() {
     flipEnabled: false,
     keepRatio: false,
     ignoreStroke: true,
+    // Pegangan kecil di luar kotak supaya lesi kecil tetap terlihat; lebih besar untuk layar sentuh.
+    padding: 6,
+    anchorSize: matchMedia("(pointer: coarse)").matches ? 14 : 8,
     enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
   });
   imageLayer.add(new Konva.Image({ image, width, height }));
@@ -96,9 +97,7 @@ async function startEditor() {
     return [box.x(), box.y(), box.x() + box.width(), box.y() + box.height()];
   }
 
-  function showCoordinates() {
-    coordinates.textContent = selected
-      ? `Koordinat xyxy: ${bboxFor(selected).map(Math.round).join(", ")} px` : "";
+  function showScore() {
     const score = selected?.getAttr("modelScore");
     const phrase = selected?.getAttr("modelPhrase");
     boxSource.hidden = score == null;
@@ -127,8 +126,15 @@ async function startEditor() {
   function refreshControls() {
     transformer.nodes(mode === "select" && selected ? [selected] : []);
     deleteButton.disabled = !selected;
-    if (selected) labels.value = selected.getAttr("classCode");
-    if (mode === "draw" && !labels.value) labels.value = "MA";
+    if (mode === "draw") {
+      if (!getLabel()) setLabel("MA");
+      labelTitle.textContent = "Jenis lesi untuk kotak baru";
+    } else {
+      setLabel(selected?.getAttr("classCode"));
+      labelTitle.textContent = selected
+        ? `Jenis lesi kotak ${boxes.indexOf(selected) + 1}` : "Pilih kotak dulu untuk mengubah lesinya";
+    }
+    labels.disabled = mode !== "draw" && !selected;
 
     const pages = Math.max(1, Math.ceil(boxes.length / PAGE_SIZE));
     if (selected) page = Math.floor(boxes.indexOf(selected) / PAGE_SIZE);
@@ -138,7 +144,14 @@ async function startEditor() {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = `Kotak ${first + offset + 1} · ${box.getAttr("classCode") || "Belum diklasifikasikan"}`;
+      const code = box.getAttr("classCode");
+      const chip = document.createElement("span");
+      chip.className = "lesion-code";
+      chip.textContent = code || "?";
+      button.dataset.label = code || "";
+      button.append(chip, `Kotak ${first + offset + 1}`, Object.assign(document.createElement("small"), {
+        textContent: lesionNames[code] ?? "Belum diklasifikasikan",
+      }));
       button.setAttribute("aria-pressed", String(box === selected));
       button.addEventListener("click", () => setMode("select", box));
       item.append(button);
@@ -148,7 +161,7 @@ async function startEditor() {
     pageInfo.textContent = `Halaman ${page + 1} dari ${pages}`;
     pagePrev.disabled = page === 0;
     pageNext.disabled = page >= pages - 1;
-    showCoordinates();
+    showScore();
   }
 
   function setMode(nextMode, box = null) {
@@ -210,7 +223,7 @@ async function startEditor() {
     });
     box.on("dragmove", () => {
       box.position({ x: limit(box.x(), width - box.width()), y: limit(box.y(), height - box.height()) });
-      showCoordinates();
+      showScore();
     });
     box.on("dragend", markDirty);
     box.on("transformend", () => {
@@ -224,7 +237,7 @@ async function startEditor() {
         scaleY: 1,
       });
       transformer.forceUpdate();
-      showCoordinates();
+      showScore();
       markDirty();
     });
     annotationLayer.add(box);
@@ -254,7 +267,7 @@ async function startEditor() {
     if (mode !== "draw" || draft || (event.evt.button ?? 0) !== 0) return;
     start = pointerInImage();
     if (!start) return;
-    const classCode = labels.value;
+    const classCode = getLabel();
     draft = new Konva.Rect({
       ...start, classCode, stroke: classColors[classCode], strokeWidth: 2,
       strokeScaleEnabled: false, hitStrokeWidth: 8, listening: false,
@@ -288,22 +301,17 @@ async function startEditor() {
   });
   labels.addEventListener("change", () => {
     if (!selected) return;
-    selected.setAttrs({ classCode: labels.value, stroke: classColors[labels.value] });
+    const code = getLabel();
+    selected.setAttrs({ classCode: code, stroke: classColors[code] });
     markDirty();
     refreshControls();
   });
   deleteButton.addEventListener("click", () => {
     if (!selected) return;
     boxes.splice(boxes.indexOf(selected), 1);
-    const gone = pool?.items.find(item => item.node === selected);
-    if (gone) {
-      gone.removed = true;
-      gone.node = null;
-    }
     selected.destroy();
     markDirty();
     setMode("select");
-    updateCompare();
   });
 
   pagePrev.addEventListener("click", () => {
@@ -358,173 +366,11 @@ async function startEditor() {
   });
 
   function addAnnotations(items) {
-    const created = items.map(({ label, bbox: [x1, y1, x2, y2], score, phrase }) => createBox({
-      classCode: label || "", x: x1, y: y1, width: x2 - x1, height: y2 - y1,
-      score, phrase,
-    }));
-    transformer.moveToTop();
-    return created;
-  }
-
-  // ---- Bandingkan threshold ----
-  // `pool` berisi hasil deteksi terakhir: kotak yang lolos threshold bawaan (punya node di editor) dan
-  // kandidat di bawahnya (belum punya node). Slider hanya memberi pratinjau; "Terapkan" mengubah editor.
-  let pool = null;
-  const ghosts = [];
-  const fmt = value => value.toFixed(2);
-
-  function poolActive(item) {
-    return !item.removed;
-  }
-
-  function clearPreview() {
-    for (const ghost of ghosts) ghost.destroy();
-    ghosts.length = 0;
-    if (!pool) return;
-    for (const item of pool.items) {
-      if (item.node && boxes.includes(item.node)) {
-        item.node.opacity(1);
-        item.node.dash([]);
-      }
-    }
-  }
-
-  function planTrial() {
-    const add = [];
-    const drop = [];
-    for (const item of pool.items.filter(poolActive)) {
-      const shown = item.score >= pool.trial[item.label];
-      const present = item.node && boxes.includes(item.node);
-      if (shown && !present) add.push(item);
-      if (!shown && present) drop.push(item);
-    }
-    return { add, drop };
-  }
-
-  function updateCompare() {
-    if (!pool) return;
-    clearPreview();
-    const { add, drop } = planTrial();
-    for (const item of add) {
-      const [x1, y1, x2, y2] = item.bbox;
-      const ghost = new Konva.Rect({
-        x: x1, y: y1, width: x2 - x1, height: y2 - y1,
-        stroke: classColors[item.label] ?? unclassifiedColor, strokeWidth: 2, dash: GHOST_DASH,
-        strokeScaleEnabled: false, listening: false, fill: "rgba(255, 255, 255, 0.04)",
-      });
-      annotationLayer.add(ghost);
-      ghosts.push(ghost);
-    }
-    for (const item of drop) {
-      item.node.opacity(0.3);
-      item.node.dash(GHOST_DASH);
+    for (const { label, bbox: [x1, y1, x2, y2], score, phrase } of items) {
+      createBox({ classCode: label || "", x: x1, y: y1, width: x2 - x1, height: y2 - y1, score, phrase });
     }
     transformer.moveToTop();
-    for (const row of compareRows.children) {
-      const code = row.dataset.label;
-      const items = pool.items.filter(item => poolActive(item) && item.label === code);
-      const atDefault = items.filter(item => item.score >= pool.defaults[code]).length;
-      const atTrial = items.filter(item => item.score >= pool.trial[code]).length;
-      const diff = atTrial - atDefault;
-      row.querySelector("output").textContent = fmt(pool.trial[code]);
-      row.querySelector(".threshold-counts").innerHTML =
-        `Default ${fmt(pool.defaults[code])} → <b>${atDefault}</b> kotak · ` +
-        `Coba ${fmt(pool.trial[code])} → <b>${atTrial}</b> kotak` +
-        (diff ? ` (${diff > 0 ? "+" : "−"}${Math.abs(diff)})` : "");
-    }
-    comparePreview.textContent = add.length || drop.length
-      ? `Pratinjau di kanvas: ${add.length} kotak bertambah (garis putus-putus), ${drop.length} kotak berkurang (pudar). ` +
-        "Simpan tidak ikut menyimpan pratinjau; klik “Terapkan ke editor” dulu."
-      : "Pratinjau sama dengan kotak yang ada di editor.";
-    compareApply.disabled = !(add.length || drop.length);
   }
-
-  function resetCompare() {
-    clearPreview();
-    pool = null;
-    compare.hidden = true;
-    compareRows.replaceChildren();
-    comparePreview.textContent = "";
-  }
-
-  function setupCompare(result, nodes) {
-    resetCompare();
-    // Server lama (belum mengirim threshold) tidak punya fitur ini: sembunyikan saja.
-    if (!result.thresholds || !Array.isArray(result.candidates)) return;
-    const codes = Object.keys(result.thresholds);
-    const items = [
-      ...result.detections.map((detection, index) => ({ ...detection, node: nodes[index] })),
-      ...result.candidates.map(candidate => ({ ...candidate, node: null })),
-    ].filter(item => codes.includes(item.label));
-    const raiseOnly = result.threshold_scope === "raise_only";
-    pool = { items, defaults: { ...result.thresholds }, trial: { ...result.thresholds } };
-    compareHint.textContent = raiseOnly
-      ? "Perintah posisi/ukuran tunggal: hanya menaikkan threshold yang bisa dibandingkan."
-      : "Geser untuk melihat berapa kotak yang muncul bila threshold berbeda dari yang sudah kita tetapkan.";
-    compareRows.replaceChildren(...codes.map(code => {
-      const row = document.createElement("li");
-      row.className = "threshold-row";
-      row.dataset.label = code;
-      const chip = document.createElement("span");
-      chip.className = "class-legend-code";
-      chip.textContent = code;
-      chip.title = lesionNames[code] ?? code;
-      const slider = document.createElement("input");
-      slider.type = "range";
-      slider.step = "0.01";
-      const floor = raiseOnly ? pool.defaults[code] : (result.threshold_floors?.[code] ?? 0);
-      slider.min = String(Math.min(pool.defaults[code], Math.ceil(floor * 100) / 100));
-      slider.max = String(Math.max(0.9, pool.defaults[code]));
-      slider.value = String(pool.defaults[code]);
-      slider.setAttribute("aria-label", `Threshold ${lesionNames[code] ?? code}`);
-      slider.addEventListener("input", () => {
-        pool.trial[code] = Number(slider.value);
-        updateCompare();
-      });
-      const value = document.createElement("output");
-      const counts = document.createElement("p");
-      counts.className = "threshold-counts";
-      row.append(chip, slider, value, counts);
-      return row;
-    }));
-    compare.hidden = false;
-    updateCompare();
-  }
-
-  compareReset.addEventListener("click", () => {
-    if (!pool) return;
-    pool.trial = { ...pool.defaults };
-    for (const row of compareRows.children) row.querySelector("input").value = String(pool.defaults[row.dataset.label]);
-    updateCompare();
-  });
-
-  compareApply.addEventListener("click", () => {
-    if (!pool) return;
-    const { add, drop } = planTrial();
-    const maxAnnotations = Number(canvas.dataset.maxAnnotations);
-    if (boxes.length - drop.length + add.length > maxAnnotations) {
-      comparePreview.textContent = `Maksimal ${maxAnnotations} kotak per citra. Naikkan threshold atau hapus kotak lain.`;
-      return;
-    }
-    clearPreview();
-    for (const item of drop) {
-      boxes.splice(boxes.indexOf(item.node), 1);
-      item.node.destroy();
-      item.node = null;
-    }
-    for (const item of add) {
-      const [x1, y1, x2, y2] = item.bbox;
-      item.node = createBox({
-        classCode: item.label, x: x1, y: y1, width: x2 - x1, height: y2 - y1,
-        score: item.score, phrase: item.phrase,
-      });
-    }
-    transformer.moveToTop();
-    markDirty();
-    setMode("select");
-    updateCompare();
-    showToast(`Threshold diterapkan · ${add.length} kotak bertambah, ${drop.length} berkurang. Tinjau lalu simpan.`, true);
-  });
 
   detectButton.addEventListener("click", async () => {
     const append = detectResultMode.value === "append";
@@ -578,15 +424,13 @@ async function startEditor() {
         detectStatus.textContent = "Pemuatan kotak dibatalkan.";
         return;
       }
-      resetCompare();
       if (!append) {
         transformer.nodes([]);
         for (const box of boxes) box.destroy();
         boxes.length = 0;
       }
       page = Math.floor(boxes.length / PAGE_SIZE);
-      const newNodes = addAnnotations(result.detections);
-      setupCompare(result, newNodes);
+      addAnnotations(result.detections);
       const counts = Object.fromEntries(result.requested_labels.map(label => [label, 0]));
       for (const { label } of result.detections) {
         const name = label || "Belum diklasifikasikan";
@@ -621,7 +465,6 @@ async function startEditor() {
     const response = await fetch(canvas.dataset.annotationsUrl);
     if (!response.ok) throw new Error("Anotasi tersimpan tidak dapat dimuat.");
     const annotations = await response.json();
-    resetCompare();
     transformer.nodes([]);
     for (const box of boxes) box.destroy();
     boxes.length = 0;
@@ -657,7 +500,6 @@ async function startEditor() {
   new ResizeObserver(fitImage).observe(canvas);
   fitImage();
   for (const button of tools.querySelectorAll("button")) button.disabled = false;
-  labels.disabled = false;
   setMode("select");
   updateSaveState();
 }
