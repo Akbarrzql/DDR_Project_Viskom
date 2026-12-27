@@ -99,3 +99,4 @@
   .account-panel { width: min(100% - 40px, 400px); padding-block: 18px; }
   .account-page .doctor-entry { margin-top: 0; padding-block: 16px; }
 }
+.account-page .doctor-entry small { font-size: 13px; }
