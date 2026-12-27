@@ -206,23 +206,36 @@ def get_user(user_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def _doctor_filter(search: str) -> tuple[str, list]:
+    """Setiap kata harus cocok dengan nama, email, instansi, atau STR, jadi "dr. sari" menemukan "dr. Indah Sari".
+
+    Tanda % dan _ dicari apa adanya, bukan sebagai wildcard LIKE.
+    """
+    clauses, args = ["role = 'doctor'"], []
+    for word in search.lower().split()[:8]:
+        like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        clauses.append("(lower(full_name) LIKE ? ESCAPE '\\' OR lower(email) LIKE ? ESCAPE '\\' "
+                       "OR lower(institution) LIKE ? ESCAPE '\\' OR lower(str_number) LIKE ? ESCAPE '\\')")
+        args += [like] * 4
+    return " AND ".join(clauses), args
+
+
 def list_doctors(search: str = "", limit: int = -1, offset: int = 0) -> list[dict]:
     """Dokter terbaru lebih dulu. limit -1 berarti semua (batas LIMIT bawaan SQLite)."""
-    like = f"%{search.strip().lower()}%"
+    where, args = _doctor_filter(search)
     with db.connect() as c:
-        rows = c.execute("""
+        rows = c.execute(f"""
             SELECT users.id, email, full_name, institution, str_number, status, created_at, last_login_at,
                    (SELECT COUNT(*) FROM cases WHERE cases.owner_id = users.id) AS case_count
-            FROM users WHERE role = 'doctor' AND (lower(full_name) LIKE ? OR email LIKE ?)
-            ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""", (like, like, limit, offset)).fetchall()
+            FROM users WHERE {where}
+            ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""", (*args, limit, offset)).fetchall()
     return [dict(row) for row in rows]
 
 
 def count_doctors(search: str = "") -> int:
-    like = f"%{search.strip().lower()}%"
+    where, args = _doctor_filter(search)
     with db.connect() as c:
-        return c.execute("SELECT COUNT(*) FROM users WHERE role = 'doctor' AND (lower(full_name) LIKE ? OR email LIKE ?)",
-                         (like, like)).fetchone()[0]
+        return c.execute(f"SELECT COUNT(*) FROM users WHERE {where}", args).fetchone()[0]
 
 
 def set_doctor_status(actor_id: int, user_id: int, status: str, ip: str | None = None) -> None:

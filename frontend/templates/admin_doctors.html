@@ -52,10 +52,10 @@
 <section aria-labelledby="list-title">
   <h2 class="dash-title" id="list-title">Daftar dokter</h2>
   <form method="get" action="/admin/dokter" class="admin-search" role="search">
-    <label for="q">Cari nama atau email</label>
+    <label for="q">Cari dokter</label>
     <div class="search-box">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" name="q" type="search" value="{{ search }}" placeholder="Contoh: dr. Sari">
+      <input id="q" name="q" type="search" value="{{ search }}" placeholder="Nama, email, instansi, atau STR" autocomplete="off" maxlength="100">
     </div>
     <button class="account-link" type="submit">Cari</button>
     {% if search %}<a class="search-clear" href="/admin/dokter">Hapus pencarian</a>{% endif %}

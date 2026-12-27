@@ -338,6 +338,22 @@ class FundusV2Test(unittest.TestCase):
         self.assertIn("1 kasus ikut dihapus", log)
         self.assertNotIn("login_success</code></dd>", log)  # kategori akun tidak memuat login
 
+    def test_doctor_search_matches_each_word(self):
+        with db.connect() as c:
+            admin_id = c.execute("SELECT id FROM users WHERE email = 'admin@uji.id'").fetchone()[0]
+        auth.invite_doctor(admin_id, "indah.zulaikha@uji.id", "dr. Indah Zulaikha", "RS Mata Bandung", "STR-778")
+        auth.invite_doctor(admin_id, "persen_100@uji.id", "dr. Persen", "Klinik 100%")
+        found = lambda q: [d["email"] for d in auth.list_doctors(q)]  # noqa: E731
+        self.assertEqual(found("dr. zulaikha"), ["indah.zulaikha@uji.id"])    # kata tidak harus bersebelahan
+        self.assertEqual(found("  ZULAIKHA   bandung "), ["indah.zulaikha@uji.id"])  # instansi, huruf besar, spasi
+        self.assertEqual(found("str-778"), ["indah.zulaikha@uji.id"])
+        self.assertEqual(found("100%"), ["persen_100@uji.id"])
+        self.assertEqual(found("n_1"), ["persen_100@uji.id"])        # _ bukan wildcard
+        self.assertEqual(found("zulaikha jakarta"), [])
+        self.assertEqual(auth.count_doctors("dr. zulaikha"), 1)
+        admin, _ = self.login("admin@uji.id")
+        self.assertIn("indah.zulaikha@uji.id", admin.get("/admin/dokter?q=dr.+zulaikha").text)
+
     def test_doctor_list_and_audit_are_paginated(self):
         with db.connect() as c:
             admin_id = c.execute("SELECT id FROM users WHERE email = 'admin@uji.id'").fetchone()[0]
