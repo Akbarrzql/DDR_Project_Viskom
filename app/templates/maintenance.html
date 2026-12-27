@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sedang pemeliharaan — Fundus{% endblock %}
+{% block service_notice %}{% endblock %}
+{% block site_header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<main class="service-closed" data-closed="{{ area }}">
+  <div>
+    <svg aria-hidden="true" viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="closed-eye" d="M12 62Q80 2 148 62Q80 122 12 62Z"/>
+      <circle class="closed-iris" cx="80" cy="62" r="27"/>
+      <g class="closed-hands"><circle cx="80" cy="62" r="17"/><path d="M80 52v10l7 5"/></g>
+    </svg>
+    <h1>Sedang <mark>pemeliharaan</mark></h1>
+    <p>{{ current.message }}</p>
+    {% if current.end %}<p class="closed-until">{{ until }}</p>{% endif %}
+    <p class="closed-note">{% if area == 'doctor' %}Kasus dan kotak yang sudah Anda simpan tetap aman. {% endif %}Halaman ini terbuka sendiri begitu layanan siap.</p>
+    <div class="closed-actions">
+      <a class="btn" href="/pembaruan">Lihat pembaruan</a>
+      <a class="history-link" href="/">Ke Beranda</a>
+      {% if area == 'doctor' %}
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ request.state.user.csrf }}"><button type="submit" class="history-link">Keluar</button></form>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

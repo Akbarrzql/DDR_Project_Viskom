@@ -1,0 +1,25 @@
+{# Sidebar bersama untuk panel admin dan halaman dokter. items: (alamat, label, ikon, aktif). Perilakunya di admin.js. #}
+{% macro icon(path) -%}
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{%- endmacro %}
+{% macro sidebar(home, name, items, user, on_account=false) %}
+<dialog open class="admin-side" id="admin-side" aria-label="Menu {{ name }}">
+  <div class="side-head">
+    <a href="{{ home }}" class="site-brand">Fundus</a>
+    <button type="button" class="side-toggle" aria-label="Tutup menu" data-close>{{ icon('M5 5l14 14M19 5 5 19') }}</button>
+  </div>
+  <nav aria-label="Navigasi {{ name }}">
+    {% for href, label, path, active in items %}
+    <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ icon(path) }}{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <a class="side-account" href="{{ home }}/akun" title="Akun saya"{% if on_account %} aria-current="page"{% endif %}>
+    <i aria-hidden="true">{{ (user.full_name or user.email)|initials }}</i>
+    <span><strong>{{ user.full_name or user.email }}</strong><small>{{ 'Administrator' if user.role == 'admin' else 'Dokter' }}</small></span>
+  </a>
+  <form method="post" action="/logout">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <button type="submit">{{ icon('M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5') }}Keluar</button>
+  </form>
+</dialog>
+{% endmacro %}

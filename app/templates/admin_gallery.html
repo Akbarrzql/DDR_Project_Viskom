@@ -1,0 +1,77 @@
+{% extends "admin_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block title %}Galeri contoh — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+<section class="panel" aria-labelledby="sample-title">
+  <h2 id="sample-title">Tambah citra contoh</h2>
+  <form method="post" action="/admin/galeri" enctype="multipart/form-data" class="admin-form admin-form--grid">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <div class="field field--wide"><label for="image">Citra fundus</label>
+    <input id="image" name="image" type="file" accept="image/jpeg,image/png" required>
+    <p class="field-hint">JPG atau PNG, maksimal {{ max_mb }} MB, sisi 200–6.000 px. Metadata EXIF dibuang saat disimpan.</p></div>
+    <div class="field"><label for="title">Judul</label>
+    <input id="title" name="title" required maxlength="80" value="{{ form.title if form }}" placeholder="Contoh 7: banyak perdarahan"></div>
+    <div class="field"><label for="source_note">Sumber citra</label>
+    <input id="source_note" name="source_note" required maxlength="300" value="{{ form.source_note if form }}" placeholder="Dataset DDR (Li dkk., 2019)"></div>
+    <div class="field field--wide"><label for="permission_note">Izin atau lisensi tampil publik</label>
+    <input id="permission_note" name="permission_note" required maxlength="300" value="{{ form.permission_note if form }}" placeholder="CC BY-NC-SA 4.0, atau izin tertulis dari ...">
+    <p class="field-hint">Pastikan citra tidak memuat identitas pasien. Citra baru masuk di urutan terakhir dan langsung tampil di /coba.</p></div>
+    <button class="upload-button" type="submit">Tambahkan ke galeri</button>
+  </form>
+</section>
+
+<p class="gallery-status" role="status" data-gallery-status></p>
+<section aria-labelledby="gallery-title" data-gallery>
+  <h2 class="dash-title" id="gallery-title">Galeri ({{ active_count }} aktif dari {{ paging.total }})</h2>
+  {% if active_count > limit %}
+  <p class="gallery-warning">Hanya {{ limit }} citra aktif teratas yang tampil di /coba. Nonaktifkan atau geser citra yang tidak perlu.</p>
+  {% elif active_count < 4 %}
+  <p class="gallery-warning">PRD menyarankan 4–{{ limit }} citra aktif. Sekarang baru {{ active_count }}.</p>
+  {% endif %}
+  {% if samples %}
+  <div class="table-wrap">
+  <table class="data-table gallery-table">
+    <thead><tr><th scope="col" class="col-order">Urutan</th><th scope="col" class="col-thumb">Citra</th><th scope="col">Judul dan sumber</th><th scope="col" class="col-status">Status</th><th scope="col" class="col-actions">Tindakan</th></tr></thead>
+    <tbody>
+    {% for s in samples %}
+      {% set position = paging.offset + loop.index %}
+      {% set first, last = position == 1, position == paging.total %}
+      <tr id="contoh-{{ s.id }}" data-position="{{ position }}" class="{{ '' if s.active else 'gallery-row--inactive' }}">
+        <td class="col-order">
+          <div class="gallery-order">
+            {% for direction, symbol, label in [('up', '↑', 'Geser ke atas'), ('down', '↓', 'Geser ke bawah')] %}
+            <form method="post" action="/admin/galeri/{{ s.id }}/geser" data-inplace data-focus="{{ direction }}">
+              <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+              <input type="hidden" name="direction" value="{{ direction }}">
+              <button type="submit" class="account-link icon-button" aria-label="{{ label }}: {{ s.title }}"{% if (direction == 'up' and first) or (direction == 'down' and last) %} disabled{% endif %}>{{ symbol }}</button>
+            </form>
+            {% endfor %}
+          </div>
+        </td>
+        <td class="col-thumb"><img class="gallery-thumb" src="/admin/galeri/{{ s.id }}/thumb" alt="" loading="lazy" width="96" height="72"></td>
+        <td><strong>{{ s.title }}</strong><br><span class="muted">{{ s.source_note }}</span><br><span class="muted">Izin: {{ s.permission_note or 'belum diisi' }}</span><br><span class="muted">{{ s.width }} × {{ s.height }} px</span></td>
+        <td class="col-status"><span class="badge badge--{{ 'active' if s.active else 'disabled' }}">{{ 'Tampil' if s.active else 'Disembunyikan' }}</span></td>
+        <td class="col-actions">
+          <div class="gallery-actions">
+          <form method="post" action="/admin/galeri/{{ s.id }}/status">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            {% if not s.active %}<input type="hidden" name="active" value="true">{% endif %}
+            <button type="submit" class="account-link">{{ 'Sembunyikan' if s.active else 'Tampilkan' }}</button>
+          </form>
+          <form method="post" action="/admin/galeri/{{ s.id }}/hapus" data-confirm="Hapus “{{ s.title }}” dari galeri? Berkasnya ikut dihapus.">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            <button type="submit" class="history-delete">Hapus</button>
+          </form>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {{ pagination(paging, "/admin/galeri", {}, "citra") }}
+  {% else %}
+  <p class="history-empty">Galeri masih kosong. Pengunjung /coba hanya bisa mengunggah citra sendiri.</p>
+  {% endif %}
+</section>
+{% endblock %}

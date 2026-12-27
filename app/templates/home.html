@@ -1,99 +1,221 @@
 {% extends "base.html" %}
-{% block title %}Peninjauan Fundus — Tinjau Penanda Lesi pada Citra Fundus{% endblock %}
-{% block header_class %}site-header--hero{% endblock %}
+{% block title %}Fundus — Deteksi lesi retina berbasis AI{% endblock %}
+{% block body_class %}home marketing{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/workspace.css?v=sorot-1">
+  <link rel="stylesheet" href="/static/shell.css?v=5">
+  <link rel="stylesheet" href="/static/home.css?v=skala-2">
+{% endblock %}
+{% block navigation %}
+  <a href="/#beranda">Beranda</a>
+  <a href="/#tentang">Tentang</a>
+  <a href="/#lesi">Jenis lesi</a>
+  <a href="/#kalimat">Cari dengan kalimat</a>
+  <a href="/#alur">Cara kerja</a>
+  <a href="/coba">Coba deteksi</a>
+{% endblock %}
 
+{% macro icon(path) -%}
+<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{%- endmacro %}
 {% block content %}
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"></div>
-  <div class="hero-card">
-    <h1 id="hero-title">Tinjau <span class="accent">Lesi</span><br>untuk Mata<br>yang Lebih <span class="accent">Sehat</span></h1>
-    <p class="hero-lead">
-      Fundus membantu tenaga kesehatan meninjau dugaan lesi pada citra retina,
-      mengoreksi posisi dan label kotak, lalu menyimpan hasil tinjauan.
-    </p>
-    <a class="hero-action" href="/demo">Coba demo</a>
-  </div>
-</section>
-
-<div class="white-page">
-<section class="section section--about" id="tentang" aria-labelledby="about-title">
-  <div class="container">
-    <p class="eyebrow">Tentang proyek</p>
-    <h2 class="h2" id="about-title">Mengenal retinopati diabetik dan peran citra fundus</h2>
-    <p class="about-lead">
-      Fundus adalah proyek mata kuliah Visi Komputer yang menandai lesi retinopati diabetik
-      pada citra fundus. Modelnya dilatih dengan dataset DDR, lalu hasil deteksinya
-      ditinjau dan dikoreksi oleh dokter.
-    </p>
-    <ul class="about-cards">
-      <li>
-        <h3>Apa itu citra fundus?</h3>
-        <p>Foto bagian belakang mata yang memperlihatkan retina, saraf optik, dan pembuluh darah. Dokter memakainya untuk memeriksa kondisi retina.</p>
-      </li>
-      <li class="is-accent">
-        <h3>Apa itu retinopati diabetik?</h3>
-        <p>Komplikasi diabetes yang merusak pembuluh darah kecil di retina. Pada tahap awal sering belum menimbulkan keluhan, sehingga pemeriksaan retina menjadi penting.</p>
-      </li>
-      <li>
-        <h3>Apa yang dikerjakan Fundus?</h3>
-        <p>Menandai empat jenis lesi pada citra dengan model deteksi objek, lalu memberi ruang bagi peninjau untuk mengoreksi kotak dan labelnya.</p>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<section class="section section--stats" aria-labelledby="coverage-title">
-  <div class="container">
-    <h2 class="h2" id="coverage-title">Ringkasan cakupan</h2>
-    <div class="stats">
-    <div class="stat"><p class="stat-label">Kelas lesi DDR</p><p class="stat-value">4</p><p class="stat-note">MA, HE, EX, dan SE</p></div>
-    <div class="stat"><p class="stat-label">Citra per kasus</p><p class="stat-value">1</p><p class="stat-note">Setiap unggahan masuk Riwayat Unggahan</p></div>
-    <div class="stat"><p class="stat-label">Pilihan deteksi</p><p class="stat-value">2</p><p class="stat-note">YOLOv8 dan Grounding DINO</p></div>
-    <div class="stat"><p class="stat-label">Akses demo</p><p class="stat-value stat-value--text">Tanpa login</p><p class="stat-note">Langsung buka workspace</p></div>
+<main id="beranda">
+  <section class="intro" aria-labelledby="hero-title">
+    <div class="wrap intro-grid">
+      <div class="intro-copy">
+        <h1 id="hero-title">Deteksi <mark>lesi retina</mark><br> berbasis <mark>AI</mark></h1>
+        <p>Fundus membantu mengenali tanda retinopati diabetik pada foto retina. Coba dengan citra contoh atau unggah foto fundus Anda sendiri.</p>
+        <div class="actions">
+          <a class="primary" href="/coba">Coba deteksi {{ icon('M4 12h16m-7-7 7 7-7 7') }}</a>
+          <a class="secondary" href="#alur">{{ icon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8.5l5 3.5-5 3.5z') }} Cara kerja</a>
+        </div>
+      </div>
+      <div class="portrait">
+        <img class="exam" src="/static/fundus-hero-4k.webp" alt="Dokter memeriksa mata pasien dengan lampu celah" fetchpriority="high">
+        {% if samples %}
+        <button class="preview" aria-haspopup="dialog" aria-controls="gallery">
+          <img src="/api/public/samples/{{ samples[0].id }}/thumb" alt="">
+          Lihat citra fundus {{ icon('M5 19 19 5M6 5h13v13') }}
+        </button>
+        {% endif %}
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section section--classes" id="lesi">
-  <div class="container">
-    <p class="eyebrow">Kelas yang ditandai</p>
-    <h2 class="h2">Empat jenis lesi pada citra fundus</h2>
-    <ul class="classes">
-      <li><span class="code">MA</span><strong>Mikroaneurisma</strong><span>Titik merah kecil pada retina.</span></li>
-      <li><span class="code">HE</span><strong>Perdarahan</strong><span>Bercak merah yang lebih besar.</span></li>
-      <li><span class="code">EX</span><strong>Eksudat keras</strong><span>Bercak kuning berbatas jelas.</span></li>
-      <li><span class="code">SE</span><strong>Eksudat lunak</strong><span>Bercak putih seperti kapas.</span></li>
-    </ul>
-  </div>
-</section>
+  <ul class="wrap highlights">
+    {% for path, title, note in [
+      ('M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4m0 6v4q0 1-1 1h-4m-6 0H5q-1 0-1-1v-4m11-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0','4 jenis lesi','MA, HE, EX, dan SE'),
+      ('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a8 5 0 0 1 16 0v1','Tanpa akun','Akses langsung ke demo'),
+      ('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','Hapus otomatis','Citra demo dihapus setelah ' ~ settings.public_retention_minutes ~ ' menit') ] %}
+    <li>{{ icon(path) }}<div><strong>{{ title }}</strong>{{ note }}</div></li>
+    {% endfor %}
+  </ul>
 
-<section class="section section--flow" id="alur">
-  <div class="container">
-    <p class="eyebrow">Alur kerja</p>
-    <h2 class="h2">Lima langkah dari unggahan sampai tinjauan tersimpan</h2>
-    <ol class="steps">
-      <li><span class="step-no">01</span><h3>Unggah citra</h3><p>Pilih satu citra JPG atau PNG. Unggahan yang berhasil langsung tercatat di Riwayat Unggahan.</p></li>
-      <li><span class="step-no">02</span><h3>Jalankan deteksi</h3><p>Model menandai lesi pada keempat kelas, lengkap dengan daftar kotak dan jumlah per kelas.</p></li>
-      <li><span class="step-no">03</span><h3>Koreksi kotak</h3><p>Geser, ubah ukuran, ganti label, gambar kotak baru, atau hapus deteksi yang keliru.</p></li>
-      <li><span class="step-no">04</span><h3>Fokus dengan filter</h3><p>Perintah seperti “bercak kuning” atau “perdarahan terbesar” hanya mengubah tampilan, bukan data.</p></li>
-      <li class="is-accent"><span class="step-no">05</span><h3>Simpan tinjauan</h3><p>Simpan sebagai draf atau tandai sudah ditinjau, lalu buka lagi kapan saja dari riwayat.</p></li>
-    </ol>
-  </div>
-</section>
-
-</div>
-
-<section class="section section--scope" id="cakupan">
-  <div class="container scope">
+  <section class="wrap split chapter" id="tentang">
     <div>
-      <p class="eyebrow">Cakupan</p>
-      <h2 class="h2">Penanda untuk ditinjau, bukan diagnosis</h2>
+      <h2>Tentang Fundus</h2>
+      <p>Fundus menandai area yang diduga lesi pada foto retina. Modelnya dilatih dengan dataset DDR, dan di ruang kerja dokter hasilnya bisa ditinjau serta dikoreksi.</p>
+      <a class="more" href="#cakupan">Batas penggunaan {{ icon('M5 12h14m-6-6 6 6-6 6') }}</a>
     </div>
-    <div class="scope-body">
-      <p>Aplikasi ini memberi penanda lesi agar dokter dapat meninjau dan memperbaikinya. Cakupan demo memakai sampel DDR yang diizinkan atau citra demo yang telah mendapat izin.</p>
-      <p>Di luar cakupan demo: diagnosis, penentuan grade, rekomendasi rujukan, data pasien nyata, dan pelatihan ulang otomatis.</p>
-      <a class="btn btn--dark" href="/demo">Masuk ke halaman demo</a>
+    <div>
+      <details><summary>Apa itu citra fundus?</summary><p>Foto bagian belakang mata yang memperlihatkan retina, saraf optik, dan pembuluh darah.</p></details>
+      <details><summary>Apa itu retinopati diabetik?</summary><p>Komplikasi diabetes yang merusak pembuluh darah kecil di retina. Pada tahap awal, kondisi ini sering belum menimbulkan keluhan.</p></details>
+      <details><summary>Bagaimana cara membaca hasilnya?</summary><p>Setiap kotak menunjukkan lokasi dugaan lesi. Kode di samping kotak menunjukkan jenis lesi yang diprediksi model.</p></details>
     </div>
+  </section>
+  <section id="lesi" class="tinted">
+    <div class="wrap chapter">
+      <h2>Empat jenis lesi retina</h2>
+      <p>Ilustrasi berikut membantu Anda mengenali kode pada hasil deteksi.</p>
+      <ul class="lesions">
+        {% for code, name, description in [
+          ('MA','Mikroaneurisma','Titik merah kecil pada retina.'),
+          ('HE','Perdarahan','Bercak merah lebih besar.'),
+          ('EX','Eksudat keras','Bercak kuning berbatas jelas.'),
+          ('SE','Eksudat lunak','Bercak putih seperti kapas.')] %}
+        <li data-label="{{ code }}">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="50" fill="#d9794e"/>
+            <path d="M0 50Q31 55 41 24L57 1M29 45Q47 75 82 88M34 40L20 10M50 68L89 61" fill="none" stroke="#aa462e" stroke-width="3"/>
+            {% if code == 'MA' %}
+            <g fill="#7e1a19"><circle cx="48" cy="36" r="3"/><circle cx="59" cy="48" r="3"/><circle cx="74" cy="32" r="3"/></g>
+            {% elif code == 'HE' %}
+            <path fill="#8c2321" d="M44 39Q43 24 58 27T76 44Q82 59 61 55T44 39Z"/>
+            {% elif code == 'EX' %}
+            <path fill="#ffe187" d="M50 29l9-4 5 8-10 7-6-5Zm17 10 8-4 6 8-9 6Zm-13 7 7-2 3 9-9 2Z"/>
+            {% else %}
+            <path fill="#fff4da" d="M43 45Q37 34 49 32Q55 20 66 29Q78 26 78 38Q88 50 73 53Q62 64 54 54Q40 56 43 45"/>
+            {% endif %}
+          </svg>
+          <h3>{{ name }} <b>{{ code }}</b></h3>{{ description }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  <section class="wrap chapter grounding" id="kalimat" aria-labelledby="grounding-title">
+    <div class="grounding-copy">
+      <h2 id="grounding-title">Mencari lesi dengan kalimat</h2>
+      <p>Dokter bisa menulis apa yang ingin dicari, misalnya “bercak kuning di kiri”. Grounding DINO lalu mencari lesi yang disebut saja, di bagian retina yang diminta. Cara ini disebut <em>visual grounding</em>: kata dalam kalimat dihubungkan dengan wilayah pada citra.</p>
+      <p class="grounding-pick">Pilih contoh kalimat:</p>
+      <div class="prompt-examples" id="grounding-examples" role="group" aria-label="Contoh kalimat perintah">
+        {% for example in grounding_examples %}
+        <button type="button" data-index="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ example.query }}</button>
+        {% endfor %}
+      </div>
+      <p class="detector-hint">Fitur ini ada di ruang kerja dokter. Halaman <a href="/coba">Coba deteksi</a> memakai YOLOv8, yang lebih cepat dan selalu mencari keempat jenis lesi.</p>
+    </div>
+    <figure class="grounding-figure" aria-labelledby="grounding-caption">
+      <p class="prompt-line" id="grounding-prompt" aria-live="polite"></p>
+      <div class="grounding-body">
+        <div class="grounding-read">
+          <p class="grounding-label">Dibaca sebagai</p>
+          <ul class="grounding-chips" id="grounding-chips"></ul>
+        </div>
+        <svg class="grounding-map" id="grounding-map" viewBox="0 0 400 300" role="img" aria-label="Ilustrasi wilayah dan kotak yang dicari">
+          <defs>
+            <clipPath id="fov"><circle cx="200" cy="150" r="132"/></clipPath>
+          </defs>
+          <rect width="400" height="300" class="map-bg"/>
+          <g clip-path="url(#fov)">
+            <circle cx="200" cy="150" r="132" class="map-retina"/>
+            <path class="map-vessel" d="M105 140Q150 120 160 70T190 18M110 152Q165 175 230 250M118 146Q170 130 250 112T330 96M114 156Q150 205 140 282"/>
+            <circle cx="112" cy="148" r="18" class="map-disc"/>
+            <rect id="map-shade" class="map-shade" x="0" y="0" width="0" height="0"/>
+          </g>
+          <g id="map-boxes"></g>
+        </svg>
+      </div>
+      <figcaption id="grounding-caption">Ilustrasi cara Grounding DINO membaca perintah, bukan hasil model. Penerjemahan kata memakai aturan yang sama dengan ruang kerja dokter.</figcaption>
+    </figure>
+    <script type="application/json" id="grounding-data">{{ grounding_examples|tojson }}</script>
+  </section>
+  <section class="wrap chapter split" id="alur">
+    <div>
+      <h2>Cara kerja Fundus</h2>
+      <p>Pilih alur sesuai kebutuhan Anda.</p>
+      <div class="switch" role="group" aria-label="Alur penggunaan" hidden>
+        <button aria-controls="public-flow" aria-pressed="true">Masyarakat</button>
+        <button aria-controls="doctor-flow" aria-pressed="false">Dokter</button>
+      </div>
+    </div>
+    <div>
+      <article id="public-flow">
+        <h3>Untuk masyarakat</h3>
+        <ol>
+          <li>Pilih citra contoh atau setujui penghapusan otomatis untuk mengunggah citra fundus sendiri.</li>
+          <li>Jalankan deteksi dengan YOLOv8 dan tunggu hingga proses selesai.</li>
+          <li>Lihat kotak dan label pada citra. Hasil demo hanya bisa dilihat. Konsultasikan kondisi mata Anda dengan dokter.</li>
+        </ol>
+        <a class="primary" href="/coba">Coba deteksi {{ icon('M4 12h16m-7-7 7 7-7 7') }}</a>
+      </article>
+      <article id="doctor-flow">
+        <h3>Untuk dokter</h3>
+        <ol>
+          <li>Aktifkan akun melalui tautan dari admin, lalu masuk ke ruang kerja pribadi.</li>
+          <li>Buat kasus tanpa identitas pasien. Unggah citra dan pilih YOLOv8 atau Grounding DINO.</li>
+          <li>Koreksi kotak dan label. Simpan draf atau tandai kasus sebagai sudah ditinjau.</li>
+        </ol>
+        <a class="primary" href="{{ '/dokter' if user and user.role == 'doctor' else '/login' }}">Ruang kerja dokter</a>
+      </article>
+    </div>
+  </section>
+  <section id="cakupan" class="tinted">
+    <div class="wrap chapter split">
+      <h2>Batas penggunaan</h2>
+      <div>Prediksi bisa keliru. Fundus tidak memberikan diagnosis, menentukan tingkat keparahan, atau menyarankan rujukan. Pelajari cara kami mengelola citra dalam <a href="/privasi">kebijakan privasi</a>.</div>
+    </div>
+  </section>
+</main>
+{% if samples %}
+<dialog id="gallery" aria-labelledby="gallery-title">
+  <form method="dialog"><h2 id="gallery-title">Contoh citra fundus</h2><button aria-label="Tutup galeri">{{ icon('M6 6l12 12M6 18 18 6') }}</button></form>
+  <div aria-live="polite">
+    {% for sample in samples %}
+    <figure {% if not loop.first %}hidden{% endif %}>
+      <img src="/api/public/samples/{{ sample.id }}/image" loading="lazy" alt="{{ sample.title }}">
+      <figcaption>{{ sample.title }}<small>{{ sample.source_note }}</small></figcaption>
+    </figure>
+    {% endfor %}
   </div>
-</section>
+  {% if samples|length > 1 %}
+  <div class="controls">
+    <button aria-label="Sebelumnya">{{ icon('M15 5l-7 7 7 7') }}</button>
+    <output>1 / {{ samples|length }}</output>
+    <button aria-label="Selanjutnya">{{ icon('M9 5l7 7-7 7') }}</button>
+  </div>
+  {% endif %}
+</dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="/static/grounding.js?v=2" defer></script>
+<script nonce="{{ nonce }}">
+  const chooser = document.querySelector('.switch');
+  const choices = chooser.querySelectorAll('button');
+  function choose(selected) {
+    choices.forEach(button => {
+      button.setAttribute('aria-pressed', button === selected);
+      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== selected;
+    });
+  }
+  choices.forEach(button => button.addEventListener('click', () => choose(button)));
+  choose(choices[0]);
+  chooser.hidden = false;
+
+  const gallery = document.getElementById('gallery');
+  if (gallery) {
+    document.querySelector('.preview').onclick = () => gallery.showModal();
+    const slides = gallery.querySelectorAll('figure');
+    let current = 0;
+    gallery.querySelectorAll('.controls button').forEach((button, i) => {
+      button.onclick = () => {
+        slides[current].hidden = true;
+        current = (current + (i ? 1 : -1) + slides.length) % slides.length;
+        slides[current].hidden = false;
+        gallery.querySelector('output').value = (current + 1) + ' / ' + slides.length;
+      };
+    });
+  }
+</script>
 {% endblock %}

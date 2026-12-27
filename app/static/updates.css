@@ -1,0 +1,120 @@
+/* Pembaruan terbaru dan galeri contoh di panel admin (PRD v2 ADM-06, ADM-08).
+   Terpisah dari fundus.css supaya bisa digabung nanti tanpa bentrok dengan perubahan desain lain. */
+
+.update-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.update-card {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft, none);
+}
+.update-card :is(h2, h3) { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.015em; }
+.update-card :is(h2, h3) a { color: var(--ink); text-decoration: none; }
+.update-card :is(h2, h3) a:hover, .update-card :is(h2, h3) a:focus-visible { text-decoration: underline; text-decoration-color: var(--brand-green); text-underline-offset: 3px; }
+.update-card p { margin: 0; }
+/* Seluruh kartu bisa diklik bila ada isi lengkapnya */
+.update-card.has-more { position: relative; transition: border-color .15s ease, background-color .15s ease; }
+.update-card.has-more :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.update-card.has-more:hover { border-color: var(--brand-green); background: color-mix(in srgb, var(--brand-green) 7%, var(--surface)); }
+.update-more { color: color-mix(in srgb, var(--brand-green) 64%, var(--ink)); font-size: 14px; font-weight: 650; }
+.update-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.update-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-green) 18%, var(--surface));
+  color: var(--ink);
+  font-weight: 650;
+}
+.update-tag--maintenance { background: color-mix(in srgb, var(--brand-amber) 40%, var(--surface)); }
+.update-tag--pinned { background: var(--brand-amber); color: var(--ink); }
+.update-empty { padding: 16px 0; color: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+
+.update-body { font-size: 17px; line-height: 1.7; }
+.update-body h2, .update-body h3 { margin: 28px 0 10px; line-height: 1.3; }
+.update-body a { color: var(--ink); text-decoration-color: var(--brand-green); text-underline-offset: 3px; }
+.update-body code { padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); font-size: 0.92em; }
+.update-body pre { overflow-x: auto; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--brand-green) 10%, var(--surface)); }
+.update-body blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--brand-amber); }
+
+/* Panel admin */
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.admin-toolbar .dash-title { margin: 0; }
+.admin-form select { padding: 9px 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--surface); font: inherit; }
+.admin-form .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.admin-form .form-row > div { display: grid; gap: 6px; }
+.admin-form--wide { max-width: 760px; }
+.admin-form textarea.markdown-input { min-height: 240px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.admin-form .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.admin-form .form-actions .upload-button { margin: 0; }
+.field-hint { margin: 0; font-size: 13px; color: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.preview-box { margin-top: 24px; padding: 16px 20px; border: 1px dashed var(--border); border-radius: 12px; }
+.preview-box > h2 { margin-top: 0; font-size: 16px; }
+.danger-zone { margin-top: 24px; }
+
+.badge--draft { background: #eee; color: #555; }
+.badge--published { background: color-mix(in srgb, var(--brand-green) 30%, var(--surface)); }
+.badge--scheduled { background: color-mix(in srgb, var(--brand-amber) 40%, var(--surface)); }
+
+.gallery-thumb { display: block; width: 96px; height: 72px; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); }
+.gallery-row--inactive .gallery-thumb { opacity: 0.45; }
+.gallery-warning { padding: 10px 14px; border-left: 3px solid var(--brand-amber); background: color-mix(in srgb, var(--brand-amber) 12%, var(--surface)); }
+.icon-button { min-width: 36px; padding: 6px 10px; }
+
+/* Galeri admin: kolom urutan, citra, status, dan tindakan selebar isinya; judul mengisi sisa ruang. */
+.gallery-table :is(.col-order, .col-thumb, .col-status, .col-actions) { width: 1%; white-space: nowrap; }
+.gallery-table td { vertical-align: middle; }
+.gallery-table .col-status { text-align: center; }
+.gallery-order { display: flex; flex-direction: column; gap: 6px; }
+.gallery-actions, .table-actions { display: grid; gap: 8px; min-width: 9.5rem; }
+.gallery-order form, .gallery-actions form, .table-actions form { margin: 0; }
+:is(.gallery-actions, .table-actions) :is(.account-link, .history-delete) {
+  display: block; width: 100%; box-sizing: border-box; padding: 8px 16px; border-width: 1.5px; border-radius: 999px;
+  font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.4; text-align: center;
+}
+.gallery-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Tabel dokter, pembaruan, dan log audit: kolom pendek selebar isinya, sel rata tengah vertikal. */
+:is(.doctor-table, .post-table, .audit-table) td { vertical-align: middle; }
+:is(.doctor-table, .post-table, .audit-table) :is(.col-status, .col-count, .col-actions, .col-time) { width: 1%; white-space: nowrap; }
+.doctor-table :is(.col-status, .col-count) { text-align: center; }
+.post-table .table-actions { min-width: 7rem; }
+.admin-lede { flex: 1 1 28rem; max-width: 62ch; margin: 0; color: var(--secondary-text); font-size: 15px; line-height: 1.55; }
+
+/* Paginasi semua daftar */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.pager-summary { margin: 0; color: var(--secondary-text); font-size: 14px; }
+.pager-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pager-link {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 12px;
+  box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 999px;
+  color: var(--ink); background: var(--surface); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+a.pager-link:hover { border-color: var(--brand-amber); background: var(--brand-amber); }
+a.pager-link:focus-visible { outline: 2px solid var(--brand-green); outline-offset: 2px; }
+.pager-link.is-current { border-color: var(--brand-green); background: var(--brand-green); }
+.pager-link[aria-disabled="true"] { opacity: 0.4; }
+.pager-gap { padding: 0 4px; color: var(--secondary-text); }
+
+/* Log audit */
+.audit-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.audit-chip {
+  padding: 7px 16px; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 999px;
+  color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.audit-chip:hover { border-color: var(--ink); }
+/* doctor.css memberi semua tautan admin warna tinta (.page-admin main a:not(.btn)); chip aktif butuh teks terang. */
+.page-admin main .audit-chip.is-active { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.audit-event { font-weight: 650; }
+.audit-event.is-warning { color: #a4441c; }
+.audit-raw { margin-top: 6px; }
+.audit-raw summary { width: fit-content; cursor: pointer; color: var(--secondary-text); font-size: 13px; font-weight: 600; }
+.audit-raw dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 8px 0 0; padding: 10px 12px;
+  border-radius: 8px; background: color-mix(in srgb, var(--ink) 4%, var(--surface)); font-size: 13px; }
+.audit-raw dt { color: var(--secondary-text); }
+.audit-raw dd { margin: 0; overflow-wrap: anywhere; }
+
+.dash-updates { margin-top: 32px; }

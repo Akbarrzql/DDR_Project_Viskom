@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_updates.html" import update_card, update_styles %}
+{% block title %}Pembaruan terbaru — Fundus{% endblock %}
+{# Halaman baca: tanpa navbar, cukup tautan kembali. #}
+{% block site_header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block head_extra %}{{ update_styles() }}{% endblock %}
+{% block content %}
+<main class="demo">
+  <div class="container narrow-page">
+    {% set user = request.state.user %}
+    <a class="back-link" href="{{ ('/admin' if user.role == 'admin' else '/dokter') if user else '/' }}"><span aria-hidden="true">←</span> Kembali ke {{ 'dashboard' if user else 'Beranda' }}</a>
+    <header class="demo-heading">
+      <h1>Pembaruan terbaru</h1>
+      <p>Kabar tentang fitur, model, dan pemeliharaan layanan Fundus.</p>
+    </header>
+    {% if updates %}
+    <ul class="update-list">
+      {% for post in updates %}{{ update_card(post, 'h2') }}{% endfor %}
+    </ul>
+    {{ pagination(paging, "/pembaruan", {}, "pembaruan") }}
+    {% else %}
+    <p class="update-empty">Belum ada pembaruan.</p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

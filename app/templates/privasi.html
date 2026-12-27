@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Kebijakan privasi — Fundus{% endblock %}
+{# Halaman baca: tanpa navbar, cukup tautan kembali ke Beranda. #}
+{% block site_header %}{% endblock %}
+{% block content %}
+<main class="demo">
+  <div class="container narrow-page prose">
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> Kembali ke Beranda</a>
+    <header class="demo-heading">
+      <h1>Kebijakan privasi</h1>
+      <p>Citra fundus termasuk informasi kesehatan. Fundus menyimpan sesedikit mungkin, selama yang perlu saja.</p>
+    </header>
+
+    <h2>Data yang disimpan</h2>
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Data</th><th scope="col">Lama simpan</th><th scope="col">Siapa yang bisa melihat</th></tr></thead>
+      <tbody>
+        <tr><td>Citra yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya halaman browser Anda yang mengirimnya</td></tr>
+        <tr><td>Alamat IP pengunjung</td><td>Hanya dalam bentuk hash berkunci, 24 jam, untuk membatasi {{ settings.public_quota_per_hour }} deteksi per jam</td><td>Sistem</td></tr>
+        <tr><td>Akun dokter: nama, email, instansi, nomor STR</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri</td></tr>
+        <tr><td>Kasus dokter: citra, kode kasus, kotak, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Log audit (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Ketentuan</h2>
+    <ul>
+      <li><strong>Persetujuan dulu.</strong> Unggahan publik hanya bisa dikirim setelah Anda mencentang persetujuan. Waktu persetujuan dicatat bersama job deteksi.</li>
+      <li><strong>Tanpa identitas.</strong> Fundus tidak meminta nama pasien. Metadata EXIF (lokasi, tanggal, perangkat) dibuang saat citra diterima. Dokter memakai kode kasus, bukan nama, NIK, atau nomor rekam medis.</li>
+      <li><strong>Bukan diagnosis.</strong> Fundus tidak memberi diagnosis, grade, atau saran pengobatan. Hasil model bisa keliru dan harus ditinjau dokter.</li>
+      <li><strong>Keamanan akun.</strong> Kata sandi disimpan sebagai hash scrypt. Login ditunda 15 menit setelah 5 kali gagal. Sesi dokter berakhir setelah 8 jam, sesi admin setelah 2 jam tanpa aktivitas.</li>
+      <li><strong>Citra pasien nyata</strong> di akun dokter hanya dipakai bila ada izin dari fasilitas kesehatan.</li>
+    </ul>
+
+    <h2>Kontak</h2>
+    <p>Untuk pertanyaan atau permintaan penghapusan data, hubungi admin Fundus di institusi Anda.</p>
+    <p class="detector-hint">Model YOLOv8 (Ultralytics) berlisensi AGPL-3.0. Citra contoh berasal dari dataset DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.</p>
+  </div>
+</main>
+{% endblock %}

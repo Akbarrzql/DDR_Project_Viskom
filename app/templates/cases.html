@@ -1,53 +1,46 @@
-{% extends "base.html" %}
-{% block title %}Riwayat Unggahan — Peninjauan Fundus{% endblock %}
-{% block header_class %}site-header--solid{% endblock %}
+{% extends "doctor_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_updates.html" import update_styles %}
+{% block title %}Riwayat kasus — Fundus{% endblock %}
+{% block head_extra %}{{ super() }}{{ update_styles() }}{% endblock %}
 
 {% block content %}
 <main class="demo">
   <div class="container">
-    <a class="back-link" href="/demo"><span aria-hidden="true">←</span> Kembali ke Demo</a>
-
-    <header class="demo-heading">
-      <h1>Riwayat unggahan</h1>
-      <p>Buka kembali citra fundus yang sudah disimpan.</p>
+    <header class="demo-heading page-head">
+      <div>
+        <h1>Riwayat <mark>kasus</mark></h1>
+        <p>{% if total %}{{ total }} kasus tersimpan, hanya terlihat oleh Anda.{% else %}Kasus yang Anda simpan tampil di sini.{% endif %}</p>
+      </div>
+      <div class="head-actions">
+        {% if total %}<a class="btn btn--line" href="/api/cases/export" download title="ZIP berisi laporan PDF, data JSON, dan ringkasan untuk Excel">Ekspor semua</a>{% endif %}
+        <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi baru</a>
+      </div>
     </header>
 
     {% if cases %}
-    <ul class="history-list" aria-label="Daftar unggahan">
+    <ul class="history-list" aria-label="Daftar kasus">
       {% for case in cases %}
       <li class="history-case">
-        <img src="{{ case.image_url }}" alt="" loading="lazy" width="80" height="60">
+        <img src="{{ case.thumb_url }}" alt="" loading="lazy" width="80" height="60">
         <div>
-          <strong>{{ case.original_name }}</strong>
-          <p>{{ case.width }} × {{ case.height }} px</p>
-          <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_at }} UTC</time>
+          <strong>{{ case.case_code or case.original_name }}</strong>
+          <p>Mata {{ eyes.get(case.eye, 'tidak diketahui')|lower }} · {{ case.width }} × {{ case.height }} px</p>
+          <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_label }}</time>
         </div>
-        <span class="history-status">{{ 'Belum dianalisis' if case.status == 'pending' else case.status }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>
+        <span class="history-status history-status--{{ case.status }}">{{ case.status_label }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>
         <span class="history-actions">
-          <a class="history-link" href="{{ case.review_url }}">Buka citra</a>
-          <button class="history-delete" type="button" data-case-id="{{ case.id }}" data-case-name="{{ case.original_name }}">Hapus</button>
+          <a class="history-link" href="{{ case.review_url }}">Buka kasus</a>
+          <a class="history-link" href="/api/cases/{{ case.id }}/export" download aria-label="Unduh laporan PDF {{ case.case_code or case.original_name }}">Unduh PDF</a>
+          <button class="history-delete" type="button" data-case-id="{{ case.id }}" data-case-name="{{ case.case_code or case.original_name }}">Hapus</button>
         </span>
       </li>
       {% endfor %}
     </ul>
 
-    {% if pages > 1 %}
-    <nav class="history-pager" aria-label="Halaman riwayat">
-      {% if page > 1 %}
-      <a href="/cases?page={{ page - 1 }}" rel="prev" aria-label="Halaman sebelumnya">‹</a>
-      {% else %}
-      <span aria-disabled="true" aria-label="Halaman sebelumnya">‹</span>
-      {% endif %}
-      <span class="history-pager-info">Halaman {{ page }} dari {{ pages }} · {{ total }} unggahan</span>
-      {% if page < pages %}
-      <a href="/cases?page={{ page + 1 }}" rel="next" aria-label="Halaman berikutnya">›</a>
-      {% else %}
-      <span aria-disabled="true" aria-label="Halaman berikutnya">›</span>
-      {% endif %}
-    </nav>
-    {% endif %}
+    {{ pagination(paging, "/dokter/kasus", {}, "kasus") }}
     {% else %}
-    <p class="history-empty">Belum ada unggahan. Pilih dan simpan citra dari halaman Demo.</p>
+    <p class="history-empty">Belum ada kasus. Mulai dengan <a href="/dokter/kasus/baru">deteksi baru</a>.</p>
     {% endif %}
     <p class="history-message" id="history-message" role="status"></p>
   </div>
@@ -55,7 +48,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
   const message = document.querySelector("#history-message");
   const flash = sessionStorage.getItem("history-flash");
   if (flash) {
@@ -68,7 +61,7 @@
     if (!button) return;
 
     const name = button.dataset.caseName;
-    if (!window.confirm(`Hapus "${name}" dari riwayat? Berkas citranya ikut terhapus.`)) return;
+    if (!window.confirm(`Hapus "${name}" dari riwayat? Citra, kotak, dan prediksi awalnya ikut terhapus.`)) return;
 
     button.disabled = true;
     message.textContent = "";

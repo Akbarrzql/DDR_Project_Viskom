@@ -1,0 +1,22 @@
+/* Pita pemberitahuan pemeliharaan di atas semua halaman */
+.service-notice { padding: 10px 20px; background: color-mix(in srgb, var(--brand-amber) 42%, var(--surface)); color: var(--ink); font-size: 14px; font-weight: 550; line-height: 1.5; text-align: center; }
+.service-notice[hidden] { display: none; }
+.service-notice a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
+@media (min-width: 851px) { .has-side .service-notice { margin-left: var(--rail); } }
+
+/* Halaman selama layanan ditutup */
+.service-closed { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 32px 24px; text-align: center; }
+.service-closed > div { max-width: 520px; }
+.service-closed > div > svg { width: 170px; }
+.closed-eye { fill: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); stroke: var(--brand-green); stroke-width: 3; }
+.closed-iris { fill: var(--brand-amber); }
+.closed-hands { stroke: var(--ink); stroke-width: 3; }
+.closed-hands circle { fill: var(--surface); }
+.service-closed h1 { margin: 20px 0 12px; font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
+.service-closed h1 mark { background: none; color: var(--brand-green); }
+.service-closed p { margin: 0 0 12px; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }
+.service-closed .closed-until { display: inline-block; margin: 4px 0 16px; padding: 8px 18px; border-radius: 999px; background: color-mix(in srgb, var(--brand-amber) 35%, var(--surface)); font-size: 15px; font-weight: 650; }
+.service-closed .closed-note { color: color-mix(in srgb, var(--ink) 76%, var(--surface)); font-size: 15px; }
+.closed-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; margin-top: 24px; }
+.closed-actions form { margin: 0; }
+.closed-actions button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }

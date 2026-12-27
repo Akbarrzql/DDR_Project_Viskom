@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Masuk — Fundus{% endblock %}
+{% block body_class %}account-page{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/account.css?v=portal-2">
+{% endblock %}
+{% block brand %}<img src="/static/fundus-mark.svg" width="40" height="36" alt="">Fundus{% endblock %}
+
+{% macro icon(path) -%}
+<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{%- endmacro %}
+
+{% macro password_field(field, label, new=false) %}
+  <div class="account-label">
+    <label for="{{ field }}">{{ label }}</label>
+    {% if not new %}
+      <button type="button" class="help-link" aria-expanded="false" aria-controls="reset-help" hidden>Lupa kata sandi?</button>
+    {% endif %}
+  </div>
+  {% if not new %}
+    <div id="reset-help" class="help-text">Hubungi administrator Fundus untuk meminta tautan pengaturan ulang kata sandi. Tautan berlaku selama 30 menit dan hanya dapat digunakan sekali.</div>
+  {% endif %}
+  <div class="account-field">
+    {{ icon('M7 10V7a5 5 0 0 1 10 0v3M6 10h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2ZM12 15v2') }}
+    <input id="{{ field }}" name="{{ field }}" type="password" required
+             placeholder="{{ 'Ulangi kata sandi baru' if field == 'confirmation' else 'Masukkan kata sandi' }}"
+             {% if new %}minlength="12" autocomplete="new-password" aria-describedby="password-help"
+             {% else %}autocomplete="current-password"{% endif %}>
+    <button type="button" class="reveal-password" aria-controls="{{ field }}" aria-pressed="false"
+            aria-label="Tampilkan {{ label|lower }}" hidden>
+      {{ icon('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0') }}
+    </button>
+  </div>
+{% endmacro %}
+
+{% macro submit(label) %}
+<button class="account-submit" type="submit">{{ label }} {{ icon('M4 12h16m-7-7 7 7-7 7') }}</button>
+{% endmacro %}
+
+{% block footer %}{% endblock %}
+
+{% block content %}
+<main class="account-stage">
+  <div class="auth-card">
+    <div class="auth-art">
+      <div class="art-wrap">
+        {% include "_auth_art.html" %}
+        <strong>Peninjauan citra retina</strong>
+        <p>Tinjau hasil deteksi, sesuaikan penanda lesi, dan akses riwayat pemeriksaan pasien.</p>
+      </div>
+    </div>
+    <div class="account-panel">
+      <a class="account-back" href="{{ '/login' if purpose else '/' }}">
+        {{ icon('M20 12H4m7-7-7 7 7 7') }} {{ 'Kembali ke halaman masuk' if purpose else 'Kembali ke beranda' }}
+      </a>
+      <section class="doctor-entry" aria-labelledby="login-title">
+        {% block account_content %}{% endblock %}
+      </section>
+      <a class="account-privacy" href="/privasi">{{ icon('M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-4') }} Kebijakan privasi</a>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ nonce }}">
+  document.querySelectorAll('.help-link').forEach(button => {
+    const help = document.getElementById(button.getAttribute('aria-controls'));
+    help.hidden = true;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      help.hidden = !help.hidden;
+      button.setAttribute('aria-expanded', String(!help.hidden));
+    });
+  });
+  document.querySelectorAll('.reveal-password').forEach(button => {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(show));
+    });
+  });
+</script>
+{% endblock %}

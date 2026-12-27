@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Fundus{% endblock %}
+{% block header_class %}site-header--solid{% endblock %}
+{% block content %}
+<main class="demo">
+  <div class="container narrow-page error-page">
+    <p class="error-code">Kode {{ code }}</p>
+    <header class="demo-heading">
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+    </header>
+    <p class="error-actions">
+      <a class="btn" href="/">Kembali ke Beranda</a>
+      {% if code == 401 %}<a class="history-link" href="/login">Masuk</a>{% else %}<a class="history-link" href="/coba">Coba deteksi</a>{% endif %}
+    </p>
+  </div>
+</main>
+{% endblock %}

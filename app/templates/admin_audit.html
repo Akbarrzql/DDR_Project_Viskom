@@ -1,0 +1,46 @@
+{% extends "admin_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block title %}Log audit — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+<nav class="audit-filter" aria-label="Saring log audit">
+  <a class="audit-chip{% if not category and not action %} is-active{% endif %}" href="/admin/audit{% if day %}?tanggal={{ day }}{% endif %}"{% if not category and not action %} aria-current="page"{% endif %}>Semua</a>
+  {% for key, label in categories.items() %}
+  <a class="audit-chip{% if key == category %} is-active{% endif %}" href="/admin/audit?kategori={{ key }}{% if day %}&amp;tanggal={{ day }}{% endif %}"{% if key == category %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if day %}<p class="detector-hint">Hanya tanggal <strong>{{ day_label }}</strong>. <a href="/admin/audit{% if category %}?kategori={{ category }}{% endif %}">Tampilkan semua tanggal</a></p>{% endif %}
+{% if action %}<p class="detector-hint">Hanya tindakan <code>{{ action }}</code>. <a href="/admin/audit">Tampilkan semua</a></p>{% endif %}
+<p class="detector-hint">Semua kejadian penting tetap dicatat dan disimpan 180 hari. IP disimpan sebagai hash. Buka <em>Rincian</em> untuk data teknisnya.</p>
+{% if entries %}
+<div class="table-wrap">
+<table class="data-table audit-table">
+  <thead><tr><th scope="col" class="col-time">Waktu</th><th scope="col">Kejadian</th><th scope="col">Oleh</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td class="col-time">{{ e.at|datetime }}</td>
+      <td>
+        <span class="audit-event{% if e.failed %} is-warning{% endif %}">{{ e.label }}</span>
+        {% if e.target %}<br><span class="muted">{{ e.target }}</span>{% endif %}
+        {% if e.note %}<br><span class="muted">{{ e.note }}</span>{% endif %}
+        <details class="audit-raw">
+          <summary>Rincian</summary>
+          <dl>
+            <dt>Kode</dt><dd><code>{{ e.action }}</code></dd>
+            {% if e.target_type %}<dt>Sasaran</dt><dd><code>{{ e.target_type }} {{ e.target_id or '' }}</code></dd>{% endif %}
+            <dt>IP (hash)</dt><dd><code>{{ (e.ip_hmac or '—')[:10] }}</code></dd>
+            {% if e.detail %}<dt>Data</dt><dd><code>{{ e.detail|tojson }}</code></dd>{% endif %}
+          </dl>
+        </details>
+      </td>
+      <td>{{ e.actor }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pagination(paging, "/admin/audit", page_query, "entri") }}
+{% else %}
+<p class="history-empty">Belum ada entri{% if category %} di kategori ini{% endif %}{% if day %} pada {{ day_label }}{% endif %}.</p>
+{% endif %}
+{% endblock %}

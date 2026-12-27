@@ -4,7 +4,7 @@ Proyek Akhir Visi Komputer — Kelompok Al Shadiqin.
 Track: **Visual Grounding** (phrase grounding, open-vocabulary) pada citra fundus dataset **DDR** (lesi MA, HE, EX, SE).
 Model utama **Grounding DINO** (zero-shot & fine-tune), pembanding closed-set **YOLOv8 s/m**.
 
-Untuk pengerjaan web satu model aktif, mulai dari [Panduan Setup Kolaborasi Web](docs/setup-kolaborasi-web.md) dan [PRD Web Fundus](docs/prd-web-fundus.md).
+Untuk pengerjaan web, mulai dari bagian [Web Fundus v2](#web-fundus-v2-publik-dokter-admin).
 
 ## Struktur
 
@@ -64,3 +64,20 @@ jupyter lab notebooks/01_eda.ipynb
 5. Fine-tuning Grounding DINO, lalu web app (Gradio/Streamlit).
 
 Dataset: DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.
+
+### Web Fundus v2: publik, dokter, admin
+
+```bash
+FUNDUS_MODEL=yolo uvicorn app.web:app --port 8000      # web + worker antrean dalam satu proses
+python -m app.admin create-admin admin@contoh.id        # sekali: admin pertama (sandi diketik di terminal)
+python -m app.admin assign-cases dokter@contoh.id       # sekali: kasus v1 tanpa pemilik -> satu dokter
+python -m unittest tests.test_v2_flows -v               # uji aturan peran, CSRF, kuota, hapus otomatis
+```
+
+| Peran | Mulai dari | Bisa apa |
+| --- | --- | --- |
+| Publik | `/coba` (tanpa akun) | Citra contoh atau unggahan dengan persetujuan, deteksi YOLOv8 lewat antrean, hasil hanya-baca. Citra dan hasil dihapus otomatis ≤ 60 menit. |
+| Dokter | Tautan aktivasi dari admin, lalu `/login` → `/dokter` | Kasus milik sendiri (kode kasus tanpa identitas), YOLOv8/Grounding DINO, koreksi kotak, draf → sudah ditinjau. |
+| Admin | `/login` → `/admin` | Undang/nonaktifkan dokter, tautan reset, pengaturan demo (nyala/mati, kuota, retensi, GDINO), dasbor, log audit. |
+
+Keamanan: sandi scrypt ≥ 12 karakter, token sesi/undangan/reset disimpan sebagai hash, sesi dokter 8 jam dan admin 2 jam tanpa aktivitas, cookie HttpOnly + SameSite=Lax, CSRF pada semua POST/PUT/DELETE, login dikunci 15 menit setelah 5 kali gagal, IP hanya HMAC, EXIF dan komentar JPEG dibuang, CSP dengan nonce. Data ada di `data/processed/web-demo/` (SQLite, `uploads/`, `public/`, `samples/`, `secret.key`). Galeri contoh terisi otomatis dari citra validasi DDR saat pertama dijalankan.

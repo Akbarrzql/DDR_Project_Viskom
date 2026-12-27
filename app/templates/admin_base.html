@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body_class %}page-doctor page-admin has-side marketing{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/updates.css?v=10">
+<link rel="stylesheet" href="/static/shell.css?v=5">
+<link rel="stylesheet" href="/static/doctor.css?v=20">
+<link rel="stylesheet" href="/static/admin.css?v=side-13">
+{% endblock %}
+{% macro glyph(path) -%}
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{%- endmacro %}
+{% set menu = [
+  ('dasbor', 'Dashboard', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'),
+  ('dokter', 'Dokter', 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a8 5 0 0 1 16 0v1'),
+  ('pembaruan', 'Pembaruan', 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4'),
+  ('galeri', 'Galeri contoh', 'M3 4h18v16H3zM3 17l5-5 4 4 4-6 5 7M11 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0'),
+  ('pemeliharaan', 'Pemeliharaan', 'M12 3v9M7 6a8 8 0 1 0 10 0'),
+  ('pengaturan', 'Pengaturan', 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'),
+  ('audit', 'Log audit', 'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2')
+] %}
+{% block site_header %}
+{% from "_sidebar.html" import sidebar %}
+{% set items = [] %}
+{% for key, label, path in menu %}{% set _ = items.append(('/admin' if key == 'dasbor' else '/admin/' ~ key, label, path, section == key)) %}{% endfor %}
+{{ sidebar('/admin', 'admin', items, user, section == 'akun') }}
+{% endblock %}
+{% block content %}
+<main class="demo admin">
+  <div class="container">
+    <header class="admin-head">
+      <button type="button" class="side-toggle" aria-controls="admin-side" aria-haspopup="dialog" aria-label="Buka menu">{{ glyph('M3 6h18M3 12h18M3 18h18') }}</button>
+      <h1>{% for key, label, path in menu if section == key %}{{ label }}{% endfor %}{% if section == 'akun' %}Akun saya{% endif %}</h1>
+      {% block head_action %}{% endblock %}
+    </header>
+    {% if message %}<p class="account-notice" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+    {% block admin_content %}{% endblock %}
+    <p class="admin-policy">Sesi berakhir setelah 2 jam tanpa aktivitas. Admin tidak dapat membuka citra kasus dokter.</p>
+  </div>
+</main>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="/static/admin.js?v=side-11" defer></script>{% endblock %}

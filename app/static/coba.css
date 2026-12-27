@@ -1,0 +1,28 @@
+/* Coba deteksi mengikuti desain beranda: latar putih, garis tipis, tombol bulat, hijau untuk kata kunci */
+.page-try { --border: color-mix(in srgb, var(--ink) 13%, var(--surface)); }
+.page-try .console-page {
+  --console: color-mix(in srgb, var(--ink) 3%, var(--surface));
+  --console-line: var(--border);
+}
+.page-try .demo { padding-top: 28px; }
+.page-try .try-head { justify-content: center; margin-bottom: 20px; }
+.page-try :is(.console, .rail) { border: 1px solid var(--border); box-shadow: 0 14px 40px rgb(35 35 35 / 8%); }
+.page-try .console-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.page-try .console-state { border: 1px solid var(--border); }
+.page-try .console-screen { background: var(--console); }
+.page-try .run { border-radius: 999px; }
+.page-try .run--quiet:not(:hover) { background: transparent; }
+
+/* Warna kartu: kepala hijau tua seperti ruang dokter, pilih contoh kuning muda, unggah hijau muda */
+.page-try { --deep: #455a21; --deep-accent: #f9d490; }
+.page-try .console-bar { border-bottom: 0; background: var(--deep); }
+.page-try .console-bar :is(.console-title, p) { color: white; }
+.page-try .console-state { border-color: transparent; background: white; }
+.page-try .console-screen { background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); }
+.page-try .console-legend { background: var(--surface); }
+.page-try .rail { overflow: hidden; background: var(--surface); }
+.page-try .rail > section:first-child { background: color-mix(in srgb, var(--brand-amber) 20%, var(--surface)); }
+.page-try .rail > .try-upload { background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); }
+.page-try .rail .detector-hint { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+.page-try .rail .drop { background: var(--surface); }
+.page-try .rail .sample input:checked + img { outline-color: var(--deep); }

@@ -1,0 +1,85 @@
+/* Navbar dan footer bersama untuk halaman publik (beranda dan coba deteksi) */
+.marketing { --width: min(1200px, calc(100% - 2 * clamp(20px, 5vw, 64px))); }
+.marketing :is(.site-header-inner,.site-footer-inner) { width: var(--width); margin-inline: auto; }
+.marketing .site-brand { color: var(--ink); }
+html:has(.marketing) { --site-header-height: 73px; }
+/* Navbar kaca: transparan di atas foto, konten tetap terbaca saat digulir */
+.marketing .site-header {
+  background: rgb(255 255 255 / 62%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-bottom-color: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.marketing .site-header-inner { min-height: 72px; }
+.marketing .scroll-progress { display: none; }
+.marketing .site-brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.marketing .site-nav { gap: clamp(20px,2.6vw,40px); }
+.marketing .site-nav :is(a, summary) { font-size: 15px; font-weight: 550; letter-spacing: -.005em; text-transform: none; }
+.marketing .site-nav :is(a, summary)::after { bottom: 17px; height: 2px; background: var(--brand-amber); border-radius: 4px; }
+.marketing .account-link {
+  border-radius: 30px;
+  padding: 8px 20px;
+  font: 600 14px/1.4 Inter,sans-serif;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: transparent;
+}
+.marketing .account-link { transition: background-color .15s ease, border-color .15s ease; }
+.marketing .account-link:hover { background: var(--brand-amber); border-color: var(--brand-amber); text-decoration: none; }
+.marketing .account-menu .account-link { padding: 9px; font-size: 13px; white-space: nowrap; }
+.marketing .site-nav a { white-space: nowrap; }
+/* Sudah masuk: tombol dashboard dokter dan admin sama bentuk, hijau; Keluar tetap garis tipis */
+.marketing .account-menu { align-items: center; gap: 8px; }
+.marketing .account-menu .account-link { padding: 8px 16px; }
+.marketing .account-link--plain { border-color: var(--brand-green); background: var(--brand-green); }
+.marketing .site-footer { background: var(--surface); border-top: 1px solid var(--border); }
+@media (max-width: 850px) {
+  html:has(.marketing) { --site-header-height: 107px; }
+  .marketing .site-header-inner { min-height: 106px; flex-wrap: wrap; gap: 0; padding: 6px 0 0; }
+  .marketing .site-nav { order: 1; width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 0 14px; overflow-x: auto; }
+  .marketing .site-nav :is(a, summary) { min-height: 44px; font-size: 14px; }
+  .marketing .site-nav :is(a, summary)::after { bottom: 0; }}
+@media (max-width: 580px) {
+  .marketing .site-brand { gap: 5px; }
+  .marketing .site-brand svg { width: 32px; }
+  .marketing .account-link { padding: 9px 19px; font-size: 14px; }
+  .marketing .account-menu { gap: 6px; }
+  .marketing .account-menu .account-link { padding: 7px 12px; font-size: 13px; }}
+@media (max-width: 400px) {
+  .marketing .site-nav :is(a, summary) { font-size: clamp(12px, 3.4vw, 14px); }}
+
+
+/* Skala tipografi beranda dan panel admin. */
+.home h1, .page-admin .admin .demo-heading h1 {
+  font-size: min(4.2vw, 62px);
+  line-height: 1.14;
+  letter-spacing: -.04em;
+  font-weight: 800;
+}
+.home h1 mark { color: var(--brand-green); background: none; white-space: nowrap; }
+.intro-copy > p, .page-admin .admin .demo-heading p {
+  color: var(--secondary-text, var(--hero-tone));
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.55;
+}
+.home h2, .page-admin .admin .dash-title {
+  font-size: clamp(26px, 2.8vw, 36px);
+  line-height: 1.2;
+  font-weight: 700;
+}
+@media (max-width: 850px) {
+  .home h1, .page-admin .admin .demo-heading h1 { font-size: clamp(30px, 9.6vw, 52px); }
+}
+
+/* Laptop kecil: enam menu dan dua tombol akun tetap muat sebaris */
+@media (min-width: 851px) and (max-width: 1040px) {
+  .marketing .site-header-inner { gap: 12px; }
+  .marketing .site-header .site-nav { gap: 12px; }
+  .marketing .site-nav :is(a, summary) { font-size: 13px; }
+  .marketing .account-menu { gap: 6px; }
+  .marketing .account-menu .account-link { padding: 7px 10px; font-size: 12.5px; }
+}

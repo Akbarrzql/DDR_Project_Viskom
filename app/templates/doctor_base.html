@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# Kerangka halaman dokter: sidebar yang sama dengan panel admin, menu khusus dokter. #}
+{% block body_class %}page-doctor has-side marketing{% endblock %}
+{% block site_header %}
+  {% from "_sidebar.html" import sidebar, icon %}
+  {% set path = request.url.path %}
+  {% set detecting = path == '/dokter/kasus/baru' or fresh %}
+  {{ sidebar('/dokter', 'dokter', [
+    ('/dokter', 'Dashboard', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', path == '/dokter'),
+    ('/dokter/kasus/baru', 'Deteksi baru', 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m5-3a4 4 0 1 0 8 0 4 4 0 1 0-8 0', detecting),
+    ('/dokter/kasus', 'Riwayat kasus', 'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2', path.startswith('/dokter/kasus') and not detecting)
+  ], user, path == '/dokter/akun') }}
+  <div class="side-topbar">
+    <button type="button" class="side-toggle" aria-controls="admin-side" aria-haspopup="dialog" aria-label="Buka menu">{{ icon('M3 6h18M3 12h18M3 18h18') }}</button>
+    <span class="site-brand">Fundus</span>
+  </div>
+  <script src="/static/admin.js?v=side-11" defer></script>
+{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/shell.css?v=5">
+<link rel="stylesheet" href="/static/admin.css?v=side-13">
+<link rel="stylesheet" href="/static/doctor.css?v=20">
+{% endblock %}
+{# Pesan footer untuk pengunjung umum tidak perlu di akun dokter. #}
+{% block footer %}{% endblock %}

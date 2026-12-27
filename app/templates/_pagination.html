@@ -1,0 +1,26 @@
+{#- Paginasi bersama untuk semua daftar panjang.
+    Butuh: paging (dari ui.paginate), path (alamat halaman), page_query (kueri lain yang dipertahankan),
+    noun (kata benda untuk ringkasan, misalnya "dokter"). -#}
+{% macro pagination(paging, path, page_query, noun) %}
+{% if paging.total %}
+<nav class="pager" aria-label="Halaman {{ noun }}">
+  <p class="pager-summary">{% if paging.pages > 1 %}{{ paging.first }}–{{ paging.last }} dari {% endif %}{{ paging.total }} {{ noun }}</p>
+  {% if paging.pages > 1 %}
+  <ul class="pager-list">
+    <li>{% if paging.page > 1 %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page - 1)|urlencode }}" rel="prev">‹ Sebelumnya</a>{% else %}<span class="pager-link" aria-disabled="true">‹ Sebelumnya</span>{% endif %}</li>
+    {% set ns = namespace(gap=false) %}
+    {% for n in range(1, paging.pages + 1) %}
+      {% if n == 1 or n == paging.pages or (n - paging.page)|abs <= 1 %}
+        {% set ns.gap = false %}
+        <li>{% if n == paging.page %}<span class="pager-link is-current" aria-current="page">{{ n }}</span>{% else %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=n)|urlencode }}" aria-label="Halaman {{ n }}">{{ n }}</a>{% endif %}</li>
+      {% elif not ns.gap %}
+        {% set ns.gap = true %}
+        <li><span class="pager-gap" aria-hidden="true">…</span></li>
+      {% endif %}
+    {% endfor %}
+    <li>{% if paging.page < paging.pages %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page + 1)|urlencode }}" rel="next">Berikutnya ›</a>{% else %}<span class="pager-link" aria-disabled="true">Berikutnya ›</span>{% endif %}</li>
+  </ul>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

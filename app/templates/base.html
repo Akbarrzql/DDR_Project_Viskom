@@ -1,28 +1,93 @@
+{%- set user = request.state.user -%}
+{%- set nonce = request.state.csp_nonce -%}
 <!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if user %}<meta name="csrf-token" content="{{ user.csrf }}">{% endif %}
   <title>{% block title %}Peninjauan Fundus{% endblock %}</title>
+  <script nonce="{{ nonce }}">
+    document.documentElement.classList.add('js');
+    // Semua fetch yang mengubah data dari halaman bersesi membawa token CSRF (PRD v2 AKN-07).
+    (function () {
+      var meta = document.querySelector('meta[name="csrf-token"]');
+      if (!meta) return;
+      var token = meta.content, original = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        init = init || {};
+        var method = (init.method || 'GET').toUpperCase();
+        if (method !== 'GET' && method !== 'HEAD') {
+          var headers = new Headers(init.headers || {});
+          headers.set('X-CSRF-Token', token);
+          init.headers = headers;
+        }
+        return original(input, init);
+      };
+    })();
+  </script>
+  <link rel="preload" href="{{ url_for('static', path='fonts/Inter-400.woff2').path }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css').path }}">
-  <link rel="stylesheet" href="{{ url_for('static', path='fundus.css').path }}?v=yolo-class-picker">
+  <link rel="stylesheet" href="{{ url_for('static', path='fundus.css').path }}?v=v2-exam">
+  <link rel="stylesheet" href="{{ url_for('static', path='pages.css').path }}?v=9">
+  <link rel="stylesheet" href="/static/maintenance.css?v=1">
+  {% block head_extra %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  {% block service_notice %}
+  {% set notice = service_notice(request) %}
+  <div class="service-notice" id="service-notice" role="status"{% if not notice.text %} hidden{% endif %}>{{ notice.text }}{% if user and user.role == 'admin' %} <a href="/admin/pemeliharaan">Atur</a>{% endif %}</div>
+  {% endblock %}
+  {% block site_header %}
   <header class="site-header {% block header_class %}{% endblock %}">
+    <div class="scroll-progress" aria-hidden="true"></div>
     <div class="container site-header-inner">
-      <a class="site-brand" href="/">Fundus</a>
+      <span class="site-brand">Fundus</span>
 
+      {# Halaman kerja (deteksi publik, dokter) mengosongkan blok ini: cukup merek dan akun. #}
+      {% block site_nav %}
       <nav class="site-nav" aria-label="Navigasi utama">
+        {% block navigation %}
+        <a href="/#beranda">Beranda</a>
         <a href="/#tentang">Tentang</a>
-        <a href="/#lesi">Lesi</a>
-        <a href="/#alur">Alur Kerja</a>
-        <a href="/#cakupan">Cakupan</a>
+        <a href="/#lesi">Jenis lesi</a>
+        <a href="/#kalimat">Cari dengan kalimat</a>
+        <a href="/#alur">Cara kerja</a>
+        <a href="/coba"{% if request.url.path == '/coba' %} aria-current="page"{% endif %}>Coba deteksi</a>
+        {% endblock %}
       </nav>
+      {% endblock %}
+      {% if user %}
+      <div class="account-menu">
+        <a class="account-link account-link--plain" href="{{ '/admin' if user.role == 'admin' else '/dokter' }}">{{ 'Dashboard admin' if user.role == 'admin' else 'Dashboard dokter' }}</a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="{{ user.csrf }}">
+          <button class="account-link" type="submit">Keluar</button>
+        </form>
+      </div>
+      {% elif request.url.path != '/login' %}
+      <a class="account-link" href="/login">Masuk</a>
+      {% endif %}
     </div>
   </header>
+  {% endblock %}
 
   {% block content %}{% endblock %}
-  <script>
+
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <p><strong>Ini hanya demo.</strong> Untuk hasil yang lebih jelas, periksakan mata Anda ke dokter.</p>
+      <nav aria-label="Tautan kaki">
+        <a href="/coba">Coba deteksi</a>
+        <a href="/pembaruan">Pembaruan</a>
+        <a href="/privasi">Kebijakan privasi</a>
+        {% if not user %}<a href="/login">Masuk dokter atau admin</a>{% endif %}
+      </nav>
+    </div>
+  </footer>
+  {% endblock %}
+  <script nonce="{{ nonce }}">
     // Garis hijau di navbar mengikuti section yang sedang tampil saat halaman digeser.
     (function () {
       var links = Array.prototype.slice.call(document.querySelectorAll('.site-nav a[href^="/#"]'));
@@ -34,12 +99,12 @@
       function update() {
         var header = document.querySelector('.site-header');
         var line = (header ? header.offsetHeight : 0) + 24;
-        var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
         var active = null;
         items.forEach(function (item) {
           if (item.target.getBoundingClientRect().top <= line) active = item;
         });
-        if (atBottom) active = items[items.length - 1];
+        // Di ujung bawah halaman, bagian terakhir tidak bisa lagi naik sampai ke bawah navbar.
+        if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = items[items.length - 1];
         items.forEach(function (item) {
           if (item === active) item.link.setAttribute('aria-current', 'location');
           else item.link.removeAttribute('aria-current');
@@ -51,6 +116,8 @@
       update();
     })();
   </script>
+  <script src="{{ url_for('static', path='motion.js').path }}?v=5" defer></script>
+  {% if not user or user.role != 'admin' %}<script src="/static/maintenance.js?v=1" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

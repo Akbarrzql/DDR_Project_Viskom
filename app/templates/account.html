@@ -1,0 +1,25 @@
+{% extends "account_base.html" %}
+{% block title %}{{ title }} — Fundus{% endblock %}
+{% block account_content %}
+<h1 id="login-title">{{ title }}</h1>
+{% if not owner %}
+<p class="login-error" role="alert">Tautan ini tidak berlaku. Tautan mungkin sudah dipakai, sudah kedaluwarsa, atau diganti tautan yang lebih baru.</p>
+<p>Hubungi admin Fundus untuk meminta tautan baru.</p>
+{% else %}
+<p>{% if purpose == 'invite' %}Halo, {{ owner.full_name }}. Buat kata sandi untuk akun dokter <strong>{{ owner.email }}</strong>.{% else %}Pilih kata sandi baru untuk <strong>{{ owner.email }}</strong>. Semua sesi lama akan berakhir.{% endif %}</p>
+{% set current = request.state.user %}
+{% if current %}
+<p class="account-notice" role="status">Browser ini sedang masuk sebagai <strong>{{ current.email }}</strong>. Setelah kata sandi disimpan, sesi itu diakhiri agar Anda bisa masuk dengan akun {{ owner.email }}.</p>
+{% endif %}
+<form method="post">
+  {% if current %}<input type="hidden" name="csrf" value="{{ current.csrf }}">{% endif %}
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="email" value="{{ owner.email }}" autocomplete="username">
+  {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+  {{ password_field('password', 'Kata sandi baru', true) }}
+  <small id="password-help">Gunakan minimal 12 karakter.</small>
+  {{ password_field('confirmation', 'Ulangi kata sandi', true) }}
+  {{ submit('Aktifkan akun' if purpose == 'invite' else 'Simpan kata sandi') }}
+</form>
+{% endif %}
+{% endblock %}

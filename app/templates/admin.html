@@ -1,0 +1,96 @@
+{% extends "admin_base.html" %}
+{% block title %}Dashboard admin — Fundus{% endblock %}
+{% block head_action %}
+<button type="button" class="info-toggle" id="info-toggle" aria-controls="admin-info" aria-expanded="true">{{ glyph('M3 4h18v16H3zM15 4v16') }}<span>Tutup panel</span></button>
+{% endblock %}
+{% block admin_content %}
+<div class="overview" id="overview">
+  <script nonce="{{ request.state.csp_nonce }}">
+    // Pilihan terakhir dipasang sebelum panel tergambar supaya halaman tidak berkedip.
+    try {
+      const saved = JSON.parse(localStorage.getItem("fundus-admin-info")) || {};
+      const box = document.querySelector("#overview");
+      if (saved.width >= 276 && saved.width <= 520) box.style.setProperty("--info", saved.width + "px");
+      if (saved.closed === true) box.classList.add("is-closed");
+    } catch (error) { /* penyimpanan browser dimatikan: pakai ukuran bawaan */ }
+  </script>
+  <div class="activity">
+    <div class="metrics">
+      <div class="featured">
+        {{ glyph('M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m5-3a4 4 0 1 0 8 0 4 4 0 1 0-8 0') }}
+        <strong>{{ stats.public_today }}</strong>
+        Deteksi publik hari ini
+      </div>
+      <a class="metric" href="/admin/dokter">
+        <span>{{ glyph(menu[1][2]) }}</span>
+        <div><strong>{{ stats.doctors_active }}</strong>Dokter aktif</div>
+        {{ glyph('M5 19 19 5M6 5h13v13') }}
+      </a>
+      <div class="metric">
+        <span>{{ glyph('M3 6h7l2 2h9v12H3zM9 14h6m-3-3v6') }}</span>
+        <div><strong>{{ stats.doctor_cases }}</strong>Kasus dokter</div>
+      </div>
+    </div>
+    <section class="trend">
+      <h2>Deteksi publik</h2>
+      <p>{{ stats.public_week }} dalam 7 hari terakhir</p>
+      {% set peak = stats.public_daily | map(attribute='count') | max %}
+      <ol class="bars">
+        {% for day in stats.public_daily %}
+        <li><strong>{{ day.count }}</strong><span style="height: {{ 100 * day.count / (peak or 1) }}%"></span><time datetime="{{ day.date }}">{{ day.label }}</time></li>
+        {% endfor %}
+      </ol>
+    </section>
+    <section>
+      <h2>Status layanan</h2>
+      <dl class="service-list">
+        {% for name, active, yes, no in [
+          ('Demo publik', not public_closed, 'Aktif', 'Pemeliharaan'),
+          ('Ruang kerja dokter', not doctor_closed, 'Aktif', 'Pemeliharaan'),
+          ('Worker', stats.worker_alive, 'Berjalan', 'Tidak merespons'),
+          ('Model deteksi', stats.model_loaded, 'Termuat', 'Belum termuat'),
+          ('Grounding DINO untuk dokter', settings.doctor_gdino_enabled, 'Aktif', 'Nonaktif')
+        ] %}
+        <div><dt>{{ name }}</dt><dd class="{{ 'ready' if active else 'idle' }}">{{ yes if active else no }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+  </div>
+  <div class="info-handle" id="info-handle" role="separator" aria-orientation="vertical" aria-controls="admin-info" aria-label="Geser untuk mengubah lebar panel" aria-valuemin="276" aria-valuemax="520" tabindex="0" title="Geser untuk mengubah lebar atau menutup panel"></div>
+  <aside class="admin-info" id="admin-info" aria-label="Info operasional">
+    <section class="calendar" data-today="{{ stats.public_daily[-1].date }}" hidden>
+      <div class="calendar-head">
+        <h2 aria-live="polite"></h2>
+        <button type="button" aria-label="Bulan sebelumnya">{{ glyph('M15 6l-6 6 6 6') }}</button>
+        <button type="button" aria-label="Bulan berikutnya">{{ glyph('M9 6l6 6-6 6') }}</button>
+      </div>
+      <div class="weekdays">{% for name in ['Sen','Sel','Rab','Kam','Jum','Sab','Min'] %}<span>{{ name }}</span>{% endfor %}</div>
+      <div class="dates"></div>
+      <p class="calendar-key">Ada pembaruan terbit atau terjadwal</p>
+      <div class="day-detail" aria-live="polite"></div>
+    </section>
+    <section>
+      <h2>Ringkasan operasional</h2>
+      <dl class="operations">
+        <div><dt>Undangan dokter tertunda</dt><dd>{{ stats.doctors_invited }}</dd></div>
+        <div><dt>Antrean deteksi</dt><dd>{{ stats.queue_length }}</dd></div>
+        <div><dt>Proses gagal dalam 24 jam</dt><dd>{{ stats.failed_24h }}</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>Median durasi deteksi</h2>
+      <p>7 hari terakhir</p>
+      <dl class="durations">
+        {% for key, model in [('yolo','YOLOv8'),('gdino','Grounding DINO')] %}
+        <div><dt>{{ model }}</dt><dd>{{ stats.durations[key] ~ ' dtk' if stats.durations[key] is not none else '—' }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+    <section>
+      <h2>Penyimpanan</h2>
+      <progress aria-label="Ruang terpakai" value="{{ stats.total_gb - stats.free_gb }}" max="{{ stats.total_gb or 1 }}"></progress>
+      <p>{{ stats.free_gb }} GB tersedia dari {{ stats.total_gb }} GB</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}
