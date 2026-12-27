@@ -685,7 +685,7 @@ class FundusV2Test(unittest.TestCase):
         self.assertEqual(self.client().get("/api/cases/grounding").status_code, 401)
         page = self.client().get("/").text
         self.assertNotIn("grounding-data", self.client().get("/coba").text)
-        self.assertIn("Mencari lesi dengan kalimat", page)
+        self.assertIn("Tulis apa yang ingin dicari", page)
         self.assertIn('href="/#kalimat"', page)
         self.assertIn("Dashboard admin", self.login("admin@uji.id")[0].get("/").text)
         self.assertIn('id="grounding-data"', page)

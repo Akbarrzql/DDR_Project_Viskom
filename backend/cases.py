@@ -88,11 +88,11 @@ def clean_image(content: bytes) -> tuple[bytes, str, int, int]:
             # MPO = JPEG dari kamera dengan gambar tambahan (pratinjau/stereo); hanya gambar pertama dipakai.
             image_format = "JPEG" if image.format == "MPO" else image.format
             if image_format not in IMAGE_FORMATS:
-                raise InvalidImage("Pilih citra JPG atau PNG.")
+                raise InvalidImage("Pilih foto JPG atau PNG.")
             if not all(200 <= side <= 6000 for side in image.size):
-                raise InvalidImage("Setiap sisi citra harus berukuran 200–6.000 piksel.")
+                raise InvalidImage("Setiap sisi foto harus berukuran 200–6.000 piksel.")
             if image.format != "MPO" and getattr(image, "is_animated", False):
-                raise InvalidImage("Pilih satu citra JPG atau PNG tanpa animasi.")
+                raise InvalidImage("Pilih satu foto JPG atau PNG tanpa animasi.")
             image.load()
             icc = image.info.get("icc_profile")
             rotated = image.getexif().get(274, 1) in range(2, 9)
@@ -113,7 +113,7 @@ def clean_image(content: bytes) -> tuple[bytes, str, int, int]:
     except InvalidImage:
         raise
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
-        raise InvalidImage("File tidak dapat dibaca sebagai citra JPG atau PNG.") from error
+        raise InvalidImage("File tidak dapat dibaca sebagai foto JPG atau PNG.") from error
     return cleaned, IMAGE_FORMATS[image_format][0], width, height
 
 

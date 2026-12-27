@@ -50,7 +50,7 @@
         {% block navigation %}
         <a href="/#beranda">Beranda</a>
         <a href="/#tentang">Tentang</a>
-        <a href="/#lesi">Jenis lesi</a>
+        <a href="/#lesi">Tanda di retina</a>
         <a href="/#kalimat">Cari dengan kalimat</a>
         <a href="/#alur">Cara kerja</a>
         <a href="/coba"{% if request.url.path == '/coba' %} aria-current="page"{% endif %}>Coba deteksi</a>
@@ -79,10 +79,7 @@
     <div class="container site-footer-inner">
       <p><strong>Ini hanya demo.</strong> Untuk hasil yang lebih jelas, periksakan mata Anda ke dokter.</p>
       <nav aria-label="Tautan kaki">
-        <a href="/coba">Coba deteksi</a>
-        <a href="/pembaruan">Pembaruan</a>
         <a href="/privasi">Kebijakan privasi</a>
-        {% if not user %}<a href="/login">Masuk dokter atau admin</a>{% endif %}
       </nav>
     </div>
   </footer>

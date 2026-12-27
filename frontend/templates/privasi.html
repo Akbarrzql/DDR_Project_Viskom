@@ -8,7 +8,7 @@
     <a class="back-link" href="/"><span aria-hidden="true">←</span> Kembali ke Beranda</a>
     <header class="demo-heading">
       <h1>Kebijakan privasi</h1>
-      <p>Citra fundus termasuk informasi kesehatan. Fundus menyimpan sesedikit mungkin, selama yang perlu saja.</p>
+      <p>Foto retina termasuk informasi kesehatan. Karena itu, Fundus hanya menyimpan data yang diperlukan dan tidak lebih lama dari yang dibutuhkan.</p>
     </header>
 
     <h2>Data yang disimpan</h2>
@@ -16,27 +16,27 @@
     <table class="data-table">
       <thead><tr><th scope="col">Data</th><th scope="col">Lama simpan</th><th scope="col">Siapa yang bisa melihat</th></tr></thead>
       <tbody>
-        <tr><td>Citra yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya halaman browser Anda yang mengirimnya</td></tr>
-        <tr><td>Alamat IP pengunjung</td><td>Hanya dalam bentuk hash berkunci, 24 jam, untuk membatasi {{ settings.public_quota_per_hour }} deteksi per jam</td><td>Sistem</td></tr>
-        <tr><td>Akun dokter: nama, email, instansi, nomor STR</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri</td></tr>
-        <tr><td>Kasus dokter: citra, kode kasus, kotak, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
-        <tr><td>Log audit (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
+        <tr><td>Foto yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya Anda, di halaman browser yang dipakai mengunggah</td></tr>
+        <tr><td>Alamat internet (IP) pengunjung</td><td>24 jam, dalam bentuk kode yang tidak menampilkan alamat aslinya. Dipakai untuk membatasi {{ settings.public_quota_per_hour }} pemeriksaan foto per jam.</td><td>Hanya dipakai otomatis oleh sistem</td></tr>
+        <tr><td>Akun dokter: nama, email, instansi, nomor STR (surat tanda registrasi)</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri</td></tr>
+        <tr><td>Kasus dokter: foto, kode kasus, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Catatan aktivitas akun (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
       </tbody>
     </table>
     </div>
 
     <h2>Ketentuan</h2>
     <ul>
-      <li><strong>Persetujuan dulu.</strong> Unggahan publik hanya bisa dikirim setelah Anda mencentang persetujuan. Waktu persetujuan dicatat bersama job deteksi.</li>
-      <li><strong>Tanpa identitas.</strong> Fundus tidak meminta nama pasien. Metadata EXIF (lokasi, tanggal, perangkat) dibuang saat citra diterima. Dokter memakai kode kasus, bukan nama, NIK, atau nomor rekam medis.</li>
-      <li><strong>Bukan diagnosis.</strong> Fundus tidak memberi diagnosis, grade, atau saran pengobatan. Hasil model bisa keliru dan harus ditinjau dokter.</li>
-      <li><strong>Keamanan akun.</strong> Kata sandi disimpan sebagai hash scrypt. Login ditunda 15 menit setelah 5 kali gagal. Sesi dokter berakhir setelah 8 jam, sesi admin setelah 2 jam tanpa aktivitas.</li>
-      <li><strong>Citra pasien nyata</strong> di akun dokter hanya dipakai bila ada izin dari fasilitas kesehatan.</li>
+      <li><strong>Persetujuan dulu.</strong> Di Coba deteksi, foto hanya bisa diunggah setelah Anda mencentang persetujuan. Waktu Anda menyetujui ikut dicatat.</li>
+      <li><strong>Tanpa identitas.</strong> Fundus tidak meminta nama pasien. Data tersembunyi dalam file foto, seperti lokasi, tanggal, dan jenis perangkat, dibuang saat foto diterima. Dokter memakai kode kasus, bukan nama, NIK, atau nomor rekam medis.</li>
+      <li><strong>Bukan pengganti dokter.</strong> Fundus tidak menentukan penyakit, tingkat keparahan, atau pengobatan. Hasilnya bisa keliru dan harus diperiksa dokter.</li>
+      <li><strong>Keamanan akun.</strong> Kata sandi disimpan dalam bentuk teracak, sehingga admin pun tidak bisa membacanya. Setelah 5 kali salah kata sandi, akun harus menunggu 15 menit. Dokter otomatis keluar setelah 8 jam, dan admin setelah 2 jam tanpa aktivitas.</li>
+      <li><strong>Foto pasien.</strong> Dokter hanya boleh mengunggah foto pasien bila sudah ada izin dari fasilitas kesehatan.</li>
     </ul>
 
     <h2>Kontak</h2>
     <p>Untuk pertanyaan atau permintaan penghapusan data, hubungi admin Fundus di institusi Anda.</p>
-    <p class="detector-hint">Model YOLOv8 (Ultralytics) berlisensi AGPL-3.0. Citra contoh berasal dari dataset DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.</p>
+    <p class="detector-hint">Keterangan lisensi: model AI YOLOv8 (Ultralytics) berlisensi AGPL-3.0. Foto contoh berasal dari dataset DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.</p>
   </div>
 </main>
 {% endblock %}

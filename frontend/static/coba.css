@@ -13,7 +13,7 @@
 .page-try .run { border-radius: 999px; }
 .page-try .run--quiet:not(:hover) { background: transparent; }
 
-/* Warna kartu: kepala hijau tua seperti ruang dokter, pilih contoh kuning muda, unggah hijau muda */
+/* Warna kartu: sama dengan ruang dokter: kepala hijau tua, panel putih, area unggah hijau muda */
 .page-try { --deep: #455a21; --deep-accent: #f9d490; }
 .page-try .console-bar { border-bottom: 0; background: var(--deep); }
 .page-try .console-bar :is(.console-title, p) { color: white; }
@@ -21,8 +21,6 @@
 .page-try .console-screen { background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); }
 .page-try .console-legend { background: var(--surface); }
 .page-try .rail { overflow: hidden; background: var(--surface); }
-.page-try .rail > section:first-child { background: color-mix(in srgb, var(--brand-amber) 20%, var(--surface)); }
-.page-try .rail > .try-upload { background: color-mix(in srgb, var(--brand-green) 12%, var(--surface)); }
 .page-try .rail .detector-hint { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
-.page-try .rail .drop { background: var(--surface); }
+.page-try .rail .drop { border: 1.5px dashed var(--brand-green); background: var(--soft-green); }
 .page-try .rail .sample input:checked + img { outline-color: var(--deep); }

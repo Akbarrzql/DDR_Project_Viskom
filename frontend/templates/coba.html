@@ -4,30 +4,30 @@
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=foto-1">
 <link rel="stylesheet" href="/static/shell.css?v=5">
-<link rel="stylesheet" href="/static/coba.css?v=3">
+<link rel="stylesheet" href="/static/coba.css?v=4">
 {% endblock %}
 
 {% block content %}
 <main class="demo try console-page">
   <div class="container">
     <header class="try-head">
-      <h1 class="visually-hidden">Coba deteksi penanda lesi</h1>
+      <h1 class="visually-hidden">Coba cari tanda kerusakan retina</h1>
       <ol class="flow" id="try-flow" aria-label="Langkah demo">
-        <li data-step="pick" data-state="active" aria-current="step"><span>1</span>Pilih citra</li>
-        <li data-step="detect"><span>2</span>Deteksi</li>
+        <li data-step="pick" data-state="active" aria-current="step"><span>1</span>Pilih foto</li>
+        <li data-step="detect"><span>2</span>Cari tanda</li>
         <li data-step="result"><span>3</span>Lihat hasil</li>
       </ol>
     </header>
 
-    <p class="disclaimer disclaimer--slim" role="note"><strong>Ini demo teknologi, bukan diagnosis.</strong> Hasil bisa keliru. Konsultasikan kondisi mata Anda ke dokter.</p>
+    <p class="disclaimer disclaimer--slim" role="note"><strong>Ini hanya demo, bukan hasil pemeriksaan dokter.</strong> Hasil bisa keliru. Untuk memastikan kondisi mata Anda, periksakan ke dokter.</p>
 
     <div class="console-layout try-workspace">
       <div class="console-column">
         <section class="console" aria-labelledby="result-title">
           <header class="console-bar">
-            <h2 id="result-title" class="console-title">Citra dan hasil</h2>
-            <span class="console-state" id="try-state" data-state="idle">Menunggu citra</span>
-            <p id="try-meta" aria-live="polite">Belum ada citra</p>
+            <h2 id="result-title" class="console-title">Foto dan hasil</h2>
+            <span class="console-state" id="try-state" data-state="idle">Menunggu foto</span>
+            <p id="try-meta" aria-live="polite">Belum ada foto</p>
           </header>
           <div class="console-screen" id="try-viewer">
             <div class="console-empty" id="try-placeholder">
@@ -36,24 +36,25 @@
                 <circle cx="60" cy="60" r="36" />
                 <path d="M60 2v16M60 102v16M2 60h16M102 60h16" />
               </svg>
-              <p id="try-placeholder-text">Pilih citra contoh atau unggah citra fundus Anda.</p>
+              <p id="try-placeholder-text">Pilih foto contoh atau unggah foto retina Anda.</p>
             </div>
             <div class="preview-stage" id="try-stage" hidden>
-              <img id="try-image" alt="Citra fundus yang dipilih">
-              <svg id="try-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kotak penanda lesi">
+              <img id="try-image" alt="Foto retina yang dipilih">
+              <svg id="try-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kotak pada bagian yang ditandai">
                 <g id="try-boxes"></g>
               </svg>
               <div class="scan" aria-hidden="true"></div>
             </div>
           </div>
-          <ul class="console-legend" id="try-legend" aria-label="Tampilkan atau sembunyikan penanda per jenis" hidden>
+          <ul class="console-legend" id="try-legend" aria-label="Tampilkan atau sembunyikan tiap jenis tanda" hidden>
+            {% set plain = {'MA': 'Titik merah kecil', 'HE': 'Bercak merah', 'EX': 'Bercak kuning', 'SE': 'Bercak putih'} %}
             {% for code, name, description in lesion_types %}
             <li data-label="{{ code }}">
               <label>
                 <input type="checkbox" value="{{ code }}" checked>
                 <span class="legend-code">{{ code }}</span>
-                <b aria-label="jumlah penanda">0</b>
-                <span class="legend-name">{{ name }}</span>
+                <b aria-label="jumlah tanda">0</b>
+                <span class="legend-name">{{ plain[code] }} ({{ name|lower }})</span>
               </label>
             </li>
             {% endfor %}
@@ -61,21 +62,21 @@
         </section>
 
         <section class="try-result" id="try-result" aria-labelledby="summary-title" hidden>
-          <h3 id="summary-title" class="visually-hidden">Ringkasan penanda</h3>
+          <h3 id="summary-title" class="visually-hidden">Ringkasan hasil</h3>
           <p class="try-summary" id="try-summary"></p>
-          <p class="try-empty" id="try-empty" hidden>Model tidak menemukan penanda lesi pada citra ini.</p>
-          <p class="detector-hint">Ketuk jenis lesi di bawah citra untuk menampilkan atau menyembunyikan kotaknya. Arahkan kursor untuk menyorot jenis itu saja.</p>
-          <p class="disclaimer disclaimer--result" role="note"><strong>Ini demo teknologi, bukan diagnosis.</strong> Hasil bisa keliru. Konsultasikan kondisi mata Anda ke dokter, terutama bila Anda menyandang diabetes. Pemeriksaan retina setahun sekali dianjurkan bagi penyandang diabetes.</p>
-          <button class="run run--quiet" id="try-again" type="button">Coba citra lain</button>
+          <p class="try-empty" id="try-empty" hidden>Fundus tidak menemukan tanda kerusakan pada foto ini. Ini belum tentu berarti mata Anda sehat.</p>
+          <p class="detector-hint">Ketuk nama tanda di bawah foto untuk menampilkan atau menyembunyikan kotaknya.</p>
+          <p class="disclaimer disclaimer--result" role="note"><strong>Ini hanya demo, bukan hasil pemeriksaan dokter.</strong> Hasil bisa keliru. Periksakan mata Anda ke dokter, terutama bila Anda menyandang diabetes. Penyandang diabetes dianjurkan memeriksakan retina setahun sekali.</p>
+          <button class="run run--quiet" id="try-again" type="button">Coba foto lain</button>
         </section>
       </div>
 
       <aside class="rail" aria-label="Kontrol demo" id="try-panel">
         <section aria-labelledby="pick-title">
-          <h2 id="pick-title">Pilih citra contoh</h2>
+          <h2 id="pick-title">Pilih foto contoh</h2>
           {% if samples %}
           <fieldset class="sample-grid">
-            <legend class="visually-hidden">Citra contoh</legend>
+            <legend class="visually-hidden">Foto contoh</legend>
             {% for sample in samples %}
             <label class="sample" title="{{ sample.title }}">
               <input type="radio" name="sample" value="{{ sample.id }}" data-src="/api/public/samples/{{ sample.id }}/image" data-title="{{ sample.title }}">
@@ -93,33 +94,33 @@
           </ul>
           {% endif %}
           {% else %}
-          <p class="detector-hint">Galeri contoh belum tersedia. Anda tetap bisa mengunggah citra sendiri.</p>
+          <p class="detector-hint">Galeri contoh belum tersedia. Anda tetap bisa mengunggah foto sendiri.</p>
           {% endif %}
         </section>
 
         <section class="try-upload" aria-labelledby="upload-title">
-          <h2 id="upload-title">Atau unggah citra Anda</h2>
+          <h2 id="upload-title">Atau unggah foto retina Anda</h2>
           <label class="consent">
             <input type="checkbox" id="try-consent">
-            <span>Saya setuju citra ini dipakai hanya untuk demo ini dan dihapus otomatis dalam {{ settings.public_retention_minutes }} menit. Saya tidak mengunggah foto yang memuat identitas.</span>
+            <span>Saya setuju foto ini dipakai hanya untuk demo ini dan dihapus otomatis dalam {{ settings.public_retention_minutes }} menit. Saya tidak mengunggah foto yang memuat identitas.</span>
           </label>
           <input class="demo-file-input" id="try-file" type="file" accept="image/jpeg,image/png" aria-describedby="try-formats" disabled>
           <label class="drop" for="try-file" id="try-file-label" aria-disabled="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-            <span>Pilih citra dari perangkat</span>
+            <span>Pilih foto dari perangkat</span>
           </label>
-          <p class="detector-hint" id="try-formats">JPG atau PNG, maksimal {{ max_mb }} MB. Metadata foto dibuang saat diterima.</p>
+          <p class="detector-hint" id="try-formats">JPG atau PNG, maksimal {{ max_mb }} MB. Gunakan foto retina dari klinik atau rumah sakit, bukan foto mata dari ponsel. Data tersembunyi dalam file, seperti lokasi dan waktu, langsung dibuang.</p>
         </section>
 
         <section class="rail-run" aria-labelledby="run-title">
-          <h2 id="run-title" class="visually-hidden">Deteksi</h2>
+          <h2 id="run-title" class="visually-hidden">Cari tanda</h2>
           <button class="run" id="try-detect" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-            Deteksi lesi
+            Cari tanda kerusakan
           </button>
           <div class="progress" id="try-progress" hidden><span></span></div>
           <p class="try-status" id="try-status" role="status" aria-live="polite"></p>
-          <p class="detector-hint">Model YOLOv8 mencari keempat jenis lesi sekaligus, biasanya dalam 30–60 detik. Hasil hilang otomatis setelah {{ settings.public_retention_minutes }} menit. <a href="/privasi">Kebijakan privasi</a></p>
+          <p class="detector-hint">Fundus mencari empat tanda kerusakan sekaligus, biasanya dalam 30–60 detik. Hasil hilang otomatis setelah {{ settings.public_retention_minutes }} menit. <a href="/privasi">Kebijakan privasi</a></p>
         </section>
       </aside>
     </div>
@@ -128,5 +129,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', path='coba.js').path }}?v=2" defer></script>
+<script src="{{ url_for('static', path='coba.js').path }}?v=3" defer></script>
 {% endblock %}

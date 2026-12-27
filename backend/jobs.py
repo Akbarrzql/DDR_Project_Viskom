@@ -235,7 +235,7 @@ def create_public_job(ip: str | None, *, sample_id: int | None = None, content: 
         storage_name = uuid4().hex + suffix
         (PUBLIC_DIR / storage_name).write_bytes(cleaned)
     elif sample_file(sample_id) is None:
-        raise LookupError("Citra contoh tidak ditemukan.")
+        raise LookupError("Foto contoh tidak ditemukan.")
     job_id, token = uuid4().hex, secrets.token_urlsafe(24)
     try:
         with db.connect(write=True) as c:
@@ -291,7 +291,7 @@ def public_job_view(job_id: str, token: str) -> dict | None:
             view["result"] = {"width": result["width"], "height": result["height"],
                               "detections": [{"label": d["label"], "bbox": d["bbox"]} for d in result["detections"]]}
         else:
-            view["error"] = "Deteksi gagal. Silakan coba lagi."
+            view["error"] = "Pemeriksaan foto gagal. Silakan coba lagi."
     return view
 
 

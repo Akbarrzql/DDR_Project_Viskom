@@ -1,4 +1,4 @@
-// Demo publik /coba: pilih citra contoh atau unggahan (dengan persetujuan), kirim job, pantau antrean,
+// Demo publik /coba: pilih foto contoh atau unggahan (dengan persetujuan), kirim job, pantau antrean,
 // lalu tampilkan kotak hanya-baca. Token job hanya disimpan di memori halaman ini.
 (function () {
   "use strict";
@@ -26,10 +26,10 @@
   const again = $("#try-again");
   const panel = $("#try-panel");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const NAMES = { MA: "mikroaneurisma", HE: "perdarahan", EX: "eksudat keras", SE: "eksudat lunak" };
+  const NAMES = { MA: "titik merah kecil", HE: "bercak merah", EX: "bercak kuning", SE: "bercak putih" };
   const STATES = {
-    idle: "Menunggu citra", ready: "Siap dideteksi", sending: "Mengirim", queued: "Dalam antrean",
-    running: "Sedang dipindai", done: "Selesai", failed: "Gagal",
+    idle: "Menunggu foto", ready: "Siap diperiksa", sending: "Mengirim", queued: "Dalam antrean",
+    running: "Sedang diperiksa", done: "Selesai", failed: "Gagal",
   };
 
   let choice = null;      // { sampleId } atau { file }
@@ -80,7 +80,7 @@
   function showImage(src, label) {
     resetResult();
     setProgress(null);
-    placeholderText.textContent = "Memuat citra…";
+    placeholderText.textContent = "Memuat foto…";
     placeholder.hidden = false;
     stage.hidden = true;
     image.onload = () => {
@@ -94,11 +94,11 @@
       setStep("detect");
     };
     image.onerror = () => {
-      placeholderText.textContent = "Citra tidak dapat dibuka. Pilih file JPG atau PNG lain.";
+      placeholderText.textContent = "Foto tidak dapat dibuka. Pilih file JPG atau PNG lain.";
       meta.textContent = "Pratinjau gagal";
       choice = null;
       detectButton.disabled = true;
-      setState("failed", "Citra tidak terbaca");
+      setState("failed", "Foto tidak terbaca");
       setStep("pick");
     };
     image.src = src;
@@ -121,7 +121,7 @@
       choice = null;
       fileInput.value = "";
       detectButton.disabled = true;
-      status.textContent = "Persetujuan dibatalkan. Pilih citra contoh atau setujui lagi untuk mengunggah.";
+      status.textContent = "Persetujuan dibatalkan. Pilih foto contoh atau setujui lagi untuk mengunggah.";
     }
   });
 
@@ -171,13 +171,13 @@
     const found = Object.entries(counts).filter(([, count]) => count > 0)
       .map(([code, count]) => `${count} ${NAMES[code]}`);
     summary.textContent = found.length
-      ? `Model menandai ${detections.length} area: ${found.join(", ")}.`
+      ? `Fundus menandai ${detections.length} bagian: ${found.join(", ")}.`
       : "";
     summary.hidden = !found.length;
     empty.hidden = detections.length > 0;
     legend.hidden = detections.length === 0;
     result.hidden = false;
-    setState("done", detections.length ? `Selesai · ${detections.length} penanda` : "Selesai · tanpa penanda");
+    setState("done", detections.length ? `Selesai · ${detections.length} tanda` : "Selesai · tidak ada tanda");
     setStep("result");
     result.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "nearest" });
   }
@@ -215,16 +215,16 @@
         const elapsed = (Date.now() - runningSince) / 1000;
         setState("running");
         setProgress(elapsed / (elapsed + body.eta_seconds));
-        status.textContent = `Model sedang memeriksa citra… ${friendlySeconds(body.eta_seconds)} lagi.`;
+        status.textContent = `Fundus sedang memeriksa foto… ${friendlySeconds(body.eta_seconds)} lagi.`;
       } else if (body.status === "done") {
         setProgress(1);
-        status.textContent = "Selesai. Hasil tampil di citra.";
+        status.textContent = "Selesai. Hasil tampil di foto.";
         render(body.result.detections);
         setBusy(false);
         setTimeout(() => setProgress(null), 800);
         return;
       } else {
-        throw new Error(body.error || "Deteksi gagal. Silakan coba lagi.");
+        throw new Error(body.error || "Pemeriksaan foto gagal. Silakan coba lagi.");
       }
       pollTimer = setTimeout(() => poll(jobId, token), 2000);
     } catch (error) {
@@ -243,7 +243,7 @@
     runningSince = null;
     setState("sending");
     setProgress("wait");
-    status.textContent = "Mengirim citra…";
+    status.textContent = "Mengirim foto…";
     const data = new FormData();
     if (choice.file) {
       data.append("image", choice.file);
@@ -254,7 +254,7 @@
     try {
       const response = await fetch("/api/public/jobs", { method: "POST", body: data });
       const body = await response.json();
-      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Citra tidak bisa diproses.");
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Foto tidak bisa diproses.");
       poll(body.job_id, body.token);
     } catch (error) {
       status.textContent = error.message;
@@ -272,9 +272,9 @@
     fileInput.value = "";
     for (const radio of document.querySelectorAll('input[name="sample"]')) radio.checked = false;
     stage.hidden = true;
-    placeholderText.textContent = "Pilih citra contoh atau unggah citra fundus Anda.";
+    placeholderText.textContent = "Pilih foto contoh atau unggah foto retina Anda.";
     placeholder.hidden = false;
-    meta.textContent = "Belum ada citra";
+    meta.textContent = "Belum ada foto";
     status.textContent = "";
     detectButton.disabled = true;
     setState("idle");

@@ -252,10 +252,10 @@ def public_detect(request: Request, sample_id: Annotated[int | None, Form()] = N
     content = None
     if image is not None and image.filename:
         if not consent:
-            raise HTTPException(status_code=422, detail="Centang persetujuan sebelum mengunggah citra.")
+            raise HTTPException(status_code=422, detail="Centang persetujuan sebelum mengunggah foto.")
         content = image.file.read(cases.MAX_IMAGE_BYTES + 1)
     elif sample_id is None:
-        raise HTTPException(status_code=422, detail="Pilih citra contoh atau unggah citra fundus Anda.")
+        raise HTTPException(status_code=422, detail="Pilih foto contoh atau unggah foto retina Anda.")
     try:
         job_id, token = jobs.create_public_job(client_ip(request), sample_id=None if content else sample_id,
                                                content=content)
