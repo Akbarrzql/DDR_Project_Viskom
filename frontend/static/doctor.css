@@ -254,25 +254,25 @@
 .case-panel > .case-fold > summary::after { margin-right: 14px; }
 
 /* Akun saya (dokter dan admin) */
-.my-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; max-width: 980px; }
-.page-doctor .my-account .panel { margin: 0; padding: 24px; border-radius: 16px; }
-.page-doctor .my-account .panel h2 { margin: 0 0 16px; font-size: 18px; }
+.my-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; max-width: 800px; }
+.my-account .panel.panel.panel { margin: 0; padding: 20px; border-radius: 12px; }
+.my-account .panel.panel.panel h2 { margin: 0 0 14px; font-size: 16px; }
 .account-form label { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 600; }
-.account-form > input:not([type="hidden"]) { box-sizing: border-box; width: 100%; height: 46px; margin: 0 0 16px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--surface)); border-radius: 12px; background: var(--surface); color: var(--ink); font: 400 16px/1.4 "Nunito Sans", sans-serif; }
+.account-form > input:not([type="hidden"]) { box-sizing: border-box; width: 100%; height: 40px; margin: 0 0 14px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--surface)); border-radius: 12px; background: var(--surface); color: var(--ink); font: 400 16px/1.4 "Nunito Sans", sans-serif; }
 .account-form > input:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 0; border-color: var(--brand-blue); }
 .account-form #password { margin-bottom: 6px; }
-.page-doctor .account-form .btn { padding: 11px 24px; font-size: 15px; }
+.page-doctor .account-form .btn { padding-inline: 18px; }
 .page-doctor .my-account .account-hint { margin: 0 0 16px; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 13px; line-height: 1.5; }
 .page-doctor .my-account .account-hint:last-child { margin: 14px 0 0; }
 .account-form .account-check { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-weight: 500; cursor: pointer; }
 .account-form .account-check[hidden] { display: none; }
 .account-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary-ink); }
-.account-facts { display: grid; gap: 10px; margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px; }
-.account-facts div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+.account-facts { display: grid; gap: 8px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; }
+.account-facts div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
 .account-facts dt { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
 .account-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .page-doctor .account-form .form-error { margin: 0 0 18px; padding: 10px 14px; border-radius: 10px; background: #fbeceb; color: #952d24; font-size: 14px; line-height: 1.5; }
-@media (max-width: 1000px) { .my-account { grid-template-columns: minmax(0, 1fr); max-width: 560px; } }
+@media (max-width: 1000px) { .my-account { grid-template-columns: minmax(0, 1fr); max-width: 480px; } }
 
 /* Petunjuk tombol keyboard dan "Urungkan" di notifikasi hapus kotak */
 .editor-delete kbd { margin-left: 6px; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ink) 25%, var(--surface)); border-radius: 5px; background: var(--tint-panel); font: 600 12px/1.3 "Nunito Sans", sans-serif; color: var(--ink); }

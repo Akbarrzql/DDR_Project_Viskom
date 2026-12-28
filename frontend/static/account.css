@@ -51,8 +51,8 @@
 .account-page .doctor-entry .account-field input:not([type="hidden"]):-webkit-autofill:focus { box-shadow: 0 0 0 3px var(--soft-blue), inset 0 0 0 60px var(--surface); }
 .account-field input::-ms-reveal { display: none; }
 .account-field input::placeholder { color: #70746d; opacity: 1; }
-.account-page .doctor-entry .reveal-password { position: absolute; top: 6px; right: 7px; width: 38px; height: 38px; padding: 8.5px; border-radius: 50%; background: transparent; line-height: 0; box-shadow: none; }
-.account-page .doctor-entry .reveal-password:hover, .account-page .doctor-entry .reveal-password[aria-pressed=true] { background: var(--soft-blue); box-shadow: none; }
+.account-page .doctor-entry .reveal-password { position: absolute; top: 6px; right: 7px; width: 38px; height: 38px; padding: 8.5px; border-radius: 50%; background: transparent; color: var(--subtle); line-height: 0; box-shadow: none; }
+.account-page .doctor-entry .reveal-password:hover, .account-page .doctor-entry .reveal-password[aria-pressed=true] { background: var(--soft-blue); color: var(--brand-blue); box-shadow: none; }
 .reveal-password[aria-pressed=true]::after { content: ""; position: absolute; inset: 50% 8px auto; height: 2px; background: currentColor; transform: rotate(45deg); }
 .account-page .doctor-entry #password-help { display: block; margin: 0 0 14px; color: var(--subtle); }
 

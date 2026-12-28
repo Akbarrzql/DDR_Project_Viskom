@@ -48,12 +48,12 @@ html:has(.has-side) { --site-header-height: 0px; }
 .admin-side nav a[aria-current] { background: var(--soft-blue); color: var(--primary-ink); font-weight: 700; }
 .admin-side nav a:hover, .admin-side button:hover, .calendar button:hover { background: var(--tint-admin); }
 .admin-side form { padding-top: 6px; }
-.admin-side .side-account { display: flex; align-items: center; gap: 11px; margin-top: auto; padding: 10px; border-radius: 12px; color: var(--ink); text-decoration: none; }
+.admin-side .side-account { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 7px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; }
 .side-account:hover { background: var(--tint-admin); }
 .side-account[aria-current] { background: var(--soft-blue); }
-.side-account i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--brand-gold); color: var(--ink); font-size: 14px; font-style: normal; font-weight: 700; }
+.side-account i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-gold); color: var(--ink); font-size: 12px; font-style: normal; font-weight: 700; }
 .side-account span { min-width: 0; }
-.side-account :is(strong, small) { display: block; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.side-account :is(strong, small) { display: block; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .side-account strong { font-size: 14px; font-weight: 600; }
 .side-account small { color: var(--secondary-text); font-size: 13px; }
 /* Sidebar navy untuk admin dan dokter, sewarna dengan banner dashboard */
