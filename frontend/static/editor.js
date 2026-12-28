@@ -123,6 +123,12 @@ async function startEditor() {
     return [box.x(), box.y(), box.x() + box.width(), box.y() + box.height()];
   }
 
+  // Seberapa besar dua kotak berimpit: 0 terpisah, 1 persis sama.
+  function overlap([ax1, ay1, ax2, ay2], [bx1, by1, bx2, by2]) {
+    const shared = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1)) * Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+    return shared / ((ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - shared);
+  }
+
   const numberOf = box => box.getAttr("number");
 
   function placeTag() {
@@ -545,8 +551,17 @@ async function startEditor() {
         if (!boxes.length) canvas.dispatchEvent(new Event("detection-empty"));
         return;
       }
+      // Hasil yang jenisnya sama dan hampir berimpit dengan kotak lama dilewati supaya satu lesi tidak terhitung dua kali.
+      const existing = append ? boxes.map(box => [box.getAttr("classCode"), bboxFor(box)]) : [];
+      const added = result.detections.filter(({ label, bbox }) =>
+        !existing.some(([code, area]) => code === (label || "") && overlap(area, bbox) >= 0.5));
+      const repeated = result.detections.length - added.length;
+      if (!added.length) {
+        detectStatus.textContent = `Tidak ada kotak baru: ${repeated} hasil sama dengan kotak yang sudah ada.`;
+        return;
+      }
       const maxAnnotations = Number(canvas.dataset.maxAnnotations);
-      if ((append ? boxes.length : 0) + result.detections.length > maxAnnotations) {
+      if ((append ? boxes.length : 0) + added.length > maxAnnotations) {
         detectStatus.textContent = `Maksimal ${maxAnnotations} kotak per citra. Kurangi anotasi atau pilih lesi yang lebih spesifik.`;
         return;
       }
@@ -563,20 +578,22 @@ async function startEditor() {
         boxesVersion += 1;
       }
       page = Math.floor(boxes.length / PAGE_SIZE);
-      addAnnotations(result.detections);
+      addAnnotations(added);
       const counts = Object.fromEntries(result.requested_labels.map(label => [label, 0]));
-      for (const { label } of result.detections) {
+      for (const { label } of added) {
         const name = label || "Belum diklasifikasikan";
         counts[name] = (counts[name] ?? 0) + 1;
       }
       const breakdown = Object.entries(counts).filter(([, count]) => count).map(([label, count]) => `${count} ${label}`).join(", ");
-      detectionSummary.textContent = `${modelName} menemukan ${result.detections.length} kotak: ${breakdown}.${skipped ? ` ${skipped}` : ""}`;
+      detectionSummary.textContent = `${added.length} kotak baru dari ${modelName}: ${breakdown}.${repeated ? ` ${repeated} dilewati karena sudah ada.` : ""}${skipped ? ` ${skipped}` : ""}`;
       detectionSummary.hidden = false;
       markDirty();
       setMode("select");
       editToggle.disabled = false;
       editToggle.click();
-      showToast(`${result.detections.length} kotak baru · ${boxes.length} kotak di editor. Tinjau lalu simpan.`, true);
+      showToast(repeated
+        ? `${added.length} kotak baru ditambahkan, ${repeated} dilewati karena sudah ada.`
+        : `${added.length} kotak baru · ${boxes.length} kotak di editor. Tinjau lalu simpan.`, true);
       detectStatus.textContent = "";
     } catch (error) {
       detectStatus.textContent = error.message || "Deteksi gagal. Coba lagi.";

@@ -320,6 +320,32 @@ class FundusV2Test(unittest.TestCase):
         self.assertEqual(zipfile.ZipFile(io.BytesIO(other.get("/api/cases/export").content)).namelist(), ["ringkasan.csv"])
         self.assertEqual(self.client().get("/api/cases/export").status_code, 401)
 
+    def test_visit_pdf_holds_both_eyes(self):
+        owner, csrf = self.doctor("kedua-mata@uji.id")
+        patient = self.new_patient(owner, csrf)
+        self.add_visit(owner, csrf, patient["id"], eyes=("right", "left"))
+        self.add_visit(owner, csrf, patient["id"], day="2026-07-01")
+        url = f"/api/patients/{patient['id']}/export?tanggal="
+        both, one = owner.get(url + "2026-06-22"), owner.get(url + "2026-07-01")
+        self.assertIn('filename="RM-0001-2026-06-22-kedua-mata.pdf"', both.headers["content-disposition"])
+        self.assertIn('filename="RM-0001-2026-07-01-kiri.pdf"', one.headers["content-disposition"])
+        self.assertIn(b"/Count 2", both.content)
+        self.assertIn(b"/Count 1", one.content)
+        self.assertEqual(owner.get(url + "2026-01-01").status_code, 404)
+        self.assertEqual(owner.get("/dokter/kasus").text.count("Unduh PDF kedua mata"), 1)
+        # Di halaman pasien tombolnya baru muncul setelah semua foto kunjungan itu ditinjau.
+        page = lambda: owner.get(f"/dokter/pasien/{patient['id']}").text  # noqa: E731
+        for case in [case for case in owner.get("/api/cases").json() if case["visit_date"] == "2026-06-22"]:
+            self.assertNotIn("Unduh PDF", page())
+            owner.put(f"/api/cases/{case['id']}/annotations", headers={"X-CSRF-Token": csrf},
+                      json={"annotations": [{"label": "HE", "bbox": [20, 30, 60, 80]}]})
+            self.assertEqual(owner.post(f"/api/cases/{case['id']}/review", headers={"X-CSRF-Token": csrf},
+                                        json={"reviewed": True}).status_code, 200)
+        self.assertEqual(page().count("Unduh PDF kedua mata"), 1)
+        self.assertEqual(page().count("PDF tersedia setelah semua foto ditinjau"), 1)  # kunjungan 1 Juli belum
+        other, _ = self.doctor("kedua-mata-lain@uji.id")
+        self.assertEqual(other.get(url + "2026-06-22").status_code, 404)
+
     def test_admin_deletes_disabled_doctor_with_cases(self):
         doctor, csrf = self.doctor("hapus@uji.id")
         case = self.new_case(doctor, csrf)
@@ -680,7 +706,6 @@ class FundusV2Test(unittest.TestCase):
         self.assertIn("Pemeriksaan Siti Contoh selesai", page)
         self.assertIn("Mata kanan dan kiri sudah ditinjau", page)
         self.assertIn(f'href="{patient["url"]}">Selesai</a>', page)
-        self.assertIn("Pasien berikutnya", page)
         self.assertIn("Mata kiri sudah ditinjau", review(single))  # hanya satu mata yang difoto
         self.make_old_case(single["id"], "RS-LAMA-2")
         page = doctor.get(f"/dokter/kasus/{single['id']}").text

@@ -85,7 +85,6 @@
                 <a class="btn btn--dark" href="{{ other_eye.review_url }}?baru=1">Lanjut ke mata {{ eyes[other_eye.eye]|lower }}</a>
                 {% else %}
                 <a class="btn btn--dark" href="{{ '/dokter/pasien/' ~ case.patient_id if case.patient_id else '/dokter/kasus' }}">Selesai</a>
-                <a class="btn btn--line" href="/dokter/kasus/baru">Pasien berikutnya</a>
                 {% endif %}
               </div>
               <button class="btn btn--dark" id="review-toggle" type="button" data-reviewed="{{ 'true' if case.status == 'reviewed' else 'false' }}"{% if not reviewable %} disabled{% endif %}>{{ 'Batalkan tinjauan' if case.status == 'reviewed' else 'Tandai sudah ditinjau' }}</button>
@@ -450,7 +449,7 @@
   })();
 </script>
 <script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
-<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-11" defer></script>
+<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-12" defer></script>
 <script src="/static/isian.js?v=1" defer></script>
 <script src="/static/pasien.js?v=5" defer></script>
 {% endblock %}

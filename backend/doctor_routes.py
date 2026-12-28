@@ -205,6 +205,23 @@ def delete_patient(patient_id: str, doctor: Doctor, request: Request, foto: int 
     return Response(status_code=204)
 
 
+@router.get("/api/patients/{patient_id}/export")
+def export_visit(patient_id: str, doctor: Doctor, tanggal: str) -> Response:
+    """Laporan satu kunjungan: mata kanan dan kiri dalam satu PDF."""
+    patient_or_404(patient_id, doctor)
+    photos = [case for case in cases.list_patient_cases(patient_id, doctor["id"]) if case["visit_date"] == tanggal]
+    if not photos:
+        raise HTTPException(status_code=404, detail="Kunjungan tidak ditemukan.")
+    stem = exports.file_stem(photos[0])
+    if len(photos) > 1:
+        stem = stem.rsplit("-", 1)[0] + "-kedua-mata"
+    try:
+        return Response(exports.report_pdf(photos), media_type="application/pdf", headers={
+            "Content-Disposition": f'attachment; filename="{stem}.pdf"', "Cache-Control": "private, no-store"})
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Berkas citra tidak ditemukan.") from error
+
+
 @router.post("/api/visits", status_code=201)
 def upload_visit(doctor: Doctor, patient_id: Annotated[str, Form()], visit_date: Annotated[str, Form()],
                  image_right: Annotated[UploadFile | None, File()] = None,
@@ -276,7 +293,7 @@ def export_case(case_id: str, doctor: Doctor, format: Literal["pdf", "json"] = "
     if format == "json":
         return JSONResponse(exports.case_data(case), headers=headers)
     try:
-        return Response(exports.case_pdf(case), media_type="application/pdf", headers=headers)
+        return Response(exports.report_pdf([case]), media_type="application/pdf", headers=headers)
     except FileNotFoundError as error:
         raise HTTPException(status_code=404, detail="Berkas citra tidak ditemukan.") from error
 

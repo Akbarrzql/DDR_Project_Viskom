@@ -48,7 +48,10 @@
     {% endmacro %}
     {% macro visit_block(visit) %}
         <section class="group-visit">
-          <h3>Kunjungan {{ visit.date|visit_date }}</h3>
+          <header>
+            <h3>Kunjungan {{ visit.date|visit_date }}</h3>
+            {% if visit.photos|length > 1 %}<a class="account-link" href="/api/patients/{{ visit.photos[0].patient_id }}/export?tanggal={{ visit.date }}" download aria-label="Unduh laporan PDF kedua mata {{ visit.photos[0].title }}, kunjungan {{ visit.date|visit_date }}">Unduh PDF kedua mata</a>{% endif %}
+          </header>
           {% for case in visit.photos %}<div class="history-case">{{ photo_row(case) }}</div>{% endfor %}
         </section>
     {% endmacro %}
@@ -76,7 +79,7 @@
             {% for visit in group.visits[2:] %}{{ visit_block(visit) }}{% endfor %}
           </details>
           {% endif %}
-          <p class="group-link"><a href="/dokter/pasien/{{ patient.patient_id }}">Buka halaman pasien</a></p>
+          <p class="group-link"><a class="account-link" href="/dokter/pasien/{{ patient.patient_id }}">Buka halaman pasien</a></p>
         </details>
       </li>
       {% else %}

@@ -61,7 +61,7 @@ def case_data(case: dict) -> dict:
 
 
 class Report(FPDF):
-    """Satu halaman A4 dengan teks asli dan garis vektor, seluruhnya memakai font logo Fundus."""
+    """Halaman A4 dengan teks asli dan garis vektor, seluruhnya memakai font logo Fundus."""
 
     def __init__(self):
         super().__init__(format="A4")
@@ -70,7 +70,6 @@ class Report(FPDF):
         self.c_margin = 0  # teks rata dengan garis dan foto
         self.add_font("Museo", "", FONTS / "MuseoModerno-Regular.ttf")
         self.add_font("Museo", "B", FONTS / "MuseoModerno-SemiBold.ttf")
-        self.add_page()
 
     def put(self, x, y, text, size=8, bold=False, color=INK, width=0, align="L"):
         self.set_font("Museo", "B" if bold else "", size)
@@ -93,15 +92,26 @@ class Report(FPDF):
         return rows if len(rows) <= max_lines else rows[:max_lines - 1] + [rows[max_lines - 1] + " …"]
 
 
-def case_pdf(case: dict) -> bytes:
-    data = case_data(case)
-    boxes, prediction = data["annotations"], data["initial_prediction"]
+def _subject(case: dict) -> str:
     # Judul berkas memakai nomor rekam medis, bukan nama: sama dengan isi laporannya.
-    subject = f"Pasien {case['patient_rm']}" if case["patient_id"] else f"Kasus {case['case_code'] or case['id'][:8]}"
+    return f"Pasien {case['patient_rm']}" if case["patient_id"] else f"Kasus {case['case_code'] or case['id'][:8]}"
+
+
+def report_pdf(items: list[dict]) -> bytes:
+    """Satu halaman per foto, misalnya mata kanan dan kiri dari kunjungan yang sama."""
     pdf = Report()
-    pdf.set_title(f"Laporan hasil deteksi · {subject}")
+    pdf.set_title(f"Laporan hasil deteksi · {_subject(items[0])}")
     pdf.set_creator("Fundus")
     pdf.set_lang("id")
+    for number, case in enumerate(items, start=1):
+        _case_page(pdf, case, f" · Halaman {number} dari {len(items)}" if len(items) > 1 else "")
+    return bytes(pdf.output())
+
+
+def _case_page(pdf: Report, case: dict, page_label: str) -> None:
+    data = case_data(case)
+    boxes, prediction = data["annotations"], data["initial_prediction"]
+    pdf.add_page()
 
     pdf.put(MARGIN, 16, "Fundus", 17, True, NAVY)
     pdf.put(MARGIN, 14.5, "Laporan hasil deteksi", 9, True, INK, INNER, "R")
@@ -171,8 +181,7 @@ def case_pdf(case: dict) -> bytes:
 
     pdf.rule(MARGIN, 279, INNER)
     pdf.put(MARGIN, 281, "Bukan diagnosis. Hasil ini alat bantu dan harus dinilai oleh dokter.", 7, True)
-    pdf.put(MARGIN, 281, subject, 7, False, MUTED, INNER, "R")
-    return bytes(pdf.output())
+    pdf.put(MARGIN, 281, _subject(case) + page_label, 7, False, MUTED, INNER, "R")
 
 
 def _csv_text(value) -> str:
@@ -195,7 +204,7 @@ def all_cases_zip(owner_id: int):
                 counts = Counter(item["label"] for item in data["annotations"])
                 archive.writestr(f"json/{name}.json", json.dumps(data, ensure_ascii=False, indent=2))
                 try:
-                    archive.writestr(f"laporan/{name}.pdf", case_pdf(case))
+                    archive.writestr(f"laporan/{name}.pdf", report_pdf([case]))
                     report = f"laporan/{name}.pdf"
                 except FileNotFoundError:
                     report = "citra tidak ditemukan"

@@ -13,6 +13,16 @@
 .patient-actions { display: inline-flex; white-space: nowrap; justify-content: flex-end; gap: 8px; }
 .page-doctor .patient-actions .history-delete { padding-inline: 16px; border-width: 1px; font-size: 14px; }
 .visits-title { margin: 28px 0 14px; font-size: 20px; font-weight: 700; }
+.patient-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 22px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.patient-card > div { flex: 1 1 180px; min-width: 0; }
+.page-doctor main :is(#ukuran, .patient-card) h1 { margin: 0; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.page-doctor .patient-card p { margin: 0; font-size: 14px; line-height: 1.4; }
+.patient-card .patient-avatar { width: 40px; height: 40px; font-size: 15px; }
+.visits-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+.visits-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+/* #ukuran: cara scale.css menguatkan aturannya. Semua tombol di halaman ini sama tinggi; yang utama dibedakan warnanya, bukan ukurannya. */
+.page-doctor main :is(#ukuran, .visits-head) .btn { min-height: 38px; padding: 8px 16px; border-width: 1px; border-radius: 8px; font-size: 14px; line-height: 1.4; }
+.group-visit header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
 
 /* Kolom isian bersama untuk formulir dan dialog */
 :is(.visit-form, .form-dialog, .patient-search, .compare-photo) :is(input:not([type=radio], [type=file], [type=hidden]), select, textarea) {
@@ -64,8 +74,7 @@
 .history-group summary small { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 14px; }
 .group-arrow { color: var(--brand-blue); line-height: 0; transition: rotate .2s ease; }
 details[open] > summary > .group-arrow { rotate: 180deg; }
-.group-link { margin: 14px 0 0; font-size: 14px; font-weight: 700; }
-.group-link a { color: var(--brand-blue); text-underline-offset: 3px; }
+.group-link { margin: 14px 0 0; }
 @media (max-width: 700px) {
   .history-group > details > summary { grid-template-columns: minmax(0, 1fr) 20px; }
   .group-last { display: none; }
@@ -75,7 +84,7 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 @media (prefers-reduced-motion: reduce) { .group-arrow { transition: none; } }
 .group-visit { margin-top: 6px; }
 .group-visit + .group-visit, .group-more .group-visit { margin-top: 14px; }
-.group-visit h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.group-visit h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .page-doctor .history-group .history-case { margin: 0; padding: 10px 14px 10px 10px; border: 0; border-radius: 10px; background: var(--tint); box-shadow: none; animation: none; }
 .page-doctor .history-group .history-case + .history-case { margin-top: 8px; }
 .page-doctor .history-group .history-case strong { font-size: 15px; }
@@ -93,29 +102,39 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 .group-more summary { width: max-content; color: var(--brand-blue); font-size: 14px; font-weight: 700; cursor: pointer; }
 
 /* Halaman pasien */
-.visit { margin-bottom: 18px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-.visit > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 14px; }
-.visit h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.visit { margin-bottom: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.visit > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.visit > header { min-height: 38px; }
+.visit > header :is(.account-link, .visit-pdf-note) { margin-left: auto; }
+.visit h3 { margin: 0; font-size: 16px; font-weight: 700; }
 .visit > header span { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 14px; }
-.visit-eyes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
-.eye-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--tint); }
-.eye-card img { flex: none; border-radius: 10px; object-fit: cover; background: black; }
-.eye-blank { display: grid; flex: none; place-items: center; width: 104px; height: 104px; border-radius: 10px; background: var(--soft-blue); color: var(--brand-blue); }
-.eye-card > div { flex: 1 1 140px; min-width: 0; }
-.eye-card .history-status { display: inline-block; margin-top: 8px; }
-@media (max-width: 480px) { .eye-card .account-link { flex: 1 1 100%; } }
+.visit-eyes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 14px; }
+.eye-card { display: grid; grid-template-columns: 206px minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--tint); }
+.eye-card :is(img, .eye-blank) { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
+.eye-card img { object-fit: cover; background: black; }
+.eye-blank { display: grid; place-items: center; background: var(--soft-blue); color: var(--brand-blue); }
+.eye-card > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; height: 100%; }
+.eye-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
 .eye-card h4 { margin: 0; font-size: 16px; font-weight: 700; }
-.eye-card p { margin: 8px 0 0; font-size: 14px; }
-.eye-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 600; }
-.eye-counts span { display: inline-flex; align-items: center; gap: 6px; }
-.compare-open a { color: var(--brand-blue); font-weight: 700; text-underline-offset: 3px; }
+.eye-card p { margin: 0; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 14px; }
+.eye-card .account-link { margin-top: auto; }
+.eye-counts { width: 100%; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.eye-counts li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.eye-counts li:last-child { border-bottom: 0; }
+.eye-counts span { flex: 1; min-width: 0; }
+.eye-counts b { font-size: 15px; }
+.eye-counts .is-zero { color: color-mix(in srgb, var(--ink) 75%, var(--surface)); }
+.eye-counts .is-zero :is(b, .lesion-tag) { font-weight: 400; }
 .eye-card--empty { padding: 13px; border: 1px dashed color-mix(in srgb, var(--brand-blue) 45%, var(--surface)); background: var(--surface); }
-.eye-card--empty p { margin-top: 4px; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+@media (max-width: 480px) {
+  .eye-card { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .visit > header .account-link { width: 100%; margin: 6px 0 0; }
+  .visit > header .visit-pdf-note { margin: 0; }
+  .eye-card .account-link { width: 100%; }
+}
 .lesion-tag { display: inline-flex; justify-content: center; width: 32px; padding: 2px 0; border-radius: 5px; color: #333; font-size: 12px; font-style: normal; font-weight: 700; line-height: 1.5; }
 .lesion-tag[data-label=MA] { background: #ff7189; } .lesion-tag[data-label=HE] { background: #ff9957; }
 .lesion-tag[data-label=EX] { background: #f5da73; } .lesion-tag[data-label=SE] { background: #83e1ea; }
-.lesion-key { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 14px; }
-.lesion-key li { display: inline-flex; align-items: center; gap: 8px; }
 .history-empty p { margin: 0 0 12px; }
 
 /* Bandingkan */
