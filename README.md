@@ -8,6 +8,7 @@ microaneurysm (MA), hemorrhage (HE), hard exudate (EX), dan soft exudate (SE). D
 (fine-tune) dan YOLOv8. Mode gabungan mengambil kelas terbaik dari masing-masing model.
 
 - [Hasil utama](#hasil-utama)
+- [Web Fundus v2](#web-fundus-v2-publik-dokter-admin)
 - [Struktur repositori](#struktur-repositori)
 - [Lingkungan dan dependensi](#lingkungan-dan-dependensi)
 - [Setup](#setup)
@@ -33,6 +34,9 @@ Rincian ada di `notebooks/07_hasil_test_final.ipynb`, `reports/final/test/` dan 
 
 ```
 app/            aplikasi test web Gradio (app.py, style.css)
+backend/        web Fundus: route, akun, database, antrean, model (FastAPI)
+frontend/       web Fundus: templates/ (HTML Jinja2) dan static/ (CSS, JavaScript, gambar, font)
+tests/          uji web Fundus
 src/            modul bersama: config, data, tiling, evaluasi, inferensi GDINO, aturan atribut
 scripts/        anotasi, tiling, training, prediksi, dan evaluasi
 notebooks/      analisis (01-07, hasil_eval_gdino) dan notebook Colab (colab_*)
@@ -123,6 +127,23 @@ bersama commit git dan sha256 file prediksi. `analisis_test` mencocokkan sha256 
 | Query atribut | `scripts/make_queries.py`, `scripts/eval_queries.py`, `notebooks/05_cek_grounding_gt_vs_yolo.ipynb` |
 | Evaluasi akhir (test) | `notebooks/colab_eval_test_final.ipynb`, `scripts/eval_final.py` |
 | Analisis test | `python -m scripts.analisis_test`, `notebooks/07_hasil_test_final.ipynb` |
+
+## Web Fundus v2: publik, dokter, admin
+
+```bash
+FUNDUS_MODEL=yolo uvicorn backend.web:app --port 8000      # web + worker antrean dalam satu proses
+python -m backend.admin create-admin admin@contoh.id        # sekali: admin pertama (sandi diketik di terminal)
+python -m backend.admin assign-cases dokter@contoh.id       # sekali: kasus v1 tanpa pemilik -> satu dokter
+python -m unittest tests.test_v2_flows -v               # uji aturan peran, CSRF, kuota, hapus otomatis
+```
+
+| Peran | Mulai dari | Bisa apa |
+| --- | --- | --- |
+| Publik | `/coba` (tanpa akun) | Citra contoh atau unggahan dengan persetujuan, deteksi YOLOv8 lewat antrean, hasil hanya-baca. Citra dan hasil dihapus otomatis ≤ 60 menit. |
+| Dokter | Tautan aktivasi dari admin, lalu `/login` → `/dokter` | Pasien milik sendiri (nama, nomor rekam medis, tahun lahir; nama tidak ikut ke berkas unduhan), foto per kunjungan, perbandingan antar kunjungan, YOLOv8/Grounding DINO, koreksi kotak, draf → sudah ditinjau. |
+| Admin | `/login` → `/admin` | Undang/nonaktifkan dokter, tautan reset, pengaturan demo (nyala/mati, kuota, retensi, GDINO), dasbor, log audit. |
+
+Keamanan: sandi scrypt ≥ 12 karakter, token sesi/undangan/reset disimpan sebagai hash, sesi dokter 8 jam dan admin 2 jam tanpa aktivitas, cookie HttpOnly + SameSite=Lax, CSRF pada semua POST/PUT/DELETE, login dikunci 15 menit setelah 5 kali gagal, IP hanya HMAC, EXIF dan komentar JPEG dibuang, CSP dengan nonce. Data ada di `data/processed/web-demo/` (SQLite, `uploads/`, `public/`, `samples/`, `secret.key`). Galeri contoh terisi otomatis dari citra validasi DDR saat pertama dijalankan.
 
 ## Konfigurasi final
 

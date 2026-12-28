@@ -1,0 +1,63 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import patient_dialog, patient_select %}
+{% block title %}Deteksi baru — Fundus{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    {% if patient %}<a class="back-link" href="/dokter/pasien/{{ patient.id }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> {{ patient.name or patient.rm }}</a>{% endif %}
+    <header class="demo-heading">
+      <h1>Deteksi <mark>baru</mark></h1>
+      <p>{{ 'Unggah foto retina ' ~ (patient.name or patient.rm) ~ '. Hasilnya tercatat di riwayat kunjungan sesuai tanggal di bawah.' if patient else 'Pilih pasien dan tanggal kunjungan, lalu unggah fotonya.' }}</p>
+    </header>
+
+    <form class="visit-form" id="visit-form" action="/api/visits" method="post" enctype="multipart/form-data" novalidate>
+      <div class="visit-info">
+        <div>
+          <div class="label-row">
+            <label for="visit-patient">Pasien</label>
+            <button class="text-button" type="button" data-open-dialog="patient-dialog">Tambah pasien baru</button>
+          </div>
+          {{ patient_select('visit-patient', 'patient_id', patient_options, selected) }}
+        </div>
+        <div>
+          <label for="visit-date">Tanggal kunjungan</label>
+          <input id="visit-date" name="visit_date" type="date" max="{{ today }}" value="{{ visit_date }}" required>
+        </div>
+      </div>
+      <div class="visit-photos">
+        {% for eye, name in [('right', 'Mata kanan'), ('left', 'Mata kiri')] %}
+        <div class="photo-slot" data-photo-slot>
+          <p class="slot-title" id="slot-{{ eye }}">{{ name }}</p>
+          <input class="visually-hidden" id="image-{{ eye }}" name="image_{{ eye }}" type="file" accept="image/jpeg,image/png" aria-labelledby="slot-{{ eye }}">
+          <label class="photo-drop" for="image-{{ eye }}">
+            <img alt="" hidden>
+            <span class="drop-icon">{{ icon('cloud-upload-outline', 34) }}</span>
+            <span class="drop-text" data-empty="Tarik foto ke sini, atau">Tarik foto ke sini, atau</span>
+            <span class="drop-button">Pilih foto</span>
+          </label>
+          <div class="photo-warning" role="alert" hidden>
+            <p><strong>Foto ini tidak tampak seperti foto retina.</strong> Periksa lagi sebelum melanjutkan.</p>
+            <button class="account-link" type="button" data-change-photo aria-label="Ganti foto {{ name|lower }}">Ganti foto</button>
+            <button class="account-link" type="button" data-keep-photo aria-label="Tetap pakai foto {{ name|lower }}">Tetap pakai</button>
+          </div>
+          <button class="text-button" type="button" data-clear-photo hidden aria-label="Batalkan foto {{ name|lower }}">Batalkan foto ini</button>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="visit-note">
+        <label for="visit-note">Catatan (opsional)</label>
+        <textarea id="visit-note" name="note" maxlength="500" rows="2"></textarea>
+      </div>
+      <div class="visit-submit">
+        <p>Boleh satu mata saja. JPG atau PNG, maksimal {{ max_mb }} MB per foto. Pastikan tidak ada nama pasien pada foto atau catatan.</p>
+        <button class="btn btn--dark" type="submit">Simpan dan lanjut deteksi</button>
+      </div>
+      <p class="dialog-error" id="visit-error" role="alert"></p>
+    </form>
+  </div>
+</main>
+{{ patient_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="/static/isian.js?v=2" defer></script>
+<script src="/static/pasien.js?v=7" defer></script>{% endblock %}

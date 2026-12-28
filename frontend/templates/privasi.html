@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Kebijakan privasi — Fundus{% endblock %}
+{# Halaman baca: tanpa navbar, cukup tautan kembali ke Beranda. #}
+{% block site_header %}{% endblock %}
+{% block content %}
+<main class="demo">
+  <div class="container narrow-page prose">
+    <a class="back-link" href="/"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Kembali ke Beranda</a>
+    <header class="demo-heading">
+      <h1>Kebijakan privasi</h1>
+      <p>Foto retina termasuk informasi kesehatan. Karena itu, Fundus hanya menyimpan data yang diperlukan dan tidak lebih lama dari yang dibutuhkan.</p>
+    </header>
+
+    <h2>Data yang disimpan</h2>
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Data</th><th scope="col">Lama simpan</th><th scope="col">Siapa yang bisa melihat</th></tr></thead>
+      <tbody>
+        <tr><td>Foto yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya Anda, di halaman browser yang dipakai mengunggah</td></tr>
+        <tr><td>Alamat internet (IP) pengunjung</td><td>24 jam, dalam bentuk kode yang tidak menampilkan alamat aslinya. Dipakai untuk membatasi {{ settings.public_quota_per_hour }} pemeriksaan foto per jam.</td><td>Hanya dipakai otomatis oleh sistem</td></tr>
+        <tr><td>Akun dokter: nama, spesialisasi, email, instansi, nomor STR (surat tanda registrasi)</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri. Dokter lain hanya melihat nama, spesialisasi, dan instansi.</td></tr>
+        <tr><td>Data pasien dari dokter: nama, nomor rekam medis, tahun lahir, tanggal kunjungan</td><td>Sampai dihapus dokter</td><td>Dokter yang menambahkannya. Rekan yang diajak konsultasi melihat tanggal foto dan tahun lahir. Nama dan nomor rekam medis disembunyikan, kecuali dokter memilih menampilkannya.</td></tr>
+        <tr><td>Kasus dokter: foto, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Dokter pemilik kasus. Rekan yang diajak konsultasi melihat foto dan kotaknya, hanya sampai konsultasi selesai. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Konsultasi antar dokter: pesan dan ringkasan</td><td>Sampai foto yang dibahas dihapus pemiliknya</td><td>Kedua dokter dalam konsultasi itu. Ringkasan hanya terlihat oleh dokter yang meminta pendapat. Admin hanya melihat catatan waktu dan nama dokternya, bukan isinya.</td></tr>
+        <tr><td>Catatan aktivitas akun (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Ketentuan</h2>
+    <ul>
+      <li><strong>Persetujuan dulu.</strong> Di Coba deteksi, foto hanya bisa diunggah setelah Anda mencentang persetujuan. Waktu Anda menyetujui ikut dicatat.</li>
+      <li><strong>Identitas sesedikit mungkin.</strong> Fundus tidak meminta NIK, alamat, atau nomor telepon pasien. Data tersembunyi dalam file foto, seperti lokasi, tanggal, dan jenis perangkat, dibuang saat foto diterima. Dokter mengenali pasien lewat nama, nomor rekam medis, dan tahun lahir. Nama pasien tidak ikut ke laporan yang diunduh dan tidak bisa dilihat admin.</li>
+      <li><strong>Bukan pengganti dokter.</strong> Fundus tidak menentukan penyakit, tingkat keparahan, atau pengobatan. Hasilnya bisa keliru dan harus diperiksa dokter.</li>
+      <li><strong>Keamanan akun.</strong> Kata sandi disimpan dalam bentuk teracak, sehingga admin pun tidak bisa membacanya. Setelah 5 kali salah kata sandi, akun harus menunggu 15 menit. Dokter otomatis keluar setelah 8 jam, dan admin setelah 2 jam tanpa aktivitas.</li>
+      <li><strong>Foto pasien.</strong> Dokter hanya boleh mengunggah foto pasien bila sudah ada izin dari fasilitas kesehatan.</li>
+    </ul>
+
+    <h2>Kontak</h2>
+    <p>Untuk pertanyaan atau permintaan penghapusan data, hubungi admin Fundus di institusi Anda.</p>
+    <p class="detector-hint">Keterangan lisensi: model AI YOLOv8 (Ultralytics) berlisensi AGPL-3.0. Foto contoh berasal dari dataset DDR (Li dkk., 2019), lisensi CC BY-NC-SA 4.0.</p>
+  </div>
+</main>
+{% endblock %}

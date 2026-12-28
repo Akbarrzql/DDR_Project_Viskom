@@ -1,0 +1,35 @@
+{% extends "admin_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block title %}Pembaruan — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+<div class="admin-toolbar">
+  <p class="admin-lede">Pembaruan untuk publik tampil di <a href="/pembaruan">halaman Pembaruan</a>. Pembaruan untuk dokter tampil di dashboard dokter. Yang disematkan selalu di atas.</p>
+  <a class="btn btn--dark" href="/admin/pembaruan/baru">Tulis pembaruan</a>
+</div>
+{% if posts %}
+<div class="table-wrap">
+<table class="data-table post-table">
+  <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Sasaran</th><th scope="col">Status</th><th scope="col">Tanggal terbit</th><th scope="col" class="col-actions">Tindakan</th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+    {% set scheduled = p.status == 'published' and p.published_at > now %}
+    <tr>
+      <td><strong>{{ p.title }}</strong>{% if p.pinned %} <span class="muted">· disematkan</span>{% endif %}<br><span class="muted">/pembaruan/{{ p.slug }}</span></td>
+      <td>{{ categories[p.category] }}</td>
+      <td>{{ audiences[p.audience] }}</td>
+      <td><span class="badge badge--{{ 'scheduled' if scheduled else p.status }}">{{ 'Terjadwal' if scheduled else statuses[p.status] }}</span></td>
+      <td>{{ p.published_at|date if p.status == 'published' else '—' }}</td>
+      <td class="col-actions"><div class="table-actions">
+        <a class="account-link" href="/admin/pembaruan/{{ p.id }}">Ubah</a>
+        {% if p.status == 'published' and not scheduled %}<a class="account-link" href="/pembaruan/{{ p.slug }}">Lihat</a>{% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pagination(paging, "/admin/pembaruan", {}, "pembaruan") }}
+{% else %}
+<p class="history-empty">Belum ada pembaruan. Tulis pengumuman pertama untuk pengunjung atau dokter.</p>
+{% endif %}
+{% endblock %}

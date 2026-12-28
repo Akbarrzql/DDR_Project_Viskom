@@ -1,0 +1,145 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import link_dialog, patient_dialog %}
+{% from "_pagination.html" import pagination %}
+{% from "_updates.html" import update_styles %}
+{% block title %}Riwayat kasus — Fundus{% endblock %}
+{% block head_extra %}{{ super() }}{{ update_styles() }}{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <header class="demo-heading page-head">
+      <div>
+        <h1>Riwayat <mark>kasus</mark></h1>
+        <p>{% if total %}{% if unlinked %}{{ total }} kasus belum terhubung ke pasien{% else %}{% if patient_total %}{{ total - unlinked_total }} foto dari {{ patient_total }} pasien{% endif %}{% if unlinked_total %}{{ ' dan ' if patient_total }}{{ unlinked_total }} kasus lama{% endif %}{% endif %}, hanya terlihat oleh Anda.{% elif unlinked %}Tidak ada lagi kasus yang perlu dihubungkan.{% else %}Kasus yang Anda simpan tampil di sini.{% endif %}</p>
+      </div>
+      <div class="head-actions">
+        {% if total %}<a class="btn btn--line" href="/api/cases/export" download title="ZIP berisi laporan PDF, data JSON, dan ringkasan untuk Excel">Ekspor semua</a>{% endif %}
+        <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi baru</a>
+      </div>
+    </header>
+
+    {% if unlinked_total or unlinked %}
+    <nav class="filter-row" aria-label="Saring kasus">
+      <a class="filter-link" href="/dokter/kasus"{% if not unlinked %} aria-current="page"{% endif %}>Semua</a>
+      <a class="filter-link" href="/dokter/kasus?pasien=belum"{% if unlinked %} aria-current="page"{% endif %}>Belum terhubung ke pasien ({{ unlinked_total }})</a>
+    </nav>
+    {% endif %}
+
+    {% macro photo_row(case) %}
+        <img src="{{ case.thumb_url }}" alt="" loading="lazy" width="80" height="60">
+        <div>
+          {% if case.patient_id %}
+          <strong>Mata {{ eyes[case.eye]|lower }}</strong>
+          {% else %}
+          <strong>{{ case.title }}</strong>
+          <p>Mata {{ eyes.get(case.eye, 'tidak diketahui')|lower }}</p>
+          {% endif %}
+          <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">Diunggah {{ case.uploaded_label }}</time>
+        </div>
+        <span class="history-status history-status--{{ case.status }}">{{ case.status_label }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>
+        {% set photo_name = 'foto mata ' ~ eyes[case.eye]|lower ~ ' ' ~ case.title ~ (' (' ~ case.patient_rm ~ ')' if case.patient_name else '') ~ ', kunjungan ' ~ case.visit_date|visit_date if case.patient_id else case.title %}
+        <span class="history-actions">
+          <a class="history-link" href="{{ case.review_url }}" aria-label="Buka {{ photo_name }}">Buka foto</a>
+          {% if not case.patient_id %}<button class="history-link" type="button" data-link-case="/api/cases/{{ case.id }}/patient" data-eye="{{ case.eye }}" data-date="" data-patient="" aria-label="Hubungkan {{ case.title }} ke pasien">Hubungkan</button>{% endif %}
+          <a class="history-link" href="/api/cases/{{ case.id }}/export" download aria-label="Unduh laporan PDF {{ photo_name }}">Unduh PDF</a>
+          <button class="history-delete" type="button" data-case-id="{{ case.id }}" data-case-name="{{ photo_name }}" aria-label="Hapus {{ photo_name }}">Hapus</button>
+        </span>
+    {% endmacro %}
+    {% macro visit_block(visit) %}
+        <section class="group-visit">
+          <header>
+            <h3>Kunjungan {{ visit.date|visit_date }}</h3>
+            {% if visit.photos|length > 1 %}<a class="account-link" href="/api/patients/{{ visit.photos[0].patient_id }}/export?tanggal={{ visit.date }}" download aria-label="Unduh laporan PDF kedua mata {{ visit.photos[0].title }}, kunjungan {{ visit.date|visit_date }}">Unduh PDF kedua mata</a>{% endif %}
+          </header>
+          {% for case in visit.photos %}<div class="history-case">{{ photo_row(case) }}</div>{% endfor %}
+        </section>
+    {% endmacro %}
+
+    {% if groups %}
+    <ul class="history-list" aria-label="Riwayat per pasien">
+      {% for group in groups %}
+      {% if group.patient %}
+      {% set patient = group.patient %}
+      <li class="history-group">
+        <details data-group="{{ patient.patient_id }}"{% if groups|length == 1 %} open{% endif %}>
+          <summary>
+            <span class="group-name">
+              <strong>{{ patient.title }}</strong>
+              <small>{% if patient.patient_name %}<span class="group-rm">{{ patient.patient_rm }}</span> · {% endif %}{{ group.visits|length }} kunjungan · {{ group.photos }} foto</small>
+            </span>
+            <small class="group-last">Terakhir {{ group.visits[0].date|visit_date }}</small>
+            <span class="history-status history-status--{{ 'draft' if group.waiting else 'reviewed' }}">{{ group.waiting ~ ' foto belum ditinjau' if group.waiting else 'Sudah ditinjau' }}</span>
+            <span class="group-arrow">{{ icon('chevron-down-outline', 20) }}</span>
+          </summary>
+          {% for visit in group.visits[:2] %}{{ visit_block(visit) }}{% endfor %}
+          {% if group.visits|length > 2 %}
+          <details class="group-more">
+            <summary>{{ group.visits|length - 2 }} kunjungan sebelumnya</summary>
+            {% for visit in group.visits[2:] %}{{ visit_block(visit) }}{% endfor %}
+          </details>
+          {% endif %}
+          <p class="group-link"><a class="account-link" href="/dokter/pasien/{{ patient.patient_id }}">Buka halaman pasien</a></p>
+        </details>
+      </li>
+      {% else %}
+      <li class="history-case">{{ photo_row(group.visits[0].photos[0]) }}</li>
+      {% endif %}
+      {% endfor %}
+    </ul>
+
+    {{ pagination(paging, "/dokter/kasus", page_query, "kasus" if unlinked else "pasien dan kasus lama" if unlinked_total else "pasien") }}
+    {% else %}
+    <p class="history-empty">{% if unlinked %}Semua kasus sudah terhubung ke pasien. <a href="/dokter/pasien">Lihat daftar pasien</a>{% else %}Belum ada kasus. Mulai dengan <a href="/dokter/kasus/baru">deteksi baru</a>.{% endif %}</p>
+    {% endif %}
+    <p class="history-message" id="history-message" role="status"></p>
+  </div>
+</main>
+{{ link_dialog(patient_options, today) }}
+{{ patient_dialog() }}
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.state.csp_nonce }}">
+  // Pasien yang sedang dibuka tetap terbuka setelah halaman dimuat ulang atau kembali dari foto.
+  const openKey = "history-open";
+  const remembered = JSON.parse(sessionStorage.getItem(openKey) || "{}");
+  for (const group of document.querySelectorAll("[data-group]")) {
+    if (group.dataset.group in remembered) group.open = remembered[group.dataset.group];
+    group.addEventListener("toggle", () => {
+      remembered[group.dataset.group] = group.open;
+      sessionStorage.setItem(openKey, JSON.stringify(remembered));
+    });
+  }
+
+  const message = document.querySelector("#history-message");
+  const flash = sessionStorage.getItem("history-flash");
+  if (flash) {
+    message.textContent = flash;
+    sessionStorage.removeItem("history-flash");
+  }
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest(".history-delete");
+    if (!button) return;
+
+    const name = button.dataset.caseName;
+    if (!window.confirm(`Hapus "${name}" dari riwayat? Foto, kotak, prediksi awal, dan konsultasi tentang foto ini ikut terhapus.`)) return;
+
+    button.disabled = true;
+    message.textContent = "";
+    try {
+      const response = await fetch(`/api/cases/${button.dataset.caseId}`, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error();
+      // Muat ulang agar jumlah halaman dan isi daftar ikut diperbarui; pesan dibawa lewat sessionStorage.
+      sessionStorage.setItem("history-flash", `"${name}" dihapus dari riwayat.`);
+      window.location.reload();
+    } catch {
+      button.disabled = false;
+      message.textContent = "Unggahan gagal dihapus. Coba lagi.";
+    }
+  });
+</script>
+<script src="/static/isian.js?v=2" defer></script>
+<script src="/static/pasien.js?v=7" defer></script>
+{% endblock %}

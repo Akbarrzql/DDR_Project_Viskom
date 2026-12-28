@@ -1,0 +1,124 @@
+{% extends "admin_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block title %}Dokter — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+{% if issued %}
+<section class="panel issued-link" aria-labelledby="issued-title">
+  <h2 id="issued-title">{{ 'Tautan aktivasi' if issued.purpose == 'invite' else 'Tautan reset kata sandi' }} untuk {{ issued.email }}</h2>
+  <p>Tautan ini hanya ditampilkan sekali. Salin dan kirim secara pribadi (WhatsApp atau email). Berlaku {{ '72 jam' if issued.purpose == 'invite' else '30 menit' }} dan hanya bisa dipakai sekali.</p>
+  <div class="copy-row">
+    <input id="issued-link" type="text" readonly value="{{ issued.link }}" aria-label="Tautan untuk dokter">
+    <button class="upload-button" type="button" data-copy="#issued-link">Salin</button>
+  </div>
+  <p class="detector-hint" data-copy-status role="status"></p>
+</section>
+{% endif %}
+
+{% if just_disabled %}
+<section class="panel disabled-choice" aria-labelledby="disabled-title">
+  <h2 id="disabled-title">{{ just_disabled.full_name|doctor_name if just_disabled.full_name else just_disabled.email }} sudah dinonaktifkan</h2>
+  <p>Dokter ini tidak bisa masuk lagi, tetapi akun dan kasusnya masih tersimpan. Anda bisa membiarkannya nonaktif, mengaktifkannya lagi, atau menghapusnya permanen. Pilihan yang sama selalu ada di daftar dokter.</p>
+  <div class="choice-actions">
+    <a class="btn btn--dark" href="/admin/dokter">Biarkan nonaktif</a>
+    <form method="post" action="/admin/dokter/{{ just_disabled.id }}/status">
+      <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+      <input type="hidden" name="status" value="active">
+      <button type="submit" class="account-link">Aktifkan lagi</button>
+    </form>
+    <form method="post" action="/admin/dokter/{{ just_disabled.id }}/hapus" data-confirm="Hapus permanen akun {{ just_disabled.email }} beserta semua kasus dan citranya? Tindakan ini tidak bisa dibatalkan.">
+      <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+      <button type="submit" class="history-delete">Hapus permanen</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% set back = dict(page_query, halaman=paging.page)|urlencode %}
+{% set data = form or editing or {} %}
+<section class="panel admin-invite" aria-labelledby="invite-title">
+  <h2 id="invite-title">{{ 'Ubah data ' ~ editing.full_name|doctor_name if editing else 'Undang dokter' }}</h2>
+  <form method="post" action="{{ '/admin/dokter/' ~ editing.id ~ '/data?' ~ back if editing else '/admin/dokter' }}" class="admin-form">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <div class="field"><label for="full_name">Nama lengkap dan gelar</label>
+    <input id="full_name" name="full_name" required maxlength="120" placeholder="Contoh: Ratna Dewi, Sp.M" aria-describedby="name-help" value="{{ data.full_name }}"{% if editing %} autofocus{% endif %}>
+    <small class="muted" id="name-help">“dr.” ditambahkan otomatis. Cocokkan gelar spesialisnya dengan STR.</small></div>
+    <div class="field"><label for="specialty">Spesialisasi (opsional)</label>
+    <input id="specialty" name="specialty" maxlength="80" placeholder="Contoh: Spesialis mata, retina" value="{{ data.specialty }}"></div>
+    {% if editing %}
+    <div class="field"><label for="email">Email</label>
+    <input id="email" type="email" readonly aria-describedby="email-help" value="{{ editing.email }}">
+    <small class="muted" id="email-help">Dipakai untuk masuk, jadi tidak bisa diubah.</small></div>
+    {% else %}
+    <div class="field"><label for="email">Email</label>
+    <input id="email" name="email" type="email" required value="{{ data.email }}"></div>
+    {% endif %}
+    <div class="field"><label for="institution">Instansi (opsional)</label>
+    <input id="institution" name="institution" maxlength="160" value="{{ data.institution }}"></div>
+    <div class="field"><label for="str_number">Nomor STR (opsional)</label>
+    <input id="str_number" name="str_number" maxlength="40" value="{{ data.str_number }}"></div>
+    {% if editing %}
+    <div class="form-actions"><button class="upload-button" type="submit">Simpan data</button><a class="account-link" href="/admin/dokter?{{ back }}">Batal</a></div>
+    {% else %}
+    <button class="upload-button" type="submit">Buat tautan aktivasi</button>
+    {% endif %}
+  </form>
+</section>
+
+<section aria-labelledby="list-title">
+  <h2 class="dash-title" id="list-title">Daftar dokter</h2>
+  <form method="get" action="/admin/dokter" class="admin-search" role="search">
+    <label for="q">Cari dokter</label>
+    <div class="search-box">
+      {{ icon('search-outline') }}
+      <input id="q" name="q" type="search" value="{{ search }}" placeholder="Nama, email, instansi, atau STR" autocomplete="off" maxlength="100">
+    </div>
+    <button class="account-link" type="submit">Cari</button>
+    {% if search %}<a class="search-clear" href="/admin/dokter">Hapus pencarian</a>{% endif %}
+  </form>
+  {% if doctors %}
+  <div class="table-wrap">
+  <table class="data-table doctor-table">
+    <thead><tr><th scope="col">Dokter</th><th scope="col">Instansi</th><th scope="col" class="col-status">Status</th><th scope="col">Login terakhir</th><th scope="col" class="col-count">Kasus</th><th scope="col" class="col-actions">Tindakan</th></tr></thead>
+    <tbody>
+    {% for d in doctors %}
+      <tr>
+        <td><strong>{{ d.full_name|doctor_name if d.full_name else '—' }}</strong><br><span class="muted">{{ d.email }}{% if d.specialty %}<br>{{ d.specialty }}{% endif %}</span></td>
+        <td>{{ d.institution or '—' }}{% if d.str_number %}<br><span class="muted">STR {{ d.str_number }}</span>{% endif %}</td>
+        <td class="col-status"><span class="badge badge--{{ d.status }}">{{ {'invited': 'Diundang', 'active': 'Aktif', 'disabled': 'Nonaktif'}[d.status] }}</span></td>
+        <td>{{ d.last_login_at|datetime }}</td>
+        <td class="col-count">{{ d.case_count }}</td>
+        <td class="col-actions"><div class="table-actions">
+          <a class="account-link" href="/admin/dokter?{{ dict(page_query, halaman=paging.page, ubah=d.id)|urlencode }}" aria-label="Ubah data {{ d.full_name|doctor_name }}">Ubah data</a>
+          {% if d.status != 'disabled' %}
+          <form method="post" action="/admin/dokter/{{ d.id }}/tautan">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            <button type="submit" class="account-link">{{ 'Undang ulang' if d.status == 'invited' else 'Tautan reset' }}</button>
+          </form>
+          <form method="post" action="/admin/dokter/{{ d.id }}/status" data-confirm="Nonaktifkan {{ d.email }}? Semua sesinya langsung berakhir dan ia tidak bisa masuk. Akun dan kasusnya tetap tersimpan, dan bisa diaktifkan lagi.">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            <input type="hidden" name="status" value="disabled">
+            <button type="submit" class="account-link">Nonaktifkan</button>
+          </form>
+          {% else %}
+          <form method="post" action="/admin/dokter/{{ d.id }}/status">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            <input type="hidden" name="status" value="active">
+            <button type="submit" class="account-link">Aktifkan</button>
+          </form>
+          <form method="post" action="/admin/dokter/{{ d.id }}/hapus" data-confirm="Hapus permanen akun {{ d.email }}?{% if d.case_count %} {{ d.case_count }} kasus beserta citranya ikut terhapus.{% endif %} Tindakan ini tidak bisa dibatalkan. Riwayatnya tetap ada di log audit.">
+            <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+            <button type="submit" class="history-delete">Hapus permanen</button>
+          </form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {{ pagination(paging, "/admin/dokter", page_query, "dokter") }}
+  {% else %}
+  <p class="history-empty">{{ 'Tidak ada dokter yang cocok.' if search else 'Belum ada dokter. Undang dokter pertama di atas.' }}</p>
+  {% endif %}
+</section>
+{% endblock %}

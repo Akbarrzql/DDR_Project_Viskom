@@ -1,0 +1,52 @@
+{% extends "admin_base.html" %}
+{% from "_choices.html" import choices, date_card %}
+{% block title %}Pemeliharaan — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+{% if current.state != 'off' %}
+<section class="panel service-state is-{{ current.state }}" aria-labelledby="state-title">
+  <h2 id="state-title">{{ 'Pemeliharaan sedang berlangsung' if current.state == 'active' else 'Pemeliharaan terjadwal' }}</h2>
+  <dl>
+    <div><dt>Terdampak</dt><dd>{{ scopes[current.scope] }}</dd></div>
+    {% if start_label %}<div><dt>Mulai</dt><dd>{{ start_label }}</dd></div>{% endif %}
+    <div><dt>Selesai</dt><dd>{{ end_label or 'Sampai Anda akhiri' }}</dd></div>
+    <div><dt>Pesan</dt><dd>{{ current.message }}</dd></div>
+  </dl>
+  <form method="post" action="/admin/pemeliharaan/akhiri">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <button class="btn btn--dark" type="submit">{{ 'Akhiri sekarang dan buka layanan' if current.state == 'active' else 'Batalkan jadwal' }}</button>
+  </form>
+</section>
+{% else %}
+<section class="panel" aria-labelledby="service-title">
+  <h2 id="service-title">Tutup layanan sementara</h2>
+  <p class="admin-lede">Pengunjung atau dokter melihat halaman pemeliharaan, bukan galat. Panel admin tetap bisa dibuka.</p>
+  <form method="post" action="/admin/pemeliharaan" class="admin-form maintenance-form">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    {{ choices('audience', 'Siapa yang terdampak?', scopes, form.audience, {
+      'all': ('people', 'Semua layanan ditutup'),
+      'public': ('globe', 'Hanya Coba deteksi'),
+      'doctor': ('medkit', 'Hanya ruang kerja dokter')}) }}
+    {{ choices('when', 'Kapan mulai?', starts, form.when, {
+      'now': ('flash', 'Langsung ditutup setelah disimpan'),
+      'later': ('calendar', 'Pemberitahuan tampil dari sekarang')}) }}
+    <div class="start-later">
+      <fieldset class="date-picker" data-today="{{ today }}">
+        <legend>Tanggal mulai</legend>
+        <input name="start_date" type="date" value="{{ form.start_date }}" aria-label="Tanggal mulai">
+        {{ date_card() }}
+      </fieldset>
+      <div class="field"><label for="start_time">Jam mulai (WIB)</label>
+      <input id="start_time" name="start_time" type="time" value="{{ form.start_time }}"></div>
+    </div>
+    {{ choices('minutes', 'Selesai otomatis setelah', durations, form.minutes, {
+      '30': ('time', ''),
+      '60': ('time', ''),
+      '120': ('time', ''),
+      '0': ('power', '')}) }}
+    <div class="field"><label for="message">Pesan untuk pengguna</label>
+    <textarea id="message" name="message" maxlength="300" rows="2">{{ form.message }}</textarea></div>
+    <button class="upload-button" type="submit">Simpan pemeliharaan</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

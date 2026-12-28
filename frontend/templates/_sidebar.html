@@ -1,0 +1,23 @@
+{# Sidebar bersama untuk panel admin dan halaman dokter. items: (alamat, label, nama ikon, aktif); menu aktif memakai ikon penuh. Perilakunya di admin.js.
+   badges: alamat -> angka di ujung menu, diperbarui konsultasi.js. #}
+{% macro sidebar(home, name, items, user, on_account=false, badges={}) %}
+<dialog open class="admin-side" id="admin-side" aria-label="Menu {{ name }}">
+  <div class="side-head">
+    <a href="{{ home }}" class="site-brand">Fundus</a>
+    <button type="button" class="side-toggle" aria-label="Tutup menu" data-close>{{ icon('close-outline', 24) }}</button>
+  </div>
+  <nav aria-label="Navigasi {{ name }}">
+    {% for href, label, symbol, active in items %}
+    <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ icon(symbol if active else symbol ~ '-outline') }}{{ label }}{% if href in badges %}<b class="count-badge" data-consult-badge aria-label="{{ badges[href] }} pesan baru"{% if not badges[href] %} hidden{% endif %}>{{ badges[href] if badges[href] < 100 else '99+' }}</b>{% endif %}</a>
+    {% endfor %}
+  </nav>
+  <a class="side-account" href="{{ home }}/akun" title="Akun saya"{% if on_account %} aria-current="page"{% endif %}>
+    <i aria-hidden="true">{{ (user.full_name or user.email)|initials }}</i>
+    <span><strong>{{ (user.full_name|doctor_name if user.role == 'doctor' else user.full_name) or user.email }}</strong><small>{{ 'Administrator' if user.role == 'admin' else 'Dokter' }}</small></span>
+  </a>
+  <form method="post" action="/logout">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <button type="submit">{{ icon('log-out-outline') }}Keluar</button>
+  </form>
+</dialog>
+{% endmacro %}

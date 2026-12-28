@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Fundus — Kenali tanda kerusakan retina akibat diabetes{% endblock %}
+{% block body_class %}home marketing{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/workspace.css?v=ikon-5">
+  <link rel="stylesheet" href="/static/shell.css?v=biru-9">
+  <link rel="stylesheet" href="/static/home.css?v=ikon-3">
+{% endblock %}
+{% block navigation %}
+  <a href="/#beranda">Beranda</a>
+  <a href="/#tentang">Tentang</a>
+  <a href="/#lesi">Tanda di retina</a>
+  <a href="/#kalimat">Cari dengan kalimat</a>
+  <a href="/#alur">Cara kerja</a>
+  <a href="/coba">Coba deteksi</a>
+{% endblock %}
+
+{% block content %}
+<main id="beranda">
+  <section class="intro" aria-labelledby="hero-title">
+    <div class="wrap intro-grid">
+      <div class="intro-copy">
+        <h1 id="hero-title">Kenali <mark>kerusakan retina</mark><br> akibat <mark>diabetes</mark></h1>
+        <p>Diabetes bisa merusak retina, lapisan di belakang mata yang menangkap cahaya. Fundus memakai AI untuk menandai bagian foto retina yang perlu diperiksa dokter.</p>
+        <div class="actions">
+          <a class="primary" href="/coba">Coba deteksi {{ icon('arrow-forward-outline') }}</a>
+          <a class="secondary" href="#alur">{{ icon('play-circle-outline', 22) }} Cara kerja</a>
+        </div>
+      </div>
+      <div class="portrait">
+        <img class="exam" src="/static/fundus-hero-4k.webp" alt="Dokter memeriksa mata pasien dengan lampu celah" fetchpriority="high">
+        {% if samples %}
+        <button class="preview" aria-haspopup="dialog" aria-controls="gallery">
+          <img src="/api/public/samples/{{ samples[0].id }}/thumb" alt="">
+          Lihat contoh foto retina {{ icon('images-outline') }}
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <ul class="wrap highlights">
+    {% for symbol, title, note in [
+      ('scan','4 tanda dikenali','Dari titik merah sampai bercak putih'),
+      ('person','Tanpa akun','Siapa pun bisa langsung mencoba'),
+      ('time','Hapus otomatis','Foto yang Anda unggah dihapus dalam ' ~ settings.public_retention_minutes ~ ' menit') ] %}
+    <li>{{ icon(symbol, 26) }}<div><strong>{{ title }}</strong>{{ note }}</div></li>
+    {% endfor %}
+  </ul>
+
+  <section class="wrap split chapter" id="tentang">
+    <div>
+      <h2>Tentang Fundus</h2>
+      <p>Tanda kerusakan retina sering sangat kecil dan mudah terlewat. Fundus menunjukkan letaknya dengan kotak pada foto. Masyarakat bisa mencobanya untuk mengenal tanda-tanda itu, sedangkan dokter bisa memakainya untuk membantu memeriksa foto, lalu memperbaiki hasilnya.</p>
+      <a class="more" href="#cakupan">Yang perlu Anda ketahui {{ icon('arrow-forward-outline') }}</a>
+    </div>
+    <div>
+      <details><summary>Apa itu foto retina?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Foto bagian dalam belakang mata, disebut juga foto fundus. Foto ini diambil dengan kamera khusus, biasanya di klinik mata atau rumah sakit. Foto mata biasa dari ponsel tidak bisa dipakai di sini.</p></details>
+      <details><summary>Mengapa diabetes bisa merusak mata?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Gula darah yang tinggi dalam waktu lama merusak pembuluh darah kecil di retina. Dokter menyebutnya retinopati diabetik. Pada tahap awal sering tidak ada keluhan, jadi penyandang diabetes perlu memeriksakan mata secara rutin.</p></details>
+      <details><summary>Bagaimana cara membaca hasilnya?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Setiap kotak menandai bagian yang diduga bermasalah. Warna dan kode dua huruf menunjukkan jenis tandanya. Hasil tanpa kotak belum tentu berarti mata Anda sehat.</p></details>
+    </div>
+  </section>
+  <section id="lesi" class="tinted">
+    <div class="wrap chapter">
+      <h2>Empat tanda yang dicari Fundus</h2>
+      <p>Begini bentuknya pada foto retina asli. Kode dua huruf di bawah ini juga muncul pada hasil.</p>
+      <ul class="lesions">
+        {% for code, name, description in [
+          ('MA','Titik merah kecil','Pembuluh darah kecil yang menggembung. Istilah medis: mikroaneurisma.'),
+          ('HE','Bercak merah','Darah yang keluar dari pembuluh. Istilah medis: perdarahan retina.'),
+          ('EX','Bercak kuning','Endapan lemak dan protein dari pembuluh yang bocor. Istilah medis: eksudat keras.'),
+          ('SE','Bercak putih','Serabut saraf yang bengkak karena kurang aliran darah. Istilah medis: eksudat lunak.')] %}
+        <li data-label="{{ code }}">
+          <img src="/static/retina/{{ code|lower }}.webp" width="200" height="200" alt="" loading="lazy">
+          <h3>{{ name }} <b>{{ code }}</b></h3>{{ description }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  <section class="wrap chapter grounding" id="kalimat" aria-labelledby="grounding-title">
+    <div class="grounding-copy">
+      <h2 id="grounding-title">Tulis apa yang ingin dicari</h2>
+      <p>Dokter bisa menulis dengan kalimat biasa, misalnya “bercak kuning di kiri”. Fundus lalu hanya mencari tanda yang disebut, di bagian foto yang diminta.</p>
+      <p class="grounding-pick">Pilih contoh kalimat:</p>
+      <div class="prompt-examples" id="grounding-examples" role="group" aria-label="Contoh kalimat perintah">
+        {% for example in grounding_examples %}
+        <button type="button" data-index="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ example.query }}</button>
+        {% endfor %}
+      </div>
+      <p class="detector-hint">Fitur ini khusus untuk dokter. Di halaman <a href="/coba">Coba deteksi</a>, Fundus langsung mencari keempat tanda sekaligus.</p>
+    </div>
+    <figure class="grounding-figure" aria-labelledby="grounding-caption">
+      <p class="prompt-line" id="grounding-prompt" aria-live="polite"></p>
+      <div class="grounding-body">
+        <div class="grounding-read">
+          <p class="grounding-label">Yang dicari</p>
+          <ul class="grounding-chips" id="grounding-chips"></ul>
+        </div>
+        <svg class="grounding-map" id="grounding-map" viewBox="0 0 400 400" role="img" aria-label="Foto retina dengan kotak pada tanda yang diminta">
+          <defs>
+            <clipPath id="fov"><circle cx="200" cy="200" r="198"/></clipPath>
+            {# Tepi bagian yang dipudarkan dibuat lembut, tidak terpotong lurus #}
+            <linearGradient id="pudar-separuh_kiri" class="map-fade" gradientUnits="userSpaceOnUse" x1="196" y1="0" x2="244" y2="0"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_kanan" class="map-fade" gradientUnits="userSpaceOnUse" x1="204" y1="0" x2="156" y2="0"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_atas" class="map-fade" gradientUnits="userSpaceOnUse" x1="0" y1="196" x2="0" y2="244"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_bawah" class="map-fade" gradientUnits="userSpaceOnUse" x1="0" y1="204" x2="0" y2="156"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+          </defs>
+          <g id="map-scenes">
+            <image clip-path="url(#fov)" href="/static/retina/{{ grounding_examples[0].photo }}.webp" width="400" height="400"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption id="grounding-caption">Foto retina asli dari dataset DDR (Li dkk., 2019, CC BY-NC-SA 4.0), dipotong. Kotak pada contoh ini berasal dari dataset, bukan hasil AI.</figcaption>
+    </figure>
+    <script type="application/json" id="grounding-data">{{ grounding_examples|tojson }}</script>
+  </section>
+  <section class="wrap chapter split" id="alur">
+    <div>
+      <h2>Cara kerja Fundus</h2>
+      <p>Pilih alur sesuai kebutuhan Anda.</p>
+      <div class="switch" role="group" aria-label="Alur penggunaan" hidden>
+        <button aria-controls="public-flow" aria-pressed="true">Masyarakat</button>
+        <button aria-controls="doctor-flow" aria-pressed="false">Dokter</button>
+      </div>
+    </div>
+    <div>
+      <article id="public-flow">
+        <h3>Untuk masyarakat</h3>
+        <ol>
+          <li>Pilih foto contoh, atau unggah foto retina Anda dari klinik atau rumah sakit.</li>
+          <li>Tekan “Cari tanda kerusakan”, lalu tunggu sampai selesai.</li>
+          <li>Lihat bagian yang ditandai pada foto. Untuk memastikan kondisi mata Anda, periksakan ke dokter.</li>
+        </ol>
+        <a class="primary" href="/coba">Coba deteksi {{ icon('arrow-forward-outline') }}</a>
+      </article>
+      <article id="doctor-flow">
+        <h3>Untuk dokter</h3>
+        <ol>
+          <li>Buka tautan undangan dari admin untuk mengaktifkan akun, lalu masuk.</li>
+          <li>Unggah foto retina tanpa identitas pasien. Cari semua tanda sekaligus, atau tulis tanda yang ingin dicari.</li>
+          <li>Periksa hasilnya dan perbaiki kotak yang keliru, lalu tandai kasus sebagai sudah ditinjau.</li>
+        </ol>
+        <a class="primary" href="{{ '/dokter' if user and user.role == 'doctor' else '/login' }}">Ruang kerja dokter</a>
+      </article>
+    </div>
+  </section>
+  <section id="cakupan" class="tinted">
+    <div class="wrap chapter split">
+      <h2>Bukan pengganti dokter</h2>
+      <div>AI bisa keliru: ada tanda yang terlewat, ada juga yang salah ditandai. Fundus tidak menentukan penyakit, tingkat keparahan, atau pengobatan. Bila Anda menyandang diabetes atau penglihatan Anda berubah, periksakan mata ke dokter. Cara kami menjaga foto Anda dijelaskan dalam <a href="/privasi">kebijakan privasi</a>.</div>
+    </div>
+  </section>
+</main>
+{% if samples %}
+<dialog id="gallery" aria-labelledby="gallery-title">
+  <form method="dialog"><h2 id="gallery-title">Contoh foto retina</h2><button aria-label="Tutup galeri">{{ icon('close-outline', 24) }}</button></form>
+  <div aria-live="polite">
+    {% for sample in samples %}
+    <figure {% if not loop.first %}hidden{% endif %}>
+      <img src="/api/public/samples/{{ sample.id }}/image" loading="lazy" alt="{{ sample.title }}">
+      <figcaption>{{ sample.title }}<small>{{ sample.source_note }}</small></figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% if samples|length > 1 %}
+  <div class="controls">
+    <button aria-label="Sebelumnya">{{ icon('chevron-back-outline', 22) }}</button>
+    <output>1 / {{ samples|length }}</output>
+    <button aria-label="Selanjutnya">{{ icon('chevron-forward-outline', 22) }}</button>
+  </div>
+  {% endif %}
+</dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="/static/grounding.js?v=5" defer></script>
+<script nonce="{{ nonce }}">
+  const chooser = document.querySelector('.switch');
+  const choices = chooser.querySelectorAll('button');
+  function choose(selected) {
+    choices.forEach(button => {
+      button.setAttribute('aria-pressed', button === selected);
+      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== selected;
+    });
+  }
+  choices.forEach(button => button.addEventListener('click', () => choose(button)));
+  choose(choices[0]);
+  chooser.hidden = false;
+
+  const gallery = document.getElementById('gallery');
+  if (gallery) {
+    document.querySelector('.preview').onclick = () => gallery.showModal();
+    const slides = gallery.querySelectorAll('figure');
+    let current = 0;
+    gallery.querySelectorAll('.controls button').forEach((button, i) => {
+      button.onclick = () => {
+        slides[current].hidden = true;
+        current = (current + (i ? 1 : -1) + slides.length) % slides.length;
+        slides[current].hidden = false;
+        gallery.querySelector('output').value = (current + 1) + ' / ' + slides.length;
+      };
+    });
+  }
+</script>
+{% endblock %}

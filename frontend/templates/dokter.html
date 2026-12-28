@@ -1,0 +1,64 @@
+{% extends "doctor_base.html" %}
+{% from "_updates.html" import update_card, update_styles %}
+{% block title %}Dashboard dokter — Fundus{% endblock %}
+{% block head_extra %}{{ super() }}{{ update_styles() }}{% endblock %}
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <header class="demo-heading page-head dash-hero">
+      <div>
+        <h1>Halo, <mark>{{ request.state.user.full_name|doctor_name }}</mark></h1>
+        <p>Kasus di sini hanya terlihat oleh Anda. Sesi berakhir otomatis setelah 8 jam.</p>
+      </div>
+      <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi baru</a>
+    </header>
+
+    <div class="stats dash-stats">
+      {% for label, value, tone, symbol in [
+        ('Semua kasus', total, 'green', 'folder'),
+        ('Belum dianalisis', counts.get('pending', 0), 'amber', 'hourglass'),
+        ('Draf', counts.get('draft', 0), 'amber', 'pencil'),
+        ('Sudah ditinjau', counts.get('reviewed', 0), 'green', 'checkmark-circle')
+      ] %}
+      <div class="stat stat--{{ tone }}">
+        {{ icon(symbol, 24) }}
+        <div><p class="stat-label">{{ label }}</p><p class="stat-value">{{ value }}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="list-head">
+      <h2 class="dash-title">Kasus terakhir</h2>
+      <a class="history-link" href="/dokter/kasus">Lihat semua riwayat</a>
+    </div>
+    {% if recent %}
+    <ul class="history-list" aria-label="Lima kasus terakhir">
+      {% for case in recent %}
+      <li class="history-case">
+        <img src="{{ case.thumb_url }}" alt="" loading="lazy" width="80" height="60">
+        <div>
+          <strong>{{ case.title }}</strong>
+          <p>{{ case.patient_rm ~ ' · ' if case.patient_name }}Mata {{ eyes.get(case.eye, 'tidak diketahui')|lower }}{% if case.visit_date %} · Kunjungan {{ case.visit_date|visit_date }}{% endif %}</p>
+          <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_label }}</time>
+        </div>
+        <span class="history-status history-status--{{ case.status }}">{{ case.status_label }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>
+        <span class="history-actions"><a class="history-link" href="{{ case.review_url }}">Buka kasus</a></span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="history-empty">Belum ada kasus. Mulai dengan <a href="/dokter/kasus/baru">deteksi baru</a>.</p>
+    {% endif %}
+
+    {% if updates %}
+    <section class="dash-updates" aria-labelledby="updates-title">
+      <h2 class="dash-title" id="updates-title">Pembaruan untuk dokter</h2>
+      <ul class="update-list">
+        {% for post in updates %}{{ update_card(post) }}{% endfor %}
+      </ul>
+      <p><a class="history-link" href="/pembaruan">Semua pembaruan</a></p>
+    </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

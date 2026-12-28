@@ -54,6 +54,11 @@ def check_app(cfg: dict) -> list[str]:
         diff.append(f"hybrid_from: app {A.HYBRID_FROM} vs config {cfg['hybrid_from']}")
     if "sz800" in cfg["models"]["yolo"]["preds"] and (A.IMGSZ != 800 or "sz800" not in str(A.WEIGHTS)):
         diff.append(f"YOLO aplikasi: IMGSZ {A.IMGSZ}, WEIGHTS {A.WEIGHTS}")
+    # web Fundus (backend/) memakai threshold yang sama
+    from backend.inference import GDINO_THRESH, YOLO_800
+    for key, thr in (("yolo", YOLO_800.thresholds), ("gdino", GDINO_THRESH)):
+        if thr != cfg["models"][key]["thr"]:
+            diff.append(f"threshold {key}: backend {thr} vs config {cfg['models'][key]['thr']}")
     return diff
 
 

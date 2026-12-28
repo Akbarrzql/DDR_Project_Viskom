@@ -1,0 +1,86 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import patient_dialog, delete_button, delete_dialog, lesion_code, photo_status %}
+{% block title %}Pasien {{ patient.rm }} — Fundus{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/dokter/pasien"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua pasien</a>
+    {% set photos = namespace(n=0) %}{% for visit in visits %}{% set photos.n = photos.n + visit.photos|length %}{% endfor %}
+    <header class="demo-heading patient-card">
+      {% if patient.name %}<span class="patient-avatar" aria-hidden="true">{% for word in patient.name.split()[:2] %}{{ word[0]|upper }}{% endfor %}</span>{% endif %}
+      <div>
+        <h1>{{ 'Pasien' if not patient.name }} <mark>{{ patient.name or patient.rm }}</mark></h1>
+        <p>{{ patient.rm ~ ' · ' if patient.name }}Lahir {{ patient.birth_year }}{% if visits %} · {{ visits|length }} kunjungan{% if visits|length > 1 %} sejak {{ visits[-1].date|visit_date }}{% endif %}{% endif %}</p>
+      </div>
+      <span class="patient-actions">
+        <button class="account-link" type="button" data-open-dialog="patient-dialog">Ubah data</button>
+        {{ delete_button(patient, photos.n, visits|length, 'Hapus pasien', 'history-delete') }}
+      </span>
+    </header>
+
+    <div class="visits-head">
+      <h2>Riwayat kunjungan</h2>
+      <div class="head-actions">
+        {% if comparable %}<a class="btn btn--line" href="/dokter/pasien/{{ patient.id }}/bandingkan">Bandingkan kunjungan</a>{% endif %}
+        {% if visits %}<a class="btn btn--dark" href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a>{% endif %}
+      </div>
+    </div>
+    {% if visits %}
+    {% for visit in visits %}
+    <section class="visit" aria-label="Kunjungan {{ visit.date|visit_date }}">
+      <header>
+        <h3>{{ visit.date|visit_date }}</h3><span>{{ 'Kunjungan pertama' if loop.last and loop.length > 1 else visit.note }}</span>
+        {% if visit.photos.values()|rejectattr('status', 'equalto', 'reviewed')|list %}
+        <span class="visit-pdf-note">PDF tersedia setelah semua foto ditinjau</span>
+        {% else %}
+        <a class="account-link" href="/api/patients/{{ patient.id }}/export?tanggal={{ visit.date }}" download aria-label="Unduh laporan PDF kunjungan {{ visit.date|visit_date }}">{{ 'Unduh PDF kedua mata' if visit.photos|length > 1 else 'Unduh PDF' }}</a>
+        {% endif %}
+      </header>
+      <div class="visit-eyes">
+        {% for eye in ['right', 'left'] %}
+        {% set case = visit.photos.get(eye) %}
+        {% set eye_name = 'Mata ' ~ eyes[eye]|lower %}
+        {% if case %}
+        <article class="eye-card">
+          <img src="{{ case.thumb_url }}" alt="Foto retina {{ eye_name|lower }}" loading="lazy">
+          <div>
+            <header><h4>{{ eye_name }}</h4>{{ photo_status(case) }}</header>
+            {% if case.has_result and not case.counts.values()|sum %}
+            <p>Tidak ada lesi yang ditandai.</p>
+            {% elif case.has_result %}
+            <ul class="eye-counts" aria-label="Jumlah kotak per jenis lesi">
+              {% for code, name, _ in lesion_types %}<li{% if not case.counts[code] %} class="is-zero"{% endif %}>{{ lesion_code(code) }}<span>{{ name }}</span><b>{{ case.counts[code] }}</b></li>{% endfor %}
+            </ul>
+            {% else %}
+            <p>{{ 'Buka fotonya untuk memeriksa dan menyimpan hasil.' if case.status == 'draft' else 'Foto ini belum dideteksi.' }}</p>
+            {% endif %}
+            <a class="account-link" href="{{ case.review_url }}" aria-label="{{ eye_name }}, {{ visit.date|visit_date }}: {{ 'buka foto' if case.status == 'reviewed' else 'tinjau' if case.has_result else 'jalankan deteksi' }}">{{ 'Buka foto' if case.status == 'reviewed' else 'Tinjau sekarang' if case.has_result else 'Jalankan deteksi' }}</a>
+          </div>
+        </article>
+        {% else %}
+        <article class="eye-card eye-card--empty">
+          <span class="eye-blank" aria-hidden="true">{{ icon('eye-outline', 32) }}</span>
+          <div>
+            <header><h4>{{ eye_name }}</h4></header>
+            <p>Belum ada foto</p>
+            <a class="account-link" href="/dokter/kasus/baru?pasien={{ patient.id }}&amp;tanggal={{ visit.date }}" aria-label="Tambah foto {{ eye_name|lower }}, {{ visit.date|visit_date }}">Tambah foto</a>
+          </div>
+        </article>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    {% else %}
+    <div class="history-empty">
+      <p>Belum ada foto retina. Unggah fotonya untuk memulai deteksi pertama{{ ' ' ~ patient.name if patient.name }}.</p>
+      <a class="btn btn--dark" href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{{ patient_dialog(patient) }}
+{{ delete_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=7" defer></script>{% endblock %}

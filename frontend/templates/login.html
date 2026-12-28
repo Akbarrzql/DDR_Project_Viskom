@@ -1,0 +1,26 @@
+{% extends "account_base.html" %}
+{% block title %}Masuk — Fundus{% endblock %}
+{% block account_content %}
+    <h1 id="login-title">Masuk ke Fundus</h1>
+    <p>Gunakan akun dokter atau administrator Anda.</p>
+    {% set notices = {'aktif': 'Akun Anda sudah aktif. Silakan masuk.', 'reset': 'Kata sandi berhasil diubah. Silakan masuk.', 'keluar': 'Anda sudah keluar.'} %}
+    {% if request.query_params.get('status') in notices %}
+    <p class="account-notice" role="status">{{ notices[request.query_params.get('status')] }}</p>
+    {% endif %}
+    <form action="/login" method="post">
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+      <label for="email">Alamat email</label>
+      <div class="account-field">
+        {{ icon('mail-outline') }}
+        <input id="email" name="email" type="email" value="{{ email }}" required autocomplete="username" placeholder="nama@rumahsakit.id">
+      </div>
+      {{ password_field('password', 'Kata sandi') }}
+      <div class="account-buttons">
+        {{ submit('Masuk') }}
+      </div>
+      <p class="account-signup">Belum punya akun? <button class="help-link" type="button" aria-expanded="false" aria-controls="invite-help" hidden>Cara mendaftar</button></p>
+      <div class="help-text" id="invite-help">Hubungi administrator Fundus untuk meminta undangan akun dokter. Buka tautan aktivasi yang Anda terima, lalu buat kata sandi.</div>
+    </form>
+    <p class="guest-link"><a href="/coba">Coba deteksi tanpa akun {{ icon('chevron-forward-outline', 16) }}</a></p>
+{% endblock %}

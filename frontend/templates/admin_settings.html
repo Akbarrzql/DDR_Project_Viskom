@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block title %}Pengaturan — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+<section class="panel" aria-labelledby="settings-title">
+  <h2 id="settings-title">Pengaturan layanan</h2>
+  <form method="post" action="/admin/pengaturan" class="admin-form admin-form--settings">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <fieldset class="setting-group">
+      <legend>Demo publik</legend>
+      <div class="field"><label for="public_quota_per_hour">Kuota deteksi per IP per jam</label>
+      <input id="public_quota_per_hour" name="public_quota_per_hour" type="number" min="1" max="100" required value="{{ settings.public_quota_per_hour }}"></div>
+      <div class="field"><label for="public_queue_limit">Batas antrean deteksi publik</label>
+      <input id="public_queue_limit" name="public_queue_limit" type="number" min="1" max="200" required value="{{ settings.public_queue_limit }}"></div>
+      <div class="field"><label for="public_retention_minutes">Simpan citra publik (15–60 menit)</label>
+      <input id="public_retention_minutes" name="public_retention_minutes" type="number" min="15" max="60" required value="{{ settings.public_retention_minutes }}"></div>
+    </fieldset>
+    <fieldset class="setting-group">
+      <legend>Akun dokter</legend>
+      <label class="consent field--wide"><input type="checkbox" name="doctor_gdino_enabled" value="true"{% if settings.doctor_gdino_enabled %} checked{% endif %}> <span>Grounding DINO tersedia untuk dokter</span></label>
+    </fieldset>
+    <button class="upload-button" type="submit">Simpan pengaturan</button>
+    <p class="detector-hint">Ingin menutup layanan sementara? Buka <a href="/admin/pemeliharaan">Pemeliharaan</a>. Perubahan langsung berlaku tanpa restart dan tercatat di log audit.</p>
+  </form>
+</section>
+{% endblock %}

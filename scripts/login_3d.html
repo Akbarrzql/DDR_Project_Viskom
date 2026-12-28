@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- Sumber gambar frontend/static/login-3d.webp dan login-3d-beam.webp. Buka lewat server lokal, lalu simpan window.png dan window.beam (PNG transparan). -->
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import { THREE, V, M, mat, createStage, mesh, ball, box, limb, extrude, gear, person, arm } from "./fundus_3d.js";
+
+const { scene, png } = createStage(1800, 1800, V(0, 4.6, 21), V(0, 2.82, 0));
+const cyl = (r, h, material, x, y, z, parent = scene, top = r) => mesh(new THREE.CylinderGeometry(top, r, h, 64), material, parent, x, y, z);
+const tube = (points, r, material, parent = scene) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 60, r, 16), material, parent);
+
+M.green.color.set("#2450b8"); // cahaya dari atas membuat biru merek terlalu menyala di permukaan datar
+// Panggung: lantai bundar dan dinding lingkaran putih.
+const wall = cyl(3.05, 0.2, M.white, 0, 3.0, -1.75); wall.rotation.x = Math.PI / 2;
+cyl(3.3, 0.2, mat("#b9c9ee"), 0, -0.1, 0).scale.z = 0.62;
+
+// Meja dan bangku
+box(2.36, 0.13, 1.15, 0.06, M.green, scene, 0, 1.68, 0);
+cyl(0.08, 1.6, M.steel, 0, 0.82, -0.1); cyl(0.42, 0.09, M.ink, 0, 0.05, -0.1);
+for (const x of [-1.85, 1.85]) { cyl(0.5, 0.17, M.green, x, 0.96, -0.02); cyl(0.07, 0.9, M.steel, x, 0.46, -0.02); cyl(0.38, 0.09, M.ink, x, 0.05, -0.02); }
+
+// Pasien (kiri) dan dokter (kanan)
+const TURN = 1.22;
+const patient = person({ skin: M.skinA, hair: M.hair, shirt: M.amber, style: "short", seated: true });
+arm(patient, M.amber, M.skinA, V(-0.5, 2.24, 0), V(-0.72, 1.78, 0.3), V(-0.42, 1.88, 0.98));
+arm(patient, M.amber, M.skinA, V(0.5, 2.24, 0), V(0.72, 1.78, 0.3), V(0.36, 1.88, 1.0));
+patient.position.x = -1.85; patient.rotation.y = TURN; scene.add(patient);
+
+const doctor = person({ skin: M.skinC, hair: M.hair, shirt: M.white, style: "bun", pants: M.olive, seated: true });
+arm(doctor, M.white, M.skinC, V(-0.5, 2.24, 0), V(-0.72, 1.78, 0.3), V(-0.36, 1.88, 1.0));
+arm(doctor, M.white, M.skinC, V(0.5, 2.24, 0), V(0.74, 1.8, 0.35), V(0.36, 2.0, 1.12));
+const steth = [[-0.2, 2.58, -0.08], [-0.27, 2.45, 0.27], [-0.2, 2.08, 0.43], [0, 1.9, 0.46], [0.2, 2.08, 0.43], [0.27, 2.45, 0.27], [0.2, 2.58, -0.08]].map((p) => V(...p));
+tube(steth, 0.034, M.olive, doctor);
+tube([V(0, 1.9, 0.46), V(0.02, 1.7, 0.45)], 0.034, M.olive, doctor); ball(0.09, M.steel, doctor, 0.02, 1.64, 0.45, 1, 1, 0.5);
+doctor.position.x = 1.85; doctor.rotation.y = -TURN; scene.add(doctor);
+
+// Lampu celah: sandaran kepala, menara lampu, dan mikroskop
+box(1.25, 0.12, 0.62, 0.05, M.ink, scene, 0.02, 1.8, 0);
+for (const z of [-0.46, 0.46]) limb([V(-1.06, 1.76, z), V(-1.06, 2.7, z), V(-1.06, 3.78, z)], 0.035, M.ink, scene);
+limb([V(-1.06, 3.68, -0.46), V(-1.2, 3.68, 0), V(-1.06, 3.68, 0.46)], 0.06, M.green, scene);
+limb([V(-1.06, 2.62, -0.46), V(-1.28, 2.62, 0), V(-1.06, 2.62, 0.46)], 0.06, M.green, scene);
+cyl(0.1, 0.9, M.steel, 0.12, 2.25, 0); box(0.85, 0.12, 0.3, 0.05, M.steel, scene, -0.02, 2.66, 0);
+cyl(0.13, 1.15, M.cream, -0.34, 3.22, 0); cyl(0.17, 0.22, M.ink, -0.34, 3.86, 0);
+const port = cyl(0.085, 0.1, M.amber, -0.47, 3.24, 0.03); port.rotation.z = Math.PI / 2;
+cyl(0.08, 0.4, M.steel, 0.24, 2.86, 0);
+box(0.64, 0.42, 0.46, 0.12, M.green, scene, 0.3, 3.22, 0);
+ball(0.085, M.white, scene, 0.26, 3.22, 0.22, 1, 1, 0.45);
+for (const z of [-0.12, 0.12]) { const eye = cyl(0.085, 0.56, M.ink, 0.86, 3.25, z, scene, 0.105); eye.rotation.z = Math.PI / 2; }
+limb([V(0.5, 1.84, 0.36), V(0.5, 2.0, 0.36)], 0.035, M.ink, scene); ball(0.075, M.ink, scene, 0.5, 2.04, 0.36);
+
+// Gelembung dengan foto retina dan dua kotak penanda
+const bubble = new THREE.Group(); bubble.position.set(0, 5.0, -0.5); bubble.rotation.x = 0.06; scene.add(bubble);
+box(1.75, 1.42, 0.2, 0.09, M.cream, bubble, 0, 0, 0);
+const tail = mesh(new THREE.ConeGeometry(0.17, 0.36, 4), M.cream, bubble, 0.05, -0.82, 0); tail.rotation.x = Math.PI; tail.scale.z = 0.5;
+ball(0.56, mat("#e58b3a"), bubble, 0, 0, 0.1, 1, 1, 0.22);
+ball(0.1, mat("#ffe9ad"), bubble, -0.27, 0, 0.21, 1, 1, 0.3);
+const vessel = mat("#a63d22");
+for (const [y, k] of [[0.34, 1], [-0.34, 1], [0.13, 1.25], [-0.13, 1.25]])
+  tube([V(-0.25, y * 0.1, 0.225), V(-0.08, y * 0.72, 0.222), V(0.27 * k, y * 1.05, 0.2)], 0.014, vessel, bubble);
+for (const [x, y, w] of [[0.16, 0.19, 0.2], [0.2, -0.24, 0.16]])
+  for (const [dx, dy, sx, sy] of [[0, w / 2, w, 0], [0, -w / 2, w, 0], [w / 2, 0, 0, w], [-w / 2, 0, 0, w]])
+    box(sx + 0.026, sy + 0.026, 0.03, 0.012, M.white, bubble, x + dx, y + dy, 0.24);
+
+// Kartu uji baca, jam dinding, dan tanaman
+const chart = new THREE.Group(); chart.position.set(-1.75, 4.65, -1.55); scene.add(chart);
+box(0.92, 1.2, 0.09, 0.04, M.cream, chart, 0, 0, 0);
+const bar = (x, y, w, h) => box(w, h, 0.03, 0.012, M.ink, chart, x, y, 0.06);
+bar(-0.11, 0.3, 0.05, 0.32); for (const y of [0.435, 0.3, 0.165]) bar(0, y, 0.27, 0.05);
+for (const [y, n] of [[-0.05, 3], [-0.24, 4], [-0.4, 5]]) for (let i = 0; i < n; i++) bar((i - (n - 1) / 2) * (0.6 / n), y, 0.34 / n, 0.06);
+const clock = new THREE.Group(); clock.position.set(1.75, 4.75, -1.55); scene.add(clock);
+cyl(0.47, 0.12, M.green, 0, 0, 0, clock).rotation.x = Math.PI / 2; cyl(0.38, 0.14, M.cream, 0, 0, 0.01, clock).rotation.x = Math.PI / 2;
+limb([V(0, 0, 0.1), V(0, 0.13, 0.1), V(0, 0.25, 0.1)], 0.02, M.ink, clock); limb([V(0, 0, 0.1), V(0.08, -0.04, 0.1), V(0.17, -0.08, 0.1)], 0.02, M.ink, clock);
+const leaf = mat("#4bb43a"); // daun tetap hijau
+const plant = new THREE.Group(); plant.position.set(-2.85, 0, 0.45); scene.add(plant);
+cyl(0.2, 0.46, M.amber, 0, 0.23, 0, plant, 0.28); cyl(0.3, 0.1, M.amber, 0, 0.46, 0, plant);
+for (const [x, y, z, tilt] of [[0, 1.25, 0, 0], [-0.26, 0.95, 0.05, 0.75], [0.27, 1.0, 0.04, -0.75], [-0.17, 0.72, 0.16, 1.1], [0.19, 0.74, 0.15, -1.1]]) {
+  tube([V(0, 0.45, 0), V(x * 0.3, y * 0.7, z), V(x, y, z)], 0.018, leaf, plant);
+  ball(0.2, leaf, plant, x, y + 0.08, z, 0.55, 1.15, 0.3).rotation.z = tilt;
+}
+
+// Sinar dirender terpisah supaya halaman bisa menganimasikannya.
+const from = V(-0.5, 3.24, 0.03), to = V(-1.36, 3.25, 0.34), path = to.clone().sub(from);
+const light = new THREE.MeshBasicMaterial({ color: "#ffc34d", transparent: true, opacity: 0.8, depthWrite: false });
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.09, path.length(), 32, 1), light);
+beam.position.copy(from).lerp(to, 0.5); beam.quaternion.setFromUnitVectors(V(0, 1, 0), path.normalize());
+beam.visible = false; scene.add(beam);
+window.png = png();
+scene.traverse((o) => { if (o.material && o !== beam) o.material.colorWrite = false; }); // tetap menutupi sinar di belakangnya
+beam.visible = true;
+window.beam = png();
+</script>

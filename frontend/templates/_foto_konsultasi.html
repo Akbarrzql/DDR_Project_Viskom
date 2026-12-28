@@ -1,0 +1,10 @@
+{# Pilihan foto untuk dibagikan. Dipakai di formulir Minta pendapat dan dialog Bagikan foto; pencariannya di konsultasi.js. #}
+{% macro photo_picker(photos, selected='') %}
+<fieldset class="photo-picker" data-photo-picker data-selected="{{ selected }}">
+  <legend>Foto yang dibagikan</legend>
+  <input type="search" maxlength="80" aria-label="Cari foto menurut pasien" placeholder="Cari nama pasien atau nomor rekam medis" autocomplete="off" data-photo-search>
+  <div class="photo-options" data-photo-options></div>
+  <p class="picker-note" data-photo-note role="status"></p>
+  <script type="application/json" data-photo-data>{{ photos|tojson }}</script>
+</fieldset>
+{% endmacro %}

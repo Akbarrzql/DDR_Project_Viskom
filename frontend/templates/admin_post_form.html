@@ -1,0 +1,61 @@
+{% extends "admin_base.html" %}
+{% from "_choices.html" import choices, date_card %}
+{% block title %}{{ 'Ubah' if post else 'Tulis' }} pembaruan — Panel admin Fundus{% endblock %}
+{% block admin_content %}
+<a class="back-link" href="/admin/pembaruan"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua pembaruan</a>
+<section class="panel" aria-labelledby="post-title">
+  <h2 id="post-title">{{ 'Ubah pembaruan' if post else 'Tulis pembaruan' }}</h2>
+  <form method="post" action="/admin/pembaruan{% if post %}/{{ post.id }}{% endif %}" class="admin-form admin-form--wide">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <label for="title">Judul</label>
+    <input id="title" name="title" required maxlength="120" value="{{ form.title or '' }}">
+    {% if post %}<p class="field-hint">Alamat tetap /pembaruan/{{ post.slug }} walaupun judul diubah.</p>{% endif %}
+    <label for="summary">Ringkasan</label>
+    <textarea id="summary" name="summary" required maxlength="280" rows="2">{{ form.summary or '' }}</textarea>
+    <p class="field-hint">Satu atau dua kalimat. Tampil di halaman Pembaruan dan dashboard dokter.</p>
+    <label for="body_md">Isi lengkap (opsional)</label>
+    <textarea id="body_md" name="body_md" class="markdown-input" maxlength="20000">{{ form.body_md or '' }}</textarea>
+    <p class="field-hint">Kalau diisi, kartu pembaruan bisa dibuka untuk membaca selengkapnya. Kalau kosong, yang tampil hanya judul dan ringkasan. Didukung: ## judul, **tebal**, *miring*, daftar dengan -, dan [tautan](https://...). HTML dan gambar tidak dirender.</p>
+    <div class="publish">
+      <div class="publish-choices">
+        {{ choices('category', 'Kategori', categories, form.category, {
+          'feature': ('star', ''),
+          'model': ('cube', ''),
+          'maintenance': ('construct', ''),
+          'announcement': ('megaphone', '')}) }}
+        <p class="maintenance-hint">Pembaruan hanya kabar, layanan tetap terbuka. Untuk menutup layanan sementara, buka <a href="/admin/pemeliharaan">Pemeliharaan</a>.</p>
+        {{ choices('audience', 'Siapa yang bisa membaca?', audiences, form.audience, {
+          'public': ('globe', 'Pengunjung tanpa akun'),
+          'doctor': ('medkit', 'Khusus yang masuk'),
+          'all': ('people', 'Semua orang')}) }}
+        {{ choices('status', 'Status', statuses, form.status, {
+          'draft': ('create', 'Simpan dulu, belum tampil'),
+          'published': ('paper-plane', 'Tampil sesuai tanggal')}) }}
+        <label class="pin-switch"><input type="checkbox" role="switch" name="pinned" value="true"{% if form.pinned %} checked{% endif %}><span><strong>Sematkan di urutan teratas</strong>Selalu tampil di atas pembaruan lain</span></label>
+      </div>
+      <fieldset class="date-picker" data-today="{{ today }}" data-published="{{ 'yes' if post and post.published_at else '' }}">
+        <legend>Tanggal terbit</legend>
+        <input id="published_date" name="published_date" type="date" value="{{ form.published_date or '' }}" aria-label="Tanggal terbit">
+        {{ date_card() }}
+        <noscript><p class="field-hint">Kosongkan tanggal untuk terbit sekarang. Tanggal di masa depan membuat pembaruan terjadwal.</p></noscript>
+      </fieldset>
+    </div>
+    <div class="form-actions">
+      <button class="upload-button" type="submit">Simpan</button>
+      <a class="history-link" href="/admin/pembaruan">Batal</a>
+    </div>
+  </form>
+</section>
+{% if post %}
+<section class="preview-box" aria-labelledby="preview-title">
+  <h2 id="preview-title">Pratinjau isi tersimpan</h2>
+  <div class="update-body">{{ preview if form.body_md else 'Belum ada isi.' }}</div>
+</section>
+<section class="danger-zone" aria-label="Hapus pembaruan">
+  <form method="post" action="/admin/pembaruan/{{ post.id }}/hapus" data-confirm="Hapus pembaruan “{{ post.title }}”? Tindakan ini tidak bisa dibatalkan.">
+    <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+    <button type="submit" class="history-delete">Hapus pembaruan</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,188 @@
+/* Konsultasi antar dokter. Kartu, tombol, dan kolom isian mengikuti pasien.css dan scale.css. */
+.count-badge { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--brand-gold); color: #333; font-size: 12px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.count-badge[hidden] { display: none; }
+.admin-side nav .count-badge { margin-left: auto; }
+.page-doctor .admin-side nav a:nth-child(5) { margin-top: 0; }
+.page-doctor .admin-side nav a:nth-child(5)::before { content: none; }
+.presence { flex: none; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid #757575; border-radius: 50%; background: var(--surface); }
+.presence.is-on { border-color: var(--brand-blue); background: var(--brand-blue); }
+.page-doctor .availability { gap: 9px; padding-inline: 18px; font-weight: 600; cursor: pointer; }
+.switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 999px; background: #757575; transition: background .15s ease; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; transition: translate .15s ease; }
+[aria-checked="true"] > .switch { background: var(--brand-blue); }
+[aria-checked="true"] > .switch::after { translate: 16px; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+.page-doctor .availability:hover { border-color: var(--brand-blue); background: var(--soft-blue); color: var(--ink); }
+
+/* Daftar */
+.consult-request, .consult-chosen { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-bottom: 16px; padding: 16px 20px; border-radius: 14px; background: var(--soft-blue); }
+:is(.consult-request, .consult-chosen) > img { flex: none; width: 84px; height: 84px; border-radius: 10px; object-fit: cover; background: black; }
+.consult-request > div:not(.request-actions) { flex: 1 1 300px; min-width: 0; }
+.request-tag { color: var(--brand-blue); font-size: 14px; font-weight: 700; }
+.consult-request h2 { margin: 1px 0 2px; font-size: 17px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.consult-request h2 a { color: var(--ink); text-decoration: none; }
+.consult-request h2 a:hover { color: var(--brand-blue); text-decoration: underline; text-underline-offset: 3px; }
+.consult-request p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.request-actions { display: flex; gap: 10px; }
+.consult-request .dialog-error { flex-basis: 100%; }
+.consult-request .dialog-error:empty { display: none; }
+.consult-chosen > img { width: 56px; height: 56px; }
+.consult-chosen p { flex: 1 1 260px; margin: 0; font-size: 14px; }
+.consult-chosen strong { display: block; font-size: 15px; }
+.page-doctor main :is(#ukuran, .visits-head) .filter-link { min-height: 38px; padding: 7px 16px; }
+.visits-head { margin-top: 28px; }
+.patient-card + .visits-head { margin-top: 0; }
+.consult-list { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); list-style: none; }
+.consult-list li + li { border-top: 1px solid var(--border); }
+.consult-list a { display: flex; align-items: center; gap: 14px; padding: 13px 20px; color: var(--ink); text-decoration: none; }
+.consult-list a:hover { background: var(--tint); }
+.consult-list a:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: -3px; }
+:is(.consult-list, .peer-card, .chosen-peer) .patient-avatar { width: 44px; height: 44px; font-size: 15px; }
+.consult-line { flex: 1; min-width: 0; }
+.consult-line > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.consult-line strong { font-size: 16px; }
+.consult-line span, .consult-side time { color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 14px; }
+.consult-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.consult-side time { font-size: 13px; }
+.consult-side .history-status { margin: 0; }
+
+/* Pilih dokter */
+.peer-section { margin-top: 32px; scroll-margin-top: 20px; }
+.peer-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+.peer-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.peer-head p { margin: 2px 0 0; font-size: 14px; }
+.peer-search { position: relative; flex: 0 1 380px; min-width: min(100%, 280px); }
+.peer-search svg { display: block; }
+.peer-search > svg { position: absolute; top: 13px; left: 14px; color: var(--brand-blue); pointer-events: none; }
+.peer-search input[type="search"] { box-sizing: border-box; width: 100%; height: 45px; margin: 0; padding: 0 44px 0 42px; border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--surface)); border-radius: 10px; outline: 0; appearance: none; background: var(--surface); color: var(--ink); font: 400 16px/1.4 "Nunito Sans", sans-serif; text-overflow: ellipsis; }
+.peer-search input[type="search"]:hover { border-color: var(--brand-blue); }
+.peer-search input[type="search"]:focus { border-color: var(--brand-blue); box-shadow: 0 0 0 3px var(--soft-blue); }
+.peer-search input::-webkit-search-cancel-button { display: none; }
+.peer-search .peer-clear { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.peer-search .peer-clear[hidden] { display: none; }
+.peer-search .peer-clear:hover { background: var(--soft-blue); color: var(--brand-blue); }
+.peer-search .peer-clear:focus-visible { outline: 2px solid var(--brand-blue); }
+#peer-results { transition: opacity .12s ease; }
+#peer-results[aria-busy="true"] { opacity: .55; }
+.peer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.peer-card { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.peer-card > div { display: flex; gap: 14px; }
+.peer-card > div > div { min-width: 0; }
+.peer-card .patient-avatar { background: var(--deep); color: white; }
+.peer-card h3 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.peer-card p { margin: 0; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 14px; overflow-wrap: anywhere; }
+.peer-card .peer-status { display: flex; align-items: center; gap: 7px; margin-top: 4px; color: var(--ink); font-weight: 600; }
+
+/* Minta pendapat */
+.consult-new { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+@media (min-width: 1000px) { .consult-new { grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); } }
+.field-title, .photo-picker legend { display: block; margin-bottom: 6px; padding: 0; font-size: 14px; font-weight: 600; }
+.chosen-peer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; border-radius: 10px; background: var(--tint); }
+.chosen-peer p { flex: 1 1 120px; min-width: 0; margin: 0; }
+.chosen-peer p > * { display: block; overflow-wrap: anywhere; }
+.chosen-peer p span { font-size: 14px; }
+.photo-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.photo-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+:is(.visit-form, .form-dialog) label.photo-option { position: relative; display: block; margin: 0; overflow: hidden; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); font-weight: 400; cursor: pointer; }
+:is(.visit-form, .form-dialog) label.photo-option:hover { border-color: color-mix(in srgb, var(--brand-blue) 55%, var(--surface)); }
+:is(.visit-form, .form-dialog) label.photo-option:has(:checked) { border-color: var(--brand-blue); background: var(--soft-blue); }
+.photo-option:has(:focus-visible) { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
+.photo-option input { position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; margin: 0; accent-color: var(--brand-blue); }
+.photo-option img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: black; }
+.photo-option > span { display: block; padding: 8px 12px 10px; }
+.photo-option span > * { display: block; white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+.photo-option strong { font-size: 15px; }
+.picker-note { margin: 10px 0 0; font-size: 14px; }
+.picker-note:empty { display: none; }
+.visit-form textarea, .form-dialog textarea { display: block; line-height: 1.5; resize: vertical; }
+.visit-form label.share-name { display: flex; align-items: flex-start; gap: 12px; margin: 0; font-weight: 400; cursor: pointer; }
+.visit-form .share-name input:not([type=radio], [type=file], [type=hidden]) { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--brand-blue); }
+.share-name strong { display: block; font-size: 15px; }
+.visit-form .dialog-actions { margin-top: 0; }
+.share-preview { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 14px; background: var(--soft-blue); }
+.share-preview h2 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.share-preview p { margin: 0; font-size: 14px; }
+.share-photo { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: black; color: white; }
+.share-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.share-photo :is(img, p)[hidden], #share-facts[hidden] { display: none; }
+#share-facts > * { display: block; overflow-wrap: anywhere; }
+#share-detail { font-size: 14px; }
+.share-preview .share-question { padding: 12px 14px; border-radius: 10px; background: var(--surface); font-size: 15px; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Ruang percakapan */
+.room { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+#room-error { margin-bottom: 14px; }
+#room-error:empty { display: none; }
+.chat, .room-photo { box-sizing: border-box; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.chat { display: flex; flex-direction: column; height: clamp(380px, 70vh, 640px); overflow: hidden; }
+@media (min-width: 1000px) {
+  .room { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); align-items: start; }
+  .chat { height: clamp(440px, calc(100vh - 230px), 720px); }
+}
+.chat-log { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.chat-log > :first-child { margin-top: auto; }  /* percakapan pendek menempel ke bawah, dekat kolom tulis */
+.chat-log:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+:is(.chat-day, .chat-event) { align-self: center; margin: 0; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 13px; text-align: center; }
+.chat-event { padding: 5px 14px; border-radius: 999px; background: var(--tint); }
+.bubble { align-self: flex-start; box-sizing: border-box; max-width: min(82%, 520px); padding: 9px 14px; border-radius: 14px 14px 14px 4px; background: var(--tint); font-size: 15px; }
+.bubble.is-mine { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--brand-blue); color: white; }
+.bubble p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bubble time { display: block; margin-top: 2px; font-size: 12px; text-align: right; }
+.bubble .bubble-gone { padding: 8px 12px; border: 1px dashed currentcolor; border-radius: 9px; font-size: 14px; }
+.bubble-photo { display: flex; align-items: center; gap: 12px; width: 100%; margin: 2px 0; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); font: 400 14px/1.4 "Nunito Sans", sans-serif; text-align: left; cursor: pointer; }
+.bubble-photo:hover { background: var(--soft-blue); }
+.bubble-photo:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
+.bubble-photo img { flex: none; width: 58px; height: 58px; border-radius: 7px; object-fit: cover; background: black; }
+.bubble-photo span > * { display: block; }
+:is(.bubble-photo, .bubble-gone) + p { margin-top: 8px; }
+.chat-form { display: flex; align-items: flex-end; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
+.chat-form textarea { flex: 1; box-sizing: border-box; min-width: 0; height: 46px; min-height: 46px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--surface)); border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 16px/1.5 "Nunito Sans", sans-serif; resize: none; }
+.chat-form textarea:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 0; border-color: var(--brand-blue); }
+.chat-attach { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--surface)); border-radius: 8px; background: var(--surface); color: var(--brand-blue); cursor: pointer; }
+.chat-attach:hover { border-color: var(--brand-blue); background: var(--soft-blue); }
+.chat-attach:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
+.chat-note { margin: 0; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--tint); font-size: 14px; }
+.chat-note a { color: var(--brand-blue); font-weight: 700; }
+.chat-note p { margin: 0; }
+.consult-summary { max-height: 120px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.chat-answer p { flex: 1 1 200px; font-weight: 600; }
+.room-photo { padding: 16px; }
+.room-photo header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-bottom: 8px; }
+.room-photo h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.room-photo .box-toggle { gap: 8px; min-height: 38px; font-size: 14px; }
+.room-photo .box-toggle input { width: 18px; height: 18px; }
+.room-stage { overflow: hidden; border-radius: 10px; }
+.room-counts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; }
+.room-counts li { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+.room-state { margin: 10px 0 0; font-size: 14px; }
+.room-state:empty { display: none; }
+.room-shared { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14px; }
+.room-shared strong { overflow-wrap: anywhere; }
+.room-shared p { margin: 0; }
+.room-shared .account-link { margin-top: 8px; }
+.room-photo-empty { display: grid; place-items: center; align-content: center; gap: 10px; min-height: 220px; border-radius: 10px; background: var(--tint); color: var(--brand-blue); text-align: center; }
+.room-photo-empty[hidden] { display: none; }
+.room-photo-empty p { margin: 0; padding: 0 16px; color: var(--ink); font-size: 14px; }
+.share-dialog { width: min(640px, calc(100% - 32px)); }
+.form-dialog .photo-picker { margin-top: 12px; }
+.share-dialog .photo-options { max-height: 46vh; padding: 4px; overflow-y: auto; }
+
+/* Di halaman kasus */
+.case-consults { margin: 0 0 12px; padding: 0; list-style: none; }
+.case-consults li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.case-consults li:first-child { padding-top: 0; }
+.case-consults a { color: var(--brand-blue); font-weight: 700; }
+.case-consults p { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.page-doctor .ask-peer { width: 100%; margin-bottom: 16px; white-space: normal; }
+
+@media (max-width: 600px) {
+  .request-actions, .request-actions .btn { flex: 1 1 100%; }
+  .request-actions .btn { flex-basis: 0; }
+  .page-head form, .page-doctor .availability { width: 100%; }
+  .consult-list a { padding-inline: 14px; }
+  .photo-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .visit-form .dialog-actions .btn { flex: 1; }
+  .patient-card > .account-link { width: 100%; }
+  .chat-form .btn { padding-inline: 16px; }
+}

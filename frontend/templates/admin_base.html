@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body_class %}page-doctor page-admin has-side marketing{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/updates.css?v=biru-9">
+<link rel="stylesheet" href="/static/shell.css?v=biru-9">
+<link rel="stylesheet" href="/static/doctor.css?v=ikon-6">
+<link rel="stylesheet" href="/static/admin.css?v=ikon-3">
+{% endblock %}
+{% set menu = [
+  ('dasbor', 'Dashboard', 'grid'),
+  ('dokter', 'Dokter', 'person'),
+  ('pembaruan', 'Pembaruan', 'newspaper'),
+  ('galeri', 'Galeri contoh', 'images'),
+  ('pemeliharaan', 'Pemeliharaan', 'construct'),
+  ('pengaturan', 'Pengaturan', 'settings'),
+  ('audit', 'Log audit', 'time')
+] %}
+{% block site_header %}
+{% from "_sidebar.html" import sidebar %}
+{% set items = [] %}
+{% for key, label, symbol in menu %}{% set _ = items.append(('/admin' if key == 'dasbor' else '/admin/' ~ key, label, symbol, section == key)) %}{% endfor %}
+{{ sidebar('/admin', 'admin', items, user, section == 'akun') }}
+{% endblock %}
+{% block content %}
+<main class="demo admin">
+  <div class="container">
+    <header class="admin-head">
+      <button type="button" class="side-toggle" aria-controls="admin-side" aria-haspopup="dialog" aria-label="Buka menu">{{ icon('menu-outline', 24) }}</button>
+      <h1>{% for key, label, symbol in menu if section == key %}{{ label }}{% endfor %}{% if section == 'akun' %}Akun saya{% endif %}</h1>
+      {% block head_action %}{% endblock %}
+    </header>
+    {% if message %}<p class="account-notice" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+    {% block admin_content %}{% endblock %}
+    <p class="admin-policy">Sesi berakhir setelah 2 jam tanpa aktivitas. Admin tidak dapat membuka citra kasus dokter.</p>
+  </div>
+</main>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="/static/admin.js?v=side-12" defer></script>{% endblock %}

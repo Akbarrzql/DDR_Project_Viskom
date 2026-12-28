@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sedang pemeliharaan — Fundus{% endblock %}
+{% block service_notice %}{% endblock %}
+{% block site_header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<main class="service-closed" data-closed="{{ area }}">
+  <div class="closed-copy">
+    <h1>Sedang <mark>pemeliharaan</mark></h1>
+    <p>{{ current.message }}</p>
+    {% if current.end %}<p class="closed-until">{{ until }}</p>{% endif %}
+    {% if area == 'doctor' %}<p class="closed-note">Kasus dan kotak yang sudah Anda simpan tetap aman.</p>{% endif %}
+    <div class="closed-actions">
+      <a class="btn" href="/">Ke Beranda</a>
+      {% if area == 'doctor' %}
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ request.state.user.csrf }}"><button type="submit" class="history-link">Keluar</button></form>
+      {% endif %}
+    </div>
+  </div>
+  <img class="maintenance-art" src="/static/maintenance-3d.webp?v=2" width="1600" height="871" alt="Ilustrasi 3D tiga teknisi memperbaiki komputer">
+</main>
+{% endblock %}

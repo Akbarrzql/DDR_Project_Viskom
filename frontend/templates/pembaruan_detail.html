@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_updates.html" import update_styles %}
+{% block title %}{{ post.title }} — Pembaruan Fundus{% endblock %}
+{# Halaman baca: tanpa navbar, cukup tautan kembali. #}
+{% block site_header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block head_extra %}{{ update_styles() }}{% endblock %}
+{% block content %}
+<main class="demo">
+  <article class="container narrow-page">
+    <a class="back-link" href="/pembaruan"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua pembaruan</a>
+    <header class="demo-heading">
+      <p class="update-meta">
+        <span class="update-tag{% if post.category == 'maintenance' %} update-tag--maintenance{% endif %}">{{ post_categories[post.category] }}</span>
+        <time datetime="{{ post.published_at|date_input }}">{{ post.published_at|date }}</time>
+        {% if post.audience == 'doctor' %}<span>Khusus dokter</span>{% endif %}
+      </p>
+      <h1>{{ post.title }}</h1>
+      <p>{{ post.summary }}</p>
+    </header>
+    {% if post.body_md %}<div class="update-body">{{ body }}</div>{% endif %}
+  </article>
+</main>
+{% endblock %}

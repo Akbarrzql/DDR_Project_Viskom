@@ -1,0 +1,54 @@
+{% extends "doctor_base.html" %}
+{% from "_foto_konsultasi.html" import photo_picker %}
+{% block title %}Minta pendapat — Fundus{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/dokter/konsultasi"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua konsultasi</a>
+    <header class="demo-heading">
+      <h1>Minta <mark>pendapat</mark></h1>
+      <p>Pilih satu foto dan tulis pertanyaannya. Rekan Anda hanya melihat yang Anda bagikan.</p>
+    </header>
+
+    {% if photos %}
+    <div class="consult-new">
+      <form class="visit-form" id="consult-form" data-doctor="{{ peer.id }}" novalidate>
+        <div>
+          <span class="field-title">Dokter tujuan</span>
+          <div class="chosen-peer">
+            <span class="patient-avatar" aria-hidden="true">{{ peer.name|initials }}</span>
+            <p><strong>{{ peer.name }}</strong><span>{{ peer.field }} · {{ 'Tersedia' if peer.available else 'Sedang tidak aktif' }}</span></p>
+            <a class="account-link" href="/dokter/konsultasi{% if selected %}?kasus={{ selected }}{% endif %}#pilih-dokter" data-change-peer>Ganti</a>
+          </div>
+        </div>
+        {{ photo_picker(photos, selected) }}
+        <div>
+          <label for="question">Pertanyaan Anda</label>
+          <textarea id="question" rows="3" maxlength="{{ max_question }}" placeholder="Contoh: Bercak merah di bagian bawah ini perdarahan atau pembuluh yang bersilangan?"></textarea>
+        </div>
+        <label class="share-name"><input type="checkbox" id="hide-name" checked><span><strong>Sembunyikan nama pasien</strong>Rekan Anda hanya melihat mata, tanggal foto, dan tahun lahir. Jangan tulis nama pasien di pertanyaan.</span></label>
+        <p class="dialog-error" id="consult-error" role="alert"></p>
+        <div class="dialog-actions">
+          <a class="btn btn--line" href="/dokter/konsultasi">Batal</a>
+          <button class="btn btn--dark" type="submit">Kirim permintaan</button>
+        </div>
+      </form>
+
+      <section class="share-preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Yang dilihat {{ peer.name }}</h2>
+        <div class="share-photo"><img id="share-image" alt="Foto retina yang akan dibagikan" hidden><p id="share-empty">Pilih foto dulu</p></div>
+        <div id="share-facts" hidden><strong id="share-name"></strong><span id="share-detail"></span></div>
+        <p class="share-question" id="share-question"></p>
+        <p>Kotak yang tersimpan ikut terlihat. Dokter tujuan bisa melihat dan membalas, tidak bisa mengubah kotak. Aksesnya berakhir saat konsultasi Anda selesaikan.</p>
+      </section>
+    </div>
+    {% else %}
+    <div class="history-empty">
+      <p>Belum ada foto yang bisa dibagikan. Unggah foto retina pasien dulu, lalu minta pendapat.</p>
+      <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi baru</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

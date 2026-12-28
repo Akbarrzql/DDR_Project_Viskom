@@ -1,0 +1,84 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import lesion_code, photo_status %}
+{% block title %}Bandingkan kunjungan {{ patient.rm }} — Fundus{% endblock %}
+
+{% macro photo(side, label, field, dates) %}
+{% set case = comparison[side] %}
+<figure class="compare-photo">
+  <figcaption>
+    <label for="compare-{{ field }}">{{ label }}</label>
+    {{ photo_status(case) }}
+    <span class="compare-date"><select id="compare-{{ field }}" name="{{ field }}">
+      {% for day in dates %}<option value="{{ day }}"{% if day == case.visit_date %} selected{% endif %}>{{ day|visit_date }}</option>{% endfor %}
+    </select></span>
+    <a class="account-link" href="{{ case.review_url }}" aria-label="Buka foto {{ case.visit_date|visit_date }}">Buka foto</a>
+  </figcaption>
+  <div class="compare-stage">
+    <svg viewBox="0 0 {{ case.width }} {{ case.height }}" role="img" aria-label="Foto retina mata {{ eyes[case.eye]|lower }}, {{ case.visit_date|visit_date }}, {{ case.boxes|length }} kotak">
+      <image href="{{ case.image_url }}" width="{{ case.width }}" height="{{ case.height }}"/>
+      {# Lesi beberapa piksel saja akan tertutup garisnya sendiri, jadi bingkainya dilonggarkan seperti di pratinjau kasus. #}
+      {% set least = case.width * 0.02 %}
+      <g class="compare-boxes">{% for box in case.boxes %}{% set x1, y1, x2, y2 = box.bbox %}{% set w = [x2 - x1, least]|max %}{% set h = [y2 - y1, least]|max %}<rect data-label="{{ box.label }}" x="{{ ((x1 + x2 - w) / 2)|round(1) }}" y="{{ ((y1 + y2 - h) / 2)|round(1) }}" width="{{ w|round(1) }}" height="{{ h|round(1) }}"/>{% endfor %}</g>
+    </svg>
+  </div>
+</figure>
+{% endmacro %}
+
+{% block content %}
+{% set eye_name = 'mata ' ~ eyes[comparison.eye]|lower %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/dokter/pasien/{{ patient.id }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> {{ patient.name or 'Pasien ' ~ patient.rm }}</a>
+    <header class="demo-heading">
+      <h1>Bandingkan <mark>kunjungan</mark></h1>
+      <p>{{ patient.name ~ ' · ' if patient.name else 'Pasien ' }}{{ patient.rm }} · Lahir {{ patient.birth_year }}</p>
+    </header>
+
+    <div class="compare-tools">
+      <nav class="filter-row" aria-label="Pilih mata">
+        {% for slug, code in eye_slugs.items() %}<a class="filter-link" href="?mata={{ slug }}"{% if code == comparison.eye %} aria-current="page"{% endif %}>Mata {{ slug }}</a>{% endfor %}
+      </nav>
+      {% if comparison.ready %}<label class="box-toggle"><input type="checkbox" id="show-boxes" checked> Tampilkan kotak</label>{% endif %}
+    </div>
+
+    {% if comparison.ready %}
+    {% for side in ['older', 'newer'] if comparison[side].status != 'reviewed' %}
+    {% set case = comparison[side] %}
+    <div class="compare-warning" role="note">
+      <p><strong>Foto {{ case.visit_date|visit_date }} {{ 'belum ditinjau' if case.has_result else 'belum punya hasil tersimpan' }}.</strong> {{ 'Jumlahnya masih bisa berubah setelah Anda periksa.' if case.has_result else 'Jumlah lesinya belum bisa dibandingkan.' }}</p>
+      <a class="account-link" href="{{ case.review_url }}">{{ 'Tinjau foto ini' if case.has_result else 'Buka foto ini' }}</a>
+    </div>
+    {% endfor %}
+
+    <form class="compare-form" method="get" data-auto-submit>
+      {% for slug, code in eye_slugs.items() if code == comparison.eye %}<input type="hidden" name="mata" value="{{ slug }}">{% endfor %}
+      {{ photo('older', 'Kunjungan lama', 'lama', comparison.older_dates) }}
+      {{ photo('newer', 'Kunjungan baru', 'baru', comparison.newer_dates) }}
+      <noscript><button class="btn btn--dark" type="submit">Bandingkan</button></noscript>
+    </form>
+
+    <section aria-labelledby="count-title">
+      <h2 class="visits-title" id="count-title">Jumlah kotak, {{ eye_name }}</h2>
+      <div class="table-box">
+        <table class="count-table">
+          <thead><tr><th scope="col">Jenis lesi</th><th scope="col">{{ comparison.older.visit_date|visit_short }}</th><th scope="col">{{ comparison.newer.visit_date|visit_short }}</th><th scope="col">Selisih</th></tr></thead>
+          <tbody>
+            {% for row in comparison.rows %}
+            <tr>
+              <th scope="row">{{ lesion_code(row.code) }}{% for code, name, _ in lesion_types if code == row.code %}{{ name }}{% endfor %}</th>
+              {% for side in ['older', 'newer'] %}<td>{% if row[side] is none %}<span class="unknown">{{ 'Tidak dicari' if comparison[side].has_result else 'Belum ada' }}</span>{% else %}{{ row[side] }}{% endif %}</td>{% endfor %}
+              <td><strong>{% if row.delta is none %}—{% elif row.delta > 0 %}+{{ row.delta }}{% elif row.delta < 0 %}−{{ -row.delta }}{% else %}Tetap{% endif %}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="count-note">Selisih adalah hitungan kotak, bukan kesimpulan medis. Jumlahnya juga bisa berbeda karena foto lebih buram atau diambil dari sudut lain. Penilaian tetap pada dokter.</p>
+    </section>
+    {% else %}
+    <p class="history-empty">{{ 'Baru ada satu foto' if comparison.dates else 'Belum ada foto' }} {{ eye_name }}. Perlu dua kunjungan untuk membandingkan. <a href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a></p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=7" defer></script>{% endblock %}

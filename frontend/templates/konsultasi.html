@@ -1,0 +1,116 @@
+{% extends "doctor_base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_updates.html" import update_styles %}
+{% block title %}Konsultasi — Fundus{% endblock %}
+{% block head_extra %}{{ super() }}{{ update_styles() }}{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <header class="demo-heading page-head">
+      <div>
+        <h1>Konsultasi <mark>dokter</mark></h1>
+        <p>Minta pendapat rekan dokter tentang foto retina. Bukan untuk keadaan darurat.</p>
+      </div>
+      <form method="post" action="/dokter/konsultasi/status">
+        <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
+        <input type="hidden" name="tersedia" value="{{ '0' if available else '1' }}">
+        <button class="btn btn--line availability" type="submit" role="switch" aria-checked="{{ 'true' if available else 'false' }}" title="{{ 'Klik bila sedang tidak bisa menerima konsultasi' if available else 'Klik untuk menerima konsultasi lagi' }}">Menerima konsultasi<i class="switch" aria-hidden="true"></i></button>
+      </form>
+    </header>
+
+    {% if case %}
+    <aside class="consult-chosen">
+      <img src="{{ case.thumb_url }}" alt="">
+      <p><strong>{{ case.name }}, {{ case.eye|lower }}, {{ case.date }}</strong>Pilih dokter di bawah untuk dimintai pendapat tentang foto ini.</p>
+      <a class="account-link" href="/dokter/konsultasi">Batal</a>
+    </aside>
+    {% endif %}
+
+    {% for item in requests %}
+    <section class="consult-request" aria-label="Permintaan dari {{ item.other.name }}">
+      {% if item.photo %}<img src="{{ item.photo.thumb_url }}" alt="Foto retina yang dibagikan">{% endif %}
+      <div>
+        <span class="request-tag">Permintaan masuk</span>
+        <h2><a href="{{ item.url }}">{{ item.other.name }} meminta pendapat Anda</a></h2>
+        <p>“{{ item.question }}”</p>
+      </div>
+      <div class="request-actions">
+        <button class="btn btn--line" type="button" data-answer="{{ item.id }}" data-accept="0">Tolak</button>
+        <button class="btn btn--dark" type="button" data-answer="{{ item.id }}" data-accept="1">Terima</button>
+      </div>
+      <p class="dialog-error" role="alert"></p>
+    </section>
+    {% endfor %}
+
+    <section aria-labelledby="chats-title">
+      <div class="visits-head">
+        <h2 id="chats-title">Konsultasi Anda</h2>
+        <nav class="filter-row" aria-label="Saring konsultasi">
+          <a class="filter-link" href="/dokter/konsultasi"{% if tab == 'berjalan' %} aria-current="page"{% endif %}>Berjalan</a>
+          <a class="filter-link" href="/dokter/konsultasi?tampil=selesai"{% if tab == 'selesai' %} aria-current="page"{% endif %}>Selesai</a>
+        </nav>
+      </div>
+      {% if chats %}
+      <ul class="consult-list">
+        {% for chat in chats %}
+        <li><a href="{{ chat.url }}">
+          <span class="patient-avatar" aria-hidden="true">{{ chat.other.name|initials }}</span>
+          <span class="consult-line"><strong>{{ chat.other.name }}</strong><span>{{ chat.last }}</span></span>
+          <span class="consult-side"><time>{{ chat.updated_at|chat_time }}</time>
+            {% if chat.unread %}<b class="count-badge" aria-label="{{ chat.unread }} pesan baru">{{ chat.unread if chat.unread < 100 else '99+' }}</b>
+            {% elif chat.status == 'pending' %}<span class="history-status history-status--pending">Menunggu jawaban</span>
+            {% elif chat.status != 'active' %}<span class="history-status history-status--{{ 'reviewed' if chat.status == 'closed' else 'pending' }}">{{ chat.status_label }}</span>{% endif %}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% if paging.pages > 1 %}{{ pagination(paging, "/dokter/konsultasi", chat_query, "konsultasi") }}{% endif %}
+      {% else %}
+      <p class="history-empty">{{ 'Belum ada konsultasi yang selesai.' if tab == 'selesai' else 'Belum ada konsultasi yang berjalan.' ~ (' Pilih dokter di bawah untuk memulai.' if peers) }}</p>
+      {% endif %}
+    </section>
+
+    <section class="peer-section" id="pilih-dokter" aria-labelledby="peers-title">
+      <div class="peer-head">
+        <div>
+          <h2 id="peers-title">Pilih dokter</h2>
+          <p id="peer-count" role="status">{% if search %}{{ peer_paging.total }} dokter cocok dengan “{{ search }}”{% elif peer_paging.total %}{{ peer_paging.total }} rekan dokter di Fundus{% else %}Rekan dokter yang memakai Fundus{% endif %}</p>
+        </div>
+        {% if peers or search %}
+        <form class="peer-search" method="get" action="/dokter/konsultasi#pilih-dokter" role="search">
+          {% if case %}<input type="hidden" name="kasus" value="{{ case.case_id }}">{% endif %}
+          {% if tab == 'selesai' %}<input type="hidden" name="tampil" value="selesai">{% endif %}
+          {{ icon('search-outline', 19) }}
+          <input name="q" type="search" maxlength="80" aria-label="Cari dokter" placeholder="Cari nama, spesialisasi, atau instansi" value="{{ search }}" autocomplete="off" enterkeyhint="search">
+          <button type="button" class="peer-clear" aria-label="Hapus pencarian" hidden>{{ icon('close-outline', 18) }}</button>
+        </form>
+        {% endif %}
+      </div>
+      <div id="peer-results">
+      {% if peers %}
+      <ul class="peer-grid">
+        {% for peer in peers %}
+        <li class="peer-card">
+          <div>
+            <span class="patient-avatar" aria-hidden="true">{{ peer.name|initials }}</span>
+            <div>
+              <h3>{{ peer.name }}</h3>
+              <p>{{ peer.field }}</p>
+              <p class="peer-status"><i class="presence{% if peer.available %} is-on{% endif %}" aria-hidden="true"></i>{{ 'Tersedia' if peer.available else 'Tidak aktif, balasan bisa lama' }}</p>
+            </div>
+          </div>
+          <a class="account-link" href="/dokter/konsultasi/baru?dokter={{ peer.id }}{% if case %}&amp;kasus={{ case.case_id }}{% endif %}" aria-label="Minta pendapat {{ peer.name }}">Minta pendapat</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if peer_paging.pages > 1 %}{{ pagination(peer_paging, "/dokter/konsultasi", peer_query, "dokter", "hal_dokter", "#pilih-dokter") }}{% endif %}
+      {% elif search %}
+      <p class="history-empty">Tidak ada dokter yang cocok. Coba kata lain, atau {% set all_query = dict(tab_query, **({'kasus': case.case_id} if case else {})) %}<a href="/dokter/konsultasi{{ '?' ~ all_query|urlencode if all_query }}#pilih-dokter">tampilkan semua dokter</a>.</p>
+      {% else %}
+      <p class="history-empty">Belum ada dokter lain di Fundus. Minta admin mengundang rekan Anda.</p>
+      {% endif %}
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

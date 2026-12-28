@@ -1,0 +1,59 @@
+{# Isi halaman "Akun saya", sama untuk dokter dan admin. #}
+{% set csrf = request.state.user.csrf %}
+{% if notice %}<p class="account-notice" role="status">{{ notice }}</p>{% endif %}
+<div class="my-account">
+  <section class="panel" aria-labelledby="profile-title">
+    <h2 id="profile-title">Data akun</h2>
+    {% if account.role == 'admin' %}
+    <form method="post" class="account-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="form" value="nama">
+      {% if failed_form == 'nama' %}<p class="form-error" role="alert">{{ form_error }}</p>{% endif %}
+      <label for="full_name">Nama lengkap</label>
+      <input id="full_name" name="full_name" type="text" required maxlength="120" autocomplete="name" value="{{ full_name }}">
+      <button class="btn btn--dark" type="submit">Simpan nama</button>
+    </form>
+    {% endif %}
+    <dl class="account-facts{% if account.role == 'doctor' %} account-facts--only{% endif %}">
+      {% if account.role == 'doctor' %}
+      <div><dt>Nama</dt><dd>{{ account.full_name|doctor_name }}</dd></div>
+      <div><dt>Spesialisasi</dt><dd>{{ account.specialty or 'Belum diisi' }}</dd></div>
+      {% endif %}
+      <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
+      <div><dt>Peran</dt><dd>{{ 'Administrator' if account.role == 'admin' else 'Dokter' }}</dd></div>
+      {% if account.institution %}<div><dt>Instansi</dt><dd>{{ account.institution }}</dd></div>{% endif %}
+      {% if account.str_number %}<div><dt>Nomor STR</dt><dd>{{ account.str_number }}</dd></div>{% endif %}
+      <div><dt>Terakhir masuk</dt><dd>{{ account.last_login_at|datetime }}</dd></div>
+    </dl>
+    <p class="account-hint">{% if account.role == 'doctor' %}Nama, gelar, dan spesialisasi hanya bisa diubah admin. Hubungi admin Fundus kalau ada yang salah. Dokter lain melihat nama, spesialisasi, dan instansi Anda di menu Konsultasi.{% else %}Email dipakai untuk masuk, jadi tidak bisa diubah di sini.{% endif %}</p>
+  </section>
+
+  <section class="panel" aria-labelledby="password-title">
+    <h2 id="password-title">Ganti kata sandi</h2>
+    <form method="post" class="account-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="form" value="sandi">
+      <input type="hidden" name="email" value="{{ account.email }}" autocomplete="username">
+      {% if failed_form == 'sandi' %}<p class="form-error" role="alert">{{ form_error }}</p>{% endif %}
+      <label for="current">Kata sandi lama</label>
+      <input id="current" name="current" type="password" required autocomplete="current-password">
+      <label for="password">Kata sandi baru</label>
+      <input id="password" name="password" type="password" required minlength="{{ min_password }}" autocomplete="new-password" aria-describedby="password-help">
+      <p class="account-hint" id="password-help">Minimal {{ min_password }} karakter.</p>
+      <label for="confirmation">Ulangi kata sandi baru</label>
+      <input id="confirmation" name="confirmation" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
+      <label class="account-check" id="show-password" hidden><input type="checkbox"> Tampilkan kata sandi</label>
+      <button class="btn btn--dark" type="submit">Ganti kata sandi</button>
+      <p class="account-hint">Setelah diganti, perangkat lain yang memakai akun ini otomatis keluar.</p>
+    </form>
+  </section>
+</div>
+<script nonce="{{ request.state.csp_nonce }}">
+  (() => {
+    const toggle = document.querySelector("#show-password");
+    toggle.hidden = false;
+    toggle.addEventListener("change", event => {
+      for (const id of ["current", "password", "confirmation"]) document.getElementById(id).type = event.target.checked ? "text" : "password";
+    });
+  })();
+</script>
