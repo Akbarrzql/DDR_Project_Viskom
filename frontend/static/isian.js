@@ -164,29 +164,38 @@
     showValue();
   }
 
+  // Kolom ketik: daftar baru muncul setelah ada huruf, paling banyak LIMIT pasien. Yang terpilih tampil sebagai nama lengkap dengan tombol Ganti.
   function patientSearch(select) {
-    const LIMIT = 50;  // daftar panjang dipersempit dengan mengetik
-    const button = make("button", "date-field patient-field");
-    button.type = "button";
-    const card = make("div", "patient-pop");
-    const box = make("div", "patient-pop-search");
-    box.innerHTML = icon('<path d="M221.09 64a157.09 157.09 0 1 0 157.09 157.09A157.1 157.1 0 0 0 221.09 64M338.29 338.29 448 448"/>');
+    const LIMIT = 4;
+    const field = make("div", "patient-search-field");
+    field.innerHTML = icon('<path d="M221.09 64a157.09 157.09 0 1 0 157.09 157.09A157.1 157.1 0 0 0 221.09 64M338.29 338.29 448 448"/>');
     const input = make("input", "");
     const list = make("ul", "patient-pop-list");
     list.id = `daftar-${select.id}`;
     list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Pasien");
-    for (const [name, value] of Object.entries({ type: "text", role: "combobox", maxlength: 80, autocomplete: "off", spellcheck: "false", enterkeyhint: "done",
-      placeholder: "Cari nama atau nomor rekam medis", "aria-label": "Cari pasien", "aria-autocomplete": "list", "aria-expanded": "true", "aria-controls": list.id })) input.setAttribute(name, value);
+    list.setAttribute("aria-label", "Pasien yang cocok");
+    for (const [name, value] of Object.entries({ type: "text", role: "combobox", maxlength: 80, autocomplete: "off", autocapitalize: "words", spellcheck: "false", enterkeyhint: "done",
+      placeholder: "Ketik nama pasien", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": list.id })) input.setAttribute(name, value);
     const status = make("p", "patient-pop-status");
     status.setAttribute("role", "status");
     const add = make("button", "patient-pop-add");
     add.type = "button";
-    box.append(input);
-    card.append(box, list, status, add);
-    takeLabel(select, button);
+    const card = make("div", "patient-pop");
+    card.popover = "manual";
+    card.append(list, status, add);
+    field.append(input);
+    const chosenField = make("div", "patient-field");
+    const label = select.labels[0];
+    label.id ||= `label-${select.id}`;
+    chosenField.setAttribute("role", "group");
+    chosenField.setAttribute("aria-labelledby", label.id);
+    const change = make("button", "text-button", "Ganti");
+    change.type = "button";
+    change.setAttribute("aria-label", "Ganti pasien");
+    input.id = select.id;
+    select.removeAttribute("id");
     select.hidden = true;
-    select.after(button);
+    select.after(field, card, chosenField);
 
     const patients = () => [...select.options].filter(option => option.value).map(option => ({ id: option.value, ...option.dataset }));
     const nameOf = patient => patient.name || patient.rm;
@@ -213,60 +222,98 @@
       input.setAttribute("aria-activedescendant", items[active].id);
       items[active].scrollIntoView({ block: "nearest" });
     }
+    // Di bawah kolom; pindah ke atas hanya bila di sana lebih lega. Tidak pernah menutupi kolomnya, termasuk saat papan ketik ponsel terbuka.
+    function place() {
+      const at = field.getBoundingClientRect(), gap = 6;
+      card.style.width = `${at.width}px`;
+      card.style.left = `${at.left}px`;
+      card.style.maxHeight = "none";
+      const below = (visualViewport?.height ?? innerHeight) - at.bottom - gap - 8, above = at.top - gap - 8;
+      const up = card.offsetHeight > below && above > below;
+      card.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
+      card.style.top = up ? "auto" : `${at.bottom + gap}px`;
+      card.style.bottom = up ? `${innerHeight - at.top + gap}px` : "auto";
+    }
+    function toggle(open) {
+      if (open !== card.matches(":popover-open")) {
+        card.togglePopover(open);
+        input.setAttribute("aria-expanded", String(open));
+        const listen = open ? "addEventListener" : "removeEventListener";
+        window[listen]("resize", place);
+        window.visualViewport?.[listen]("resize", place);
+        document[listen]("scroll", place, true);
+      }
+      if (open) place();
+      else input.removeAttribute("aria-activedescendant");
+    }
     function draw() {
-      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean), all = patients();
-      const found = all.filter(patient => words.every(word => `${patient.name} ${patient.rm} ${patient.year}`.toLowerCase().includes(word)));
+      const typed = input.value.trim(), words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+      const found = words.length ? patients().filter(patient => words.every(word => `${patient.name} ${patient.rm} ${patient.year}`.toLowerCase().includes(word))) : [];
       list.replaceChildren(...found.slice(0, LIMIT).map((patient, index) => {
         const item = make("li", "");
         item.id = `${list.id}-${index}`;
         item.dataset.value = patient.id;
         item.setAttribute("role", "option");
-        item.setAttribute("aria-selected", String(patient.id === select.value));
         const text = make("span", "");
-        text.append(marked("strong", nameOf(patient), words), marked("small", detail(patient), words));
+        text.append(marked("strong", nameOf(patient), words), marked("small", detail(patient), words.filter(word => /\d/.test(word))));
         item.append(avatar(patient), text);
         return item;
       }));
-      status.textContent = !all.length ? "Belum ada pasien." : !found.length ? "Tidak ada pasien yang cocok."
-        : found.length > LIMIT ? `${found.length - LIMIT} pasien lain. Ketik untuk mempersempit.` : "";
-      add.textContent = found.length || !input.value.trim() ? "+ Tambah pasien baru" : `+ Tambah “${input.value.trim()}” sebagai pasien baru`;
-      point(Math.max(0, words.length ? 0 : found.slice(0, LIMIT).findIndex(patient => patient.id === select.value)));
+      status.textContent = !found.length ? "Tidak ada pasien yang cocok."
+        : found.length > LIMIT ? `${found.length - LIMIT} pasien lain cocok. Ketik lebih lengkap.` : "";
+      add.hidden = found.length > 0;
+      add.textContent = `+ Tambah “${typed}” sebagai pasien baru`;
+      toggle(words.length > 0);
+      point(0);
     }
     function showValue() {
       const chosen = patients().find(patient => patient.id === select.value);
-      button.classList.toggle("is-empty", !chosen);
-      const text = make("span", "", chosen ? "" : "Cari atau pilih pasien");
-      if (chosen) text.append(make("strong", "", nameOf(chosen)), make("small", "", detail(chosen)));
-      button.replaceChildren(...(chosen ? [avatar(chosen)] : []), text);
-      button.insertAdjacentHTML("beforeend", icon('<path d="m152 208 104-104 104 104M152 304l104 104 104-104"/>'));
+      field.hidden = Boolean(chosen);
+      chosenField.hidden = !chosen;
+      input.value = "";
+      toggle(false);
+      if (!chosen) return;
+      const text = make("span", "");
+      text.append(make("strong", "", nameOf(chosen)), make("small", "", detail(chosen)));
+      chosenField.replaceChildren(avatar(chosen), text, change);
     }
     function choose(value) {
       select.value = value;
-      card.hidePopover();
-      button.focus();
       select.dispatchEvent(new Event("change", { bubbles: true }));
+      (value ? change : input).focus();
     }
-    attach(button, card, 380, null, () => { input.value = ""; draw(); }, () => { input.focus({ preventScroll: true }); point(active); });
     input.addEventListener("input", draw);
+    input.addEventListener("focus", () => { if (input.value.trim()) draw(); });
     input.addEventListener("keydown", event => {
+      const open = card.matches(":popover-open");
+      if (event.key === "Enter") event.preventDefault();  // jangan mengirim formulirnya
+      if (!open) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         point(active + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Escape") {
+        event.preventDefault();  // tutup daftarnya saja, bukan dialog di belakangnya
+        toggle(false);
       } else if (event.key === "Enter") {
-        event.preventDefault();  // jangan mengirim formulirnya
         if (active >= 0) choose(list.children[active].dataset.value);
         else add.click();
       }
+    });
+    // Menekan isi daftar tidak memindahkan fokus dari kolom; berpindah ke tempat lain menutup daftarnya.
+    card.addEventListener("mousedown", event => event.preventDefault());
+    for (const part of [input, card]) part.addEventListener("focusout", event => {
+      if (event.relatedTarget !== input && !card.contains(event.relatedTarget)) toggle(false);
     });
     list.addEventListener("click", event => {
       const item = event.target.closest("li");
       if (item) choose(item.dataset.value);
     });
+    change.addEventListener("click", () => choose(""));
     add.addEventListener("click", () => {
-      const typed = list.children.length ? "" : input.value.trim(), dialog = document.querySelector("#patient-dialog");
-      card.hidePopover();
+      const typed = input.value.trim(), dialog = document.querySelector("#patient-dialog");
+      toggle(false);
       const { name, rm } = dialog.querySelector("form").elements;
-      if (typed) (/\d/.test(typed) ? rm : name).value = typed;
+      (/\d/.test(typed) ? rm : name).value = typed;
       dialog.showModal();
     });
     select.addEventListener("change", showValue);

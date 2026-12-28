@@ -192,10 +192,13 @@
 #preview-boxes[data-focus] .preview-box:not(.is-focus) { opacity: .15; }
 @media (prefers-reduced-motion: no-preference) { .preview-ring, .preview-box { transition: opacity .2s ease; } }
 
-.case-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; list-style: none; cursor: pointer; }
+.case-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px -10px; padding: 9px 10px; border-radius: 10px; list-style: none; cursor: pointer; transition: background .15s ease; }
+.case-fold > summary:hover { background: var(--soft-blue); }
+.page-doctor .panel .case-fold > summary:hover h2 { color: var(--brand-blue); }
 .case-fold > summary::-webkit-details-marker { display: none; }
-.case-fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.case-fold[open] > summary::after { transform: rotate(-135deg); }
+.case-fold > summary::after { content: url(/static/icons/chevron-blue.svg); flex: none; width: 20px; height: 20px; display: grid; place-items: center; line-height: 0; transform: rotate(90deg); transition: transform .2s ease; }
+.case-fold[open] > summary::after { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .case-fold > summary, .case-fold > summary::after { transition: none; } }
 .page-doctor .panel .case-fold > summary :is(h2, h3) { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 0; }
 .case-panel > .case-fold { border-top: 1px solid var(--border); }
 .case-panel > .case-result { padding-bottom: 20px; }
@@ -260,7 +263,6 @@
 .page-doctor .case-panel .review-actions[data-reviewed="true"] #review-toggle:hover { border-color: var(--deep); background: var(--soft-blue); }
 .page-doctor .panel .case-head p[hidden] { display: none; }
 .page-doctor .panel .case-head h2 { overflow-wrap: anywhere; }
-.case-panel > .case-fold > summary::after { margin-right: 14px; }
 
 /* Akun saya (dokter dan admin) */
 .my-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; max-width: 800px; }

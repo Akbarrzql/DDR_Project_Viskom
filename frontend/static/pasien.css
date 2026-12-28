@@ -141,19 +141,23 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 .compare-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
 .box-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .box-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand-blue); }
+.page-doctor main :is(#ukuran, .compare-tools) .filter-link { min-height: 38px; padding: 7px 16px; font-size: 14px; }
 .compare-warning { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 18px; border-radius: 12px; background: #fff4cc; color: #4d3d00; }
 .compare-warning p { flex: 1 1 300px; margin: 0; font-size: 15px; }
 .compare-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
-.compare-photo { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-.compare-photo figcaption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; padding: 14px 16px; }
-.compare-photo figcaption > div { flex: 1 1 180px; max-width: 260px; }
-.compare-photo .history-status { margin-bottom: 9px; }
-.compare-stage { background: black; line-height: 0; }
-.compare-stage svg { display: block; width: 100%; height: auto; max-height: 560px; }
+.compare-photo { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.compare-photo figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 12px 14px; }
+.compare-photo figcaption label:not(.photo-drop) { margin: 0; }
+.page-doctor .compare-photo figcaption .history-status { grid-area: 1 / 2; justify-self: end; margin: 0; }
+.compare-date { position: relative; }
+.compare-date::after { content: url(/static/icons/chevron-blue.svg); position: absolute; top: 50%; right: 14px; line-height: 0; pointer-events: none; transform: translateY(-50%) rotate(90deg); }
+.compare-photo .compare-date select:not([multiple]) { min-height: 38px; padding: 7px 38px 7px 12px; appearance: none; -webkit-appearance: none; font-size: 15px; cursor: pointer; }
+/* Bingkai kedua foto selalu sama, apa pun ukuran fotonya, supaya letak lesinya mudah dibandingkan. */
+.compare-stage { aspect-ratio: 4 / 3; background: black; line-height: 0; }
+.compare-stage svg { display: block; width: 100%; height: 100%; }
 .compare-boxes rect { fill: none; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .compare-boxes [data-label=MA] { stroke: #ff7189; } .compare-boxes [data-label=HE] { stroke: #ff9957; }
 .compare-boxes [data-label=EX] { stroke: #f5da73; } .compare-boxes [data-label=SE] { stroke: #83e1ea; }
-.compare-open { margin: 0; padding: 10px 16px; font-size: 14px; }
 .count-table { font-size: 16px; font-variant-numeric: tabular-nums; }
 .count-table thead th:first-child { width: 46%; }
 .count-table tbody th { font-weight: 600; }
@@ -178,6 +182,10 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 .has-photo .photo-drop { border-style: solid; border-color: var(--border); }
 .photo-slot input:focus-visible + .photo-drop { outline: 3px solid var(--brand-gold); outline-offset: 2px; }
 .photo-drop img { max-width: 100%; height: 150px; border-radius: 10px; object-fit: contain; background: black; }
+.photo-warning { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--soft-gold); }
+.photo-warning[hidden] { display: none; }
+.photo-warning p { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.45; }
+.page-doctor .history-empty .btn { margin-top: 14px; }
 .drop-icon { color: var(--brand-blue); line-height: 0; }
 .drop-icon svg { width: 34px; height: 34px; }
 .has-photo .drop-icon { display: none; }
@@ -216,16 +224,18 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 .is-months .date-pop-grid button { width: 100%; height: 100%; border-radius: 12px; }
 .date-pop-foot { padding-top: 8px; border-top: 1px solid var(--border); }
 .date-pop-foot button { width: 100%; height: 38px; color: var(--brand-blue); font-weight: 700; }
-.patient-field { padding-block: 6px; }
+.patient-field { box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px 6px 8px; border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--surface)); border-radius: 8px; background: var(--surface); }
+:is(.patient-field, .patient-search-field, .patient-pop-add)[hidden] { display: none; }
+.patient-field .text-button { flex: none; min-height: 32px; padding: 0 2px; }
 .patient-field > span { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .patient-field strong { overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
 .patient-field small { flex: none; font-size: 14px; }
 .patient-avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft-blue); color: var(--brand-blue); font-size: 13px; font-style: normal; font-weight: 800; }
-.patient-pop { padding: 10px; }
-.patient-pop-search { position: relative; flex: none; }
-.patient-pop-search svg { position: absolute; top: 12px; left: 12px; color: var(--brand-blue); pointer-events: none; }
-:is(.visit-form, .form-dialog) .patient-pop-search input { min-height: 44px; padding-left: 42px; border-color: transparent; background: var(--soft-blue); }
-.patient-pop-list { flex: 1 1 auto; min-height: 0; margin: 8px 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.patient-pop { padding: 8px; border-radius: 12px; }
+.patient-search-field { position: relative; }
+.patient-search-field svg { position: absolute; top: 13px; left: 13px; color: var(--brand-blue); pointer-events: none; }
+:is(.visit-form, .form-dialog) .patient-search-field input:not([type=radio], [type=file], [type=hidden]) { padding-left: 42px; }
+.patient-pop-list { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .patient-pop-list li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
 .patient-pop-list li > span { flex: 1; min-width: 0; }
 .patient-pop-list :is(strong, small) { display: block; overflow-wrap: anywhere; line-height: 1.35; }
@@ -235,10 +245,9 @@ details[open] > summary > .group-arrow { rotate: 180deg; }
 .patient-pop-list mark { border-radius: 3px; background: color-mix(in srgb, var(--brand-gold) 45%, var(--surface)); color: inherit; }
 .patient-pop-list li:is(:hover, .is-active) { background: var(--soft-blue); }
 .patient-pop-list li:is(:hover, .is-active) .patient-avatar { background: var(--surface); }
-.patient-pop-list [aria-selected="true"]::after { content: url(/static/icons/check-blue.svg); flex: none; line-height: 0; }
-.patient-pop-status { flex: none; margin: 8px 10px 0; font-size: 14px; }
+.patient-pop-status { flex: none; margin: 6px 10px; font-size: 14px; }
 .patient-pop-status:empty { display: none; }
-.patient-pop-add { flex: none; margin-top: 8px; padding: 12px 10px 4px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--brand-blue); font: 700 14px/1.4 "Nunito Sans", sans-serif; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.patient-pop-add { flex: none; padding: 8px 10px; border: 0; background: none; color: var(--brand-blue); font: 700 14px/1.4 "Nunito Sans", sans-serif; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .patient-pop-add:hover { color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
 .patient-pop-add:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
 @media (max-width: 480px) { .patient-field > span { display: block; line-height: 1.25; } .patient-field :is(strong, small) { display: block; } .patient-field small { overflow: hidden; text-overflow: ellipsis; } }

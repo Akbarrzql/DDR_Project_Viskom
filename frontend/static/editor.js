@@ -337,7 +337,12 @@ async function startEditor() {
     const classCode = draft.getAttr("classCode");
     draft.destroy();
     draft = null;
-    if (boxWidth < 2 || boxHeight < 2) return;
+    // Klik tanpa menarik, atau tarikan di bawah 3 piksel layar, bukan kotak.
+    if (!(Math.min(boxWidth, boxHeight) * stage.scaleX() >= 3)) {
+      status.textContent = `Kotak belum dibuat. ${modeHelp.draw}`;
+      return;
+    }
+    status.textContent = modeHelp.draw;
 
     // Tetap di mode "Tambah kotak" agar bisa langsung menggambar kotak berikutnya;
     // kotak baru dipilih sendiri lewat "Pilih kotak".
@@ -355,7 +360,7 @@ async function startEditor() {
     if (!start) return;
     const classCode = getLabel();
     draft = new Konva.Rect({
-      ...start, classCode, stroke: classColors[classCode], strokeWidth: 2,
+      ...start, width: 0, height: 0, classCode, stroke: classColors[classCode], strokeWidth: 2,
       strokeScaleEnabled: false, hitStrokeWidth: 8, listening: false,
       fill: "rgba(255, 255, 255, 0.04)",
     });

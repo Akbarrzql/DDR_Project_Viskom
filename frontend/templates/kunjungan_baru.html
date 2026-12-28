@@ -5,9 +5,10 @@
 {% block content %}
 <main class="demo">
   <div class="container">
+    {% if patient %}<a class="back-link" href="/dokter/pasien/{{ patient.id }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> {{ patient.name or patient.rm }}</a>{% endif %}
     <header class="demo-heading">
       <h1>Deteksi <mark>baru</mark></h1>
-      <p>Pilih pasien dan tanggal kunjungan, lalu unggah fotonya.</p>
+      <p>{{ 'Unggah foto retina ' ~ (patient.name or patient.rm) ~ '. Hasilnya tercatat di riwayat kunjungan sesuai tanggal di bawah.' if patient else 'Pilih pasien dan tanggal kunjungan, lalu unggah fotonya.' }}</p>
     </header>
 
     <form class="visit-form" id="visit-form" action="/api/visits" method="post" enctype="multipart/form-data" novalidate>
@@ -35,6 +36,11 @@
             <span class="drop-text" data-empty="Tarik foto ke sini, atau">Tarik foto ke sini, atau</span>
             <span class="drop-button">Pilih foto</span>
           </label>
+          <div class="photo-warning" role="alert" hidden>
+            <p><strong>Foto ini tidak tampak seperti foto retina.</strong> Periksa lagi sebelum melanjutkan.</p>
+            <button class="account-link" type="button" data-change-photo aria-label="Ganti foto {{ name|lower }}">Ganti foto</button>
+            <button class="account-link" type="button" data-keep-photo aria-label="Tetap pakai foto {{ name|lower }}">Tetap pakai</button>
+          </div>
           <button class="text-button" type="button" data-clear-photo hidden aria-label="Batalkan foto {{ name|lower }}">Batalkan foto ini</button>
         </div>
         {% endfor %}
@@ -53,5 +59,5 @@
 </main>
 {{ patient_dialog() }}
 {% endblock %}
-{% block scripts %}<script src="/static/isian.js?v=1" defer></script>
-<script src="/static/pasien.js?v=5" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/isian.js?v=2" defer></script>
+<script src="/static/pasien.js?v=6" defer></script>{% endblock %}

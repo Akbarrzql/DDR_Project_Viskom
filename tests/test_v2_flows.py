@@ -17,7 +17,7 @@ os.environ.update(FUNDUS_DATA_DIR=_TMP.name, FUNDUS_WORKER="0", FUNDUS_SEED_SAMP
                   FUNDUS_SECRET="kunci-uji")
 
 from fastapi.testclient import TestClient  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 
 from backend import auth, cases, db, jobs, patients, posts  # noqa: E402
 from backend.web import app  # noqa: E402
@@ -26,7 +26,8 @@ PASSWORD = "kata-sandi-panjang-12"
 
 
 def jpeg_bytes(with_exif: bool = False) -> bytes:
-    image = Image.new("RGB", (400, 300), (120, 40, 30))
+    image = Image.new("RGB", (400, 300), "black")
+    ImageDraw.Draw(image).ellipse((60, 10, 340, 290), fill=(190, 95, 45))  # cukup mirip foto retina
     out = BytesIO()
     if with_exif:
         exif = Image.Exif()
@@ -753,6 +754,39 @@ class FundusV2Test(unittest.TestCase):
         self.assertFalse((jobs.PUBLIC_DIR / name).exists())
         self.assertEqual(guest.get(f"/api/public/jobs/{created['job_id']}",
                                    headers={"X-Job-Token": created["token"]}).status_code, 404)
+
+    def test_photo_that_is_not_retina(self):
+        plain = BytesIO()
+        Image.new("RGB", (400, 300), (224, 172, 140)).save(plain, "JPEG")  # warna kulit, tanpa lingkaran
+        wrong, right = {"image": ("wajah.jpg", plain.getvalue(), "image/jpeg")}, {"image": ("retina.jpg", jpeg_bytes(), "image/jpeg")}
+        # Masyarakat: ditolak, tidak tersimpan, dan tidak memotong jatah.
+        guest = self.client()
+        with db.connect() as c:
+            before = c.execute("SELECT COUNT(*) FROM public_quota").fetchone()[0]
+        refused = guest.post("/api/public/jobs", data={"consent": "true"}, files=wrong)
+        self.assertEqual(refused.status_code, 422)
+        self.assertIn("tidak tampak seperti foto retina", refused.json()["detail"])
+        with db.connect() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM public_quota").fetchone()[0], before)
+        # Dokter: hanya diperingatkan, unggahannya tetap diterima.
+        doctor, csrf = self.doctor("retina@uji.id")
+        token = {"X-CSRF-Token": csrf}
+        self.assertEqual(doctor.post("/api/photos/check", headers=token, files=wrong).json(), {"retina": False})
+        self.assertEqual(doctor.post("/api/photos/check", headers=token, files=right).json(), {"retina": True})
+        self.assertEqual(self.client().post("/api/photos/check", files=right).status_code, 401)
+        patient = self.new_patient(doctor, csrf)
+        page = doctor.get(f"/dokter/pasien/{patient['id']}").text
+        self.assertIn("memulai deteksi pertama Siti Contoh", page)
+        self.assertIn(f'href="{patient["url"]}"', doctor.get(f"/dokter/kasus/baru?pasien={patient['id']}").text)
+        self.assertEqual(self.add_visit(doctor, csrf, patient["id"], content=plain.getvalue()).status_code, 201)
+
+    def test_box_without_size_is_refused(self):
+        doctor, csrf = self.doctor("nol@uji.id")
+        case = self.new_case(doctor, csrf)
+        saved = doctor.put(f"/api/cases/{case['id']}/annotations", headers={"X-CSRF-Token": csrf},
+                           json={"annotations": [{"label": "MA", "bbox": [20, 30, 20, 30]}]})
+        self.assertEqual(saved.status_code, 422)
+        self.assertIn("Kotak 1 tidak punya ukuran", saved.json()["detail"])
 
     def test_public_quota_and_switch(self):
         admin, _ = self.login("admin@uji.id")

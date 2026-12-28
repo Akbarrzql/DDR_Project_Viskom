@@ -23,7 +23,7 @@
       <h2>Riwayat kunjungan</h2>
       <div class="head-actions">
         {% if comparable %}<a class="btn btn--line" href="/dokter/pasien/{{ patient.id }}/bandingkan">Bandingkan kunjungan</a>{% endif %}
-        <a class="btn btn--dark" href="/dokter/kasus/baru?pasien={{ patient.id }}">Tambah kunjungan</a>
+        {% if visits %}<a class="btn btn--dark" href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a>{% endif %}
       </div>
     </div>
     {% if visits %}
@@ -74,7 +74,8 @@
     {% endfor %}
     {% else %}
     <div class="history-empty">
-      <p>Belum ada foto. Tambahkan kunjungan pertama pasien ini.</p>
+      <p>Belum ada foto retina. Unggah fotonya untuk memulai deteksi pertama{{ ' ' ~ patient.name if patient.name }}.</p>
+      <a class="btn btn--dark" href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a>
     </div>
     {% endif %}
   </div>
@@ -82,4 +83,4 @@
 {{ patient_dialog(patient) }}
 {{ delete_dialog() }}
 {% endblock %}
-{% block scripts %}<script src="/static/pasien.js?v=5" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=6" defer></script>{% endblock %}

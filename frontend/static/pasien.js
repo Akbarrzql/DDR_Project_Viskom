@@ -123,10 +123,28 @@
 
   // --- Deteksi baru: satu atau dua foto untuk satu kunjungan ---
   const visitForm = $("#visit-form");
+  // Tanya server apakah fotonya tampak seperti foto retina. Yang dikirim hanya salinan kecil dan tidak disimpan.
+  // Kalau pemeriksaannya sendiri gagal, dokter tidak dihalangi.
+  async function looksLikeRetina(image) {
+    try {
+      const scale = Math.min(1, 800 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = Object.assign(document.createElement("canvas"), {
+        width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) });
+      if (Math.min(canvas.width, canvas.height) < 200) return true;
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = new FormData();
+      data.append("image", await new Promise(done => canvas.toBlob(done, "image/jpeg", .92)), "periksa.jpg");
+      return (await send("/api/photos/check", "POST", data)).retina !== false;
+    } catch {
+      return true;
+    }
+  }
+  const checks = new Map();  // pemeriksaan foto yang sedang berjalan, per kolom foto
   if (visitForm) {
     for (const slot of document.querySelectorAll("[data-photo-slot]")) {
       const input = $("input", slot), drop = $(".photo-drop", slot), image = $("img", slot);
       const text = $(".drop-text", slot), button = $(".drop-button", slot), clear = $("[data-clear-photo]", slot);
+      const warning = $(".photo-warning", slot);
       let url;
       const show = async () => {
         if (url) URL.revokeObjectURL(url);
@@ -136,13 +154,17 @@
         slot.classList.toggle("has-photo", Boolean(file));
         image.hidden = true;
         clear.hidden = !file;
+        warning.hidden = true;
+        checks.delete(slot);
         text.textContent = file ? file.name : text.dataset.empty;
         button.textContent = file ? "Ganti foto" : "Pilih foto";
         if (!file) return;
         image.src = url;
         try {
           await image.decode();
-          if (current === url) image.hidden = false;
+          if (current !== url) return;
+          image.hidden = false;
+          checks.set(slot, looksLikeRetina(image).then(retina => { if (current === url) warning.hidden = retina; }));
         } catch {
           if (current !== url) return;
           input.value = "";
@@ -151,6 +173,12 @@
         }
       };
       input.addEventListener("change", show);
+      $("[data-change-photo]", slot).addEventListener("click", () => input.click());
+      $("[data-keep-photo]", slot).addEventListener("click", () => {
+        warning.hidden = true;
+        $("#visit-error").textContent = "";
+        clear.focus();
+      });
       clear.addEventListener("click", () => { input.value = ""; show(); input.focus(); });
       drop.addEventListener("dragover", event => { event.preventDefault(); drop.classList.add("is-over"); });
       drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
@@ -171,6 +199,12 @@
       if (!patient_id.value) throw new Error("Pilih pasien, atau tambahkan pasien baru.");
       if (!visit_date.value) throw new Error("Isi tanggal kunjungan.");
       if (!image_right.files.length && !image_left.files.length) throw new Error("Pilih paling sedikit satu foto.");
+      await Promise.all(checks.values());
+      const doubtful = $(".photo-warning:not([hidden])", visitForm);
+      if (doubtful) {
+        doubtful.scrollIntoView({ block: "center" });
+        throw new Error("Ada foto yang tidak tampak seperti foto retina. Ganti fotonya, atau pilih Tetap pakai.");
+      }
       const data = new FormData(visitForm);
       for (const input of [image_right, image_left]) if (!input.files.length) data.delete(input.name);
       button.textContent = "Menyimpan…";

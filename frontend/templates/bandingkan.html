@@ -6,11 +6,12 @@
 {% set case = comparison[side] %}
 <figure class="compare-photo">
   <figcaption>
-    <div><label for="compare-{{ field }}">{{ label }}</label>
-      <select id="compare-{{ field }}" name="{{ field }}">
-        {% for day in dates %}<option value="{{ day }}"{% if day == case.visit_date %} selected{% endif %}>{{ day|visit_date }}</option>{% endfor %}
-      </select></div>
+    <label for="compare-{{ field }}">{{ label }}</label>
     {{ photo_status(case) }}
+    <span class="compare-date"><select id="compare-{{ field }}" name="{{ field }}">
+      {% for day in dates %}<option value="{{ day }}"{% if day == case.visit_date %} selected{% endif %}>{{ day|visit_date }}</option>{% endfor %}
+    </select></span>
+    <a class="account-link" href="{{ case.review_url }}" aria-label="Buka foto {{ case.visit_date|visit_date }}">Buka foto</a>
   </figcaption>
   <div class="compare-stage">
     <svg viewBox="0 0 {{ case.width }} {{ case.height }}" role="img" aria-label="Foto retina mata {{ eyes[case.eye]|lower }}, {{ case.visit_date|visit_date }}, {{ case.boxes|length }} kotak">
@@ -20,7 +21,6 @@
       <g class="compare-boxes">{% for box in case.boxes %}{% set x1, y1, x2, y2 = box.bbox %}{% set w = [x2 - x1, least]|max %}{% set h = [y2 - y1, least]|max %}<rect data-label="{{ box.label }}" x="{{ ((x1 + x2 - w) / 2)|round(1) }}" y="{{ ((y1 + y2 - h) / 2)|round(1) }}" width="{{ w|round(1) }}" height="{{ h|round(1) }}"/>{% endfor %}</g>
     </svg>
   </div>
-  <p class="compare-open"><a href="{{ case.review_url }}">Buka foto ini</a></p>
 </figure>
 {% endmacro %}
 
@@ -76,9 +76,9 @@
       <p class="count-note">Selisih adalah hitungan kotak, bukan kesimpulan medis. Jumlahnya juga bisa berbeda karena foto lebih buram atau diambil dari sudut lain. Penilaian tetap pada dokter.</p>
     </section>
     {% else %}
-    <p class="history-empty">{{ 'Baru ada satu foto' if comparison.dates else 'Belum ada foto' }} {{ eye_name }}. Perlu dua kunjungan untuk membandingkan. <a href="/dokter/kasus/baru?pasien={{ patient.id }}">Tambah kunjungan</a></p>
+    <p class="history-empty">{{ 'Baru ada satu foto' if comparison.dates else 'Belum ada foto' }} {{ eye_name }}. Perlu dua kunjungan untuk membandingkan. <a href="/dokter/kasus/baru?pasien={{ patient.id }}">Deteksi baru</a></p>
     {% endif %}
   </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/pasien.js?v=5" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=6" defer></script>{% endblock %}

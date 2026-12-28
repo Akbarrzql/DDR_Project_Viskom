@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import auth, cases, exports, jobs, patients, posts, ui
+from backend import auth, cases, exports, jobs, patients, posts, retina, ui
 from backend.inference import MODELS, InvalidQuery, explain_query
 
 logger = logging.getLogger("fundus.doctor")
@@ -139,6 +139,7 @@ def new_case(request: Request, doctor: Doctor, pasien: str = "", tanggal: str = 
         day = patients.today().isoformat()
     return ui.render(request, "kunjungan_baru.html", {
         **link_context(doctor), "selected": pasien, "visit_date": day,
+        "patient": patients.get(pasien, doctor["id"]) if pasien else None,
         "max_mb": cases.MAX_IMAGE_BYTES // (1024 * 1024)})
 
 
@@ -220,6 +221,16 @@ def export_visit(patient_id: str, doctor: Doctor, tanggal: str) -> Response:
             "Content-Disposition": f'attachment; filename="{stem}.pdf"', "Cache-Control": "private, no-store"})
     except FileNotFoundError as error:
         raise HTTPException(status_code=404, detail="Berkas citra tidak ditemukan.") from error
+
+
+@router.post("/api/photos/check")
+def check_photo(doctor: Doctor, image: Annotated[UploadFile, File()]) -> dict:
+    """Peringatan salah unggah di formulir Deteksi baru. Hanya saran: fotonya tidak disimpan dan dokter boleh tetap memakainya."""
+    try:
+        cleaned = cases.clean_image(image.file.read(cases.MAX_IMAGE_BYTES + 1))[0]
+    except cases.InvalidImage as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"retina": retina.looks_like_retina(cleaned)}
 
 
 @router.post("/api/visits", status_code=201)
@@ -353,6 +364,8 @@ def save_annotations(case_id: str, body: AnnotationsIn, doctor: Doctor) -> dict:
         x1, y1, x2, y2 = item.bbox
         if item.label not in cases.CLASS_CODES:
             raise HTTPException(status_code=422, detail=f"Kotak {number}: label tidak dikenal.")
+        if x1 == x2 or y1 == y2:
+            raise HTTPException(status_code=422, detail=f"Kotak {number} tidak punya ukuran. Pilih di daftar, hapus, lalu simpan lagi.")
         if not (0 <= x1 < x2 <= case["width"] and 0 <= y1 < y2 <= case["height"]):
             raise HTTPException(status_code=422, detail=f"Kotak {number}: koordinat di luar citra.")
         items.append({"label": item.label, "bbox": [x1, y1, x2, y2]})

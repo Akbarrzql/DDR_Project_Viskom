@@ -22,7 +22,7 @@ from uuid import uuid4
 
 from PIL import Image
 
-from backend import auth, cases, db, maintenance
+from backend import auth, cases, db, maintenance, retina
 from backend.inference import Detector, InvalidQuery
 
 logger = logging.getLogger("fundus.jobs")
@@ -232,6 +232,10 @@ def create_public_job(ip: str | None, *, sample_id: int | None = None, content: 
     storage_name = None
     if content is not None:
         cleaned, suffix, _w, _h = cases.clean_image(content)
+        # Pengunjung umum bisa mengira hasil dari foto lain itu benar, jadi di sini ditolak; dokter hanya diperingatkan.
+        if not retina.looks_like_retina(cleaned):
+            raise cases.InvalidImage("Foto ini tidak tampak seperti foto retina. Gunakan foto retina utuh dari klinik atau "
+                                     "rumah sakit, yang tampak sebagai lingkaran berlatar gelap, bukan foto mata dari ponsel.")
         storage_name = uuid4().hex + suffix
         (PUBLIC_DIR / storage_name).write_bytes(cleaned)
     elif sample_file(sample_id) is None:
