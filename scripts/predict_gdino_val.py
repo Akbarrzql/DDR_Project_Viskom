@@ -1,11 +1,4 @@
-"""Inferensi Grounding DINO (fine-tune) pada citra val UTUH lewat tiling + AP50 (src/evaluation.py).
-Alur sama dengan scripts/predict_yolo_val.py -> angka sebanding dengan tabel YOLO di dokumen Bagian 8.
-
-Contoh:
-  python -m scripts.predict_gdino_val --limit 3     # uji cepat
-  python -m scripts.predict_gdino_val               # val penuh (149 citra)
-Split test dikunci (butuh --final).
-"""
+"""Prediksi Grounding DINO fine-tune pada citra utuh lewat tiling, lalu hitung AP50."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +18,7 @@ from src import evaluation as E  # noqa: E402
 from src.gdino_infer import DEFAULT_CKPT, GDino  # noqa: E402
 
 OUT_DIR = C.REPORTS_DIR / "gdino" / "preds"
-YOLO_AP = {"MA": 0.249, "HE": 0.386, "EX": 0.294, "SE": 0.521}      # YOLOv8 tile 400 imgsz 800 (val, citra utuh)
+YOLO_AP = {"MA": 0.249, "HE": 0.386, "EX": 0.294, "SE": 0.521}      # YOLO sz800, val, pembanding
 
 
 def _sync():
@@ -42,7 +35,7 @@ def main():
     ap.add_argument("--min-fov", type=float, default=0.02)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--split", default="val")
-    ap.add_argument("--final", action="store_true", help="wajib untuk split test (evaluasi akhir saja)")
+    ap.add_argument("--final", action="store_true", help="wajib untuk split test")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-eval", action="store_true")
     a = ap.parse_args()

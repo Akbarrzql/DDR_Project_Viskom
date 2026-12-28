@@ -7,7 +7,7 @@ from PIL import Image
 from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
 
 ROOT = Path(__file__).resolve().parents[1]
-PROMPT = "microaneurysm . hemorrhage . hard exudate . soft exudate ."   # urutan = kelas YOLO 0..3 (MA,HE,EX,SE)
+PROMPT = "microaneurysm . hemorrhage . hard exudate . soft exudate ."   # urutan kelas 0..3
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--steps", type=int, default=100)
@@ -17,13 +17,13 @@ a = ap.parse_args()
 dev = "cuda"
 D = ROOT / "data" / "yolo" / "t400"
 labels = sorted((D / "labels" / "train").glob("*.txt"))
-picked = [p for p in labels if len(np.loadtxt(p, ndmin=2)) >= 3][:4]      # 4 tile dengan >= 3 lesi
+picked = [p for p in labels if len(np.loadtxt(p, ndmin=2)) >= 3][:4]
 assert len(picked) == 4, "tile berlesi kurang"
 imgs, tg = [], []
 for p in picked:
     f = next((D / "images" / "train").glob(p.stem + ".*"))
     imgs.append(Image.open(f).convert("RGB"))
-    r = np.loadtxt(p, ndmin=2)                                           # kelas cx cy w h (0-1)
+    r = np.loadtxt(p, ndmin=2)                                           # kelas cx cy w h
     tg.append({"class_labels": torch.tensor(r[:, 0], dtype=torch.long, device=dev),
                "boxes": torch.tensor(r[:, 1:], dtype=torch.float32, device=dev)})
 print("tile:", [p.stem for p in picked], "| lesi:", [len(t["boxes"]) for t in tg])
@@ -31,7 +31,7 @@ print("tile:", [p.stem for p in picked], "| lesi:", [len(t["boxes"]) for t in tg
 proc = AutoProcessor.from_pretrained(ROOT / "models" / "gdino-tiny")
 model = AutoModelForZeroShotObjectDetection.from_pretrained(ROOT / "models" / "gdino-tiny").to(dev)
 for n, p in model.named_parameters():
-    if "backbone" in n:                                                  # Swin + BERT dibekukan
+    if "backbone" in n:                                                  # Swin + BERT beku
         p.requires_grad = False
 params = [p for p in model.parameters() if p.requires_grad]
 print(f"trainable {sum(p.numel() for p in params)/1e6:.1f} M dari {sum(p.numel() for p in model.parameters())/1e6:.1f} M")
@@ -54,7 +54,7 @@ for step in range(a.steps):
     if step % 10 == 0:
         print(f"step {step:3d} loss {tot:.3f} | VRAM puncak {torch.cuda.max_memory_allocated()/2**30:.1f} GB", flush=True)
 
-# Cek ukuran kotak prediksi (px pada tile 400) vs kotak GT
+# ukuran kotak prediksi vs GT (piksel tile 400)
 model.eval(); inp, t = batches[0]
 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
     out = model(**inp)

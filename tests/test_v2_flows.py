@@ -5,6 +5,7 @@ Model tidak dimuat: deteksi diganti fungsi palsu, dan data memakai folder sement
 """
 import os
 import re
+import secrets
 import tempfile
 import time
 import unittest
@@ -22,7 +23,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 from backend import auth, cases, db, jobs, patients, posts  # noqa: E402
 from backend.web import app  # noqa: E402
 
-PASSWORD = "kata-sandi-panjang-12"
+PASSWORD = secrets.token_hex(12)  # sandi uji acak, dibuat ulang setiap dijalankan
 
 
 def jpeg_bytes(with_exif: bool = False) -> bytes:

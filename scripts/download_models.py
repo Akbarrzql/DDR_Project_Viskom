@@ -1,12 +1,4 @@
-"""Unduh bobot pretrained yang dipakai project ke folder models/.
-
-  - Grounding DINO (utama, open-vocabulary)  : IDEA-Research/grounding-dino-tiny & -base (HF transformers)
-  - YOLOv8 s/m (pembanding closed-set)        : yolov8s.pt, yolov8m.pt (COCO pretrained, Ultralytics)
-
-Contoh:
-  python -m scripts.download_models                 # semua
-  python -m scripts.download_models --only gdino-tiny yolov8s
-"""
+"""Unduh bobot pretrained Grounding DINO dan YOLOv8 ke models/."""
 from __future__ import annotations
 
 import argparse

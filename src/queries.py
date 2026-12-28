@@ -1,29 +1,16 @@
-"""Aturan query atribut geometri (tahap 8.4): memilih kotak berdasarkan sifat bentuk/posisi.
-
-File: src/queries.py
-Dipakai oleh: scripts/make_queries.py (membuat kalimat + jawaban dari kotak GT),
-              scripts/eval_queries.py (aturan YANG SAMA dijalankan pada kotak prediksi model),
-              dan (nanti) aplikasi web untuk perintah seperti "pendarahan terbesar".
-
-Model tidak paham kata "terbesar": model mendeteksi SEMUA kotak untuk satu kelas lesi, lalu aturan
-Python di sini yang memilih kotak yang sesuai atribut.
-
-Koordinat kotak: xyxy dalam piksel citra utuh. Sumbu y ke bawah (y kecil = atas citra).
-"kiri/kanan" mengacu pada tampilan citra, bukan sisi mata pasien.
-"""
+"""Aturan atribut geometri (terbesar, paling kiri, separuh atas, ...) untuk memilih kotak."""
 from __future__ import annotations
 
 import numpy as np
 
 from src import config as C
 
-# Atribut yang jawabannya SATU kotak (dinilai Acc@IoU 0,5)
+# Jawaban satu kotak (dinilai Acc@IoU 0,5)
 SINGLE = ["terbesar", "terkecil", "paling_atas", "paling_bawah", "paling_kiri", "paling_kanan"]
-# Atribut yang jawabannya HIMPUNAN kotak (dinilai precision/recall pada IoU 0,5)
+# Jawaban himpunan kotak (dinilai F1 pada IoU 0,5)
 SET = ["separuh_atas", "separuh_bawah", "separuh_kiri", "separuh_kanan"]
 ATTRIBUTES = SINGLE + SET
 
-# Frasa dalam kalimat perintah
 PHRASE = {
     "terbesar": "terbesar",
     "terkecil": "terkecil",
@@ -37,13 +24,11 @@ PHRASE = {
     "separuh_kanan": "di separuh kanan citra",
 }
 
-# Nama lesi dalam kalimat diambil dari src/config.py (satu sumber untuk seluruh project, termasuk web):
-# istilah awam = C.LAYMAN_TERMS, nama baku (Inggris, sama dengan prompt model) = C.CLASS_FULL_NAME.
 AWAM_NAMES = {c: list(t) for c, t in C.LAYMAN_TERMS.items()}
 BAKU_NAMES = dict(C.CLASS_FULL_NAME)
 
-# Syarat agar jawaban GT tidak ambigu (hanya dipakai saat MEMBUAT kalimat, bukan saat menilai model)
-MIN_CAND = 3          # minimal kotak sekelas di citra untuk atribut satu-kotak (agar soal tidak sepele)
+# Syarat jawaban GT tidak ambigu (hanya saat membuat query)
+MIN_CAND = 3          # minimal kotak sekelas untuk atribut satu kotak
 AREA_RATIO = 1.2      # kotak terbesar >= 1,2x kotak terbesar kedua (terkecil: kebalikannya)
 GAP_FRAC = 0.03       # selisih posisi ekstrem >= 3% sisi citra dari kotak berikutnya
 MARGIN_FRAC = 0.02    # untuk "separuh ...": tak ada kotak dalam 2% sisi citra dari garis tengah
@@ -62,8 +47,7 @@ def _center(b: np.ndarray):
 
 
 def select(boxes, attr: str, hw: tuple[int, int]) -> np.ndarray:
-    """Indeks kotak yang dipilih oleh atribut. boxes (N,4) xyxy; hw = (tinggi, lebar) citra.
-    Atribut satu-kotak -> paling banyak 1 indeks; atribut himpunan -> semua kotak yang memenuhi."""
+    """Indeks kotak yang terpilih oleh atribut. hw = (tinggi, lebar) citra."""
     b = _arr(boxes)
     if len(b) == 0:
         return np.zeros(0, dtype=int)
@@ -93,7 +77,7 @@ def select(boxes, attr: str, hw: tuple[int, int]) -> np.ndarray:
 
 
 def is_clear(boxes, attr: str, hw: tuple[int, int]) -> bool:
-    """Apakah jawaban GT untuk atribut ini tegas (tidak ambigu)? Dipakai generator."""
+    """True bila jawaban GT untuk atribut ini tidak ambigu."""
     b = _arr(boxes)
     n, (H, W) = len(b), hw
     cx, cy = _center(b) if n else (np.zeros(0), np.zeros(0))
@@ -111,12 +95,11 @@ def is_clear(boxes, attr: str, hw: tuple[int, int]) -> bool:
         if attr in ("paling_atas", "paling_kiri"):
             return bool(s[1] - s[0] >= gap)
         return bool(s[-1] - s[-2] >= gap)
-    # atribut himpunan
     coord, size = (cy, H) if attr in ("separuh_atas", "separuh_bawah") else (cx, W)
     if n < 2 or np.any(np.abs(coord - size / 2) < MARGIN_FRAC * size):
         return False
     k = len(select(b, attr, hw))
-    return 1 <= k < n          # ada yang terpilih dan ada yang tidak (aturan tidak sepele)
+    return 1 <= k < n
 
 
 def make_sentence(name: str, attr: str) -> str:
@@ -124,7 +107,6 @@ def make_sentence(name: str, attr: str) -> str:
 
 
 def iou_matrix(a, b) -> np.ndarray:
-    """IoU semua pasangan antara a (N,4) dan b (M,4), format xyxy."""
     a, b = _arr(a), _arr(b)
     if len(a) == 0 or len(b) == 0:
         return np.zeros((len(a), len(b)))

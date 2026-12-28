@@ -1,19 +1,4 @@
-"""Metrik evaluasi deteksi lesi: AP50 per kelas, recall, dan false positive.
-
-File: src/evaluation.py
-Dipakai oleh: notebooks/02_zeroshot_val.ipynb
-
-Ground truth = kotak turunan mask (data/processed/instances_mask.csv), sama dengan
-data/processed/coco/<split>.json.
-
-Definisi singkat
-- AP50   : luas di bawah kurva precision-recall bila prediksi dianggap benar jika IoU >= 0,5
-           (cara COCO/pycocotools). Tidak bergantung pada satu threshold skor.
-- Recall : bagian lesi GT yang "ditemukan" (dipasangkan ke prediksi dengan IoU >= iou)
-           di antara prediksi dengan skor >= threshold.
-- FP     : prediksi dengan skor >= threshold yang tidak berpasangan dengan lesi GT mana pun.
-Pemasangan bersifat satu-satu, serakah menurut skor tertinggi, per citra per kelas.
-"""
+"""Metrik deteksi: AP50 per kelas, recall, precision, dan FP terhadap GT mask."""
 from __future__ import annotations
 
 import contextlib
@@ -28,7 +13,6 @@ from . import config as C
 PRED_DIR = C.REPORTS_DIR / "zeroshot" / "preds"
 
 
-# ----------------------------------------------------------------------------- loading
 def load_gt(split: str) -> pd.DataFrame:
     g = pd.read_csv(C.PROCESSED_DIR / "instances_mask.csv")
     g = g[g.split == split].copy()
@@ -39,24 +23,20 @@ def load_gt(split: str) -> pd.DataFrame:
 
 
 def load_preds(split: str, name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(prediksi, waktu) satu konfigurasi dari reports/zeroshot/preds/."""
     return (pd.read_csv(PRED_DIR / f"{split}_{name}.csv"),
             pd.read_csv(PRED_DIR / f"{split}_{name}_time.csv"))
 
 
 def combine(parts: list[tuple[pd.DataFrame, pd.DataFrame, list[str]]]):
-    """Gabungkan beberapa run (dua skala): ambil kelas tertentu dari tiap run,
-    waktu per citra dijumlahkan."""
+    """Gabung beberapa run: kelas tertentu dari tiap run, waktu per citra dijumlahkan."""
     preds = pd.concat([p[p.cls.isin(cls)] for p, _, cls in parts], ignore_index=True)
     t = pd.concat([t for _, t, _ in parts]).groupby("image_id", as_index=False)[["n_tiles", "seconds"]].sum()
     return preds, t
 
 
-# ----------------------------------------------------------------------------- AP50
 def ap50_per_class(split: str, preds: pd.DataFrame, max_det: int = 1000,
                    image_ids: list[str] | None = None) -> dict[str, float]:
-    """AP pada IoU 0,5 per kelas dengan pycocotools (maxDets diperbesar ke 1000 karena
-    satu citra DDR bisa berisi >400 lesi)."""
+    """AP50 per kelas. maxDets dinaikkan ke 1000 karena satu citra bisa berisi >400 lesi."""
     from pycocotools.coco import COCO
     from pycocotools.cocoeval import COCOeval
 
@@ -76,10 +56,10 @@ def ap50_per_class(split: str, preds: pd.DataFrame, max_det: int = 1000,
         coco_dt = coco_gt.loadRes(dets)
         ev = COCOeval(coco_gt, coco_dt, "bbox")
         ev.params.maxDets = [100, 300, max_det]
-        if image_ids is not None:  # evaluasi subset citra (uji cepat)
+        if image_ids is not None:
             ev.params.imgIds = [stem2id[i] for i in image_ids]
         ev.evaluate(); ev.accumulate()
-    prec = ev.eval["precision"][0, :, :, 0, -1]  # IoU=0.5, semua recall, semua kelas, area=all, maxDet terbesar
+    prec = ev.eval["precision"][0, :, :, 0, -1]  # IoU 0,5, area all, maxDet terbesar
     out = {}
     for c in C.CLASSES:
         k = ev.params.catIds.index(code2cat[c])
@@ -88,9 +68,7 @@ def ap50_per_class(split: str, preds: pd.DataFrame, max_det: int = 1000,
     return out
 
 
-# ----------------------------------------------------------------------------- matching
 def _iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """IoU antar dua kumpulan kotak xyxy: (N,4) x (M,4) -> (N,M)."""
     x1 = np.maximum(a[:, None, 0], b[None, :, 0]); y1 = np.maximum(a[:, None, 1], b[None, :, 1])
     x2 = np.minimum(a[:, None, 2], b[None, :, 2]); y2 = np.minimum(a[:, None, 3], b[None, :, 3])
     inter = np.clip(x2 - x1, 0, None) * np.clip(y2 - y1, 0, None)
@@ -99,7 +77,7 @@ def _iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def match(gt: pd.DataFrame, preds: pd.DataFrame, thr: float, iou: float = 0.5):
-    """Pasangkan prediksi (skor >= thr) ke GT. Kembalikan (gt dengan kolom 'found', preds dengan kolom 'tp')."""
+    """Cocokkan prediksi (skor >= thr) ke GT. Kembalikan gt (+kolom found) dan preds (+kolom tp)."""
     gt = gt.copy(); gt["found"] = False
     p = preds[preds.score >= thr].sort_values("score", ascending=False).copy(); p["tp"] = False
     for (iid, c), pg in p.groupby(["image_id", "cls"]):
@@ -108,7 +86,7 @@ def match(gt: pd.DataFrame, preds: pd.DataFrame, thr: float, iou: float = 0.5):
             continue
         M = _iou(pg[["x1", "y1", "x2", "y2"]].to_numpy(), gg[["x1", "y1", "x2", "y2"]].to_numpy())
         used = np.zeros(len(gg), bool)
-        for i in range(len(pg)):          # urut skor tertinggi dulu
+        for i in range(len(pg)):
             m = np.where(used, -1, M[i])
             j = int(m.argmax())
             if m[j] >= iou:
@@ -119,7 +97,7 @@ def match(gt: pd.DataFrame, preds: pd.DataFrame, thr: float, iou: float = 0.5):
 
 
 def counts_at(gt: pd.DataFrame, preds: pd.DataFrame, thr: float, iou: float = 0.5) -> pd.DataFrame:
-    """Tabel per kelas: n_GT, TP, FP, recall, precision pada threshold skor tertentu."""
+    """n_GT, TP, FP, recall, precision per kelas pada threshold skor thr."""
     g, p = match(gt, preds, thr, iou)
     rows = {}
     for c in C.CLASSES:
@@ -130,11 +108,9 @@ def counts_at(gt: pd.DataFrame, preds: pd.DataFrame, thr: float, iou: float = 0.
     return pd.DataFrame(rows).T
 
 
-# ----------------------------------------------------------------------------- ringkasan
 def summarize(split: str, preds: pd.DataFrame, times: pd.DataFrame, thr: float = 0.3,
               gt: pd.DataFrame | None = None) -> dict:
-    """Satu baris ringkasan untuk tabel perbandingan konfigurasi:
-    AP50 per kelas + rata-rata (mAP50), recall MA & FP pada threshold skor `thr`, waktu per citra."""
+    """Ringkasan satu konfigurasi: AP50, mAP50, recall MA dan FP pada thr, waktu per citra."""
     gt = load_gt(split) if gt is None else gt
     ap = ap50_per_class(split, preds)
     cnt = counts_at(gt, preds, thr)
@@ -144,6 +120,6 @@ def summarize(split: str, preds: pd.DataFrame, times: pd.DataFrame, thr: float =
             f"recall_MA@{thr}": cnt.loc["MA", "recall"],
             f"FP@{thr}": int(cnt.FP.sum()),
             "FP/citra": cnt.FP.sum() / n_img,
-            "detik/citra (median)": times.seconds.median(),  # median: citra pertama tiap bentuk input
-            "detik/citra (rata2)": times.seconds.mean(),     # memicu kompilasi kernel MPS (lonjakan)
+            "detik/citra (median)": times.seconds.median(),
+            "detik/citra (rata2)": times.seconds.mean(),
             "tile/citra": times.n_tiles.mean()}

@@ -1,16 +1,4 @@
-"""Bandingkan dua run YOLOv8 di split val: AP50 per kelas + mAP50 (citra utuh, src/evaluation.ap50_per_class).
-
-File: scripts/compare_yolo_runs.py
-Butuh: reports/yolo/preds/val_yolo_<run>.csv untuk kedua run (dari scripts/predict_yolo_val.py)
-Hasil: tabel berdampingan di layar + reports/yolo/compare_<out>.csv
-
-AP50 tidak bergantung pada threshold skor, jadi perbandingan adil tanpa memilih threshold baru.
-Hanya split val (split test tetap dikunci sampai evaluasi akhir).
-
-Contoh:
-  python -m scripts.compare_yolo_runs                       # t400_e30 vs t400_e30_clahe_aug
-  python -m scripts.compare_yolo_runs --base t400_e30 --new t640_e30 --out t400_vs_t640
-"""
+"""Bandingkan AP50 val dua run YOLOv8."""
 from __future__ import annotations
 
 import argparse

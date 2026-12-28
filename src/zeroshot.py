@@ -1,20 +1,4 @@
-"""Inferensi zero-shot Grounding DINO dengan tiling.
-
-File: src/zeroshot.py
-Dipakai oleh: scripts/run_zeroshot_val.py (menjalankan inferensi) dan
-notebooks/02_zeroshot_val.ipynb (visualisasi contoh).
-
-Alur per citra:
-  1. Citra dipotong menjadi tile T x T dengan overlap (default 128 px). Tile di luar
-     area fundus (FOV) dilewati. tile=None berarti citra utuh tanpa tiling.
-  2. Setiap tile di-resize processor ke 800 px (sisi pendek), jadi lesi diperbesar 800/T kali.
-  3. Skor kelas per kotak = sigmoid logit maksimum di token-token frasa kelas itu
-     (lebih stabil daripada mem-parsing label teks hasil post-processing HF).
-  4. Kotak dipetakan kembali ke koordinat citra asli, lalu digabung dengan NMS per kelas.
-     Pasca-proses (tanpa melihat GT): (a) buang kotak selebar/setinggi >80% crop,
-     (b) buang kotak kecil terpotong tepi tile, (c) buang kotak berpusat di luar fundus.
-     Fungsi tiling & pasca-proses ada di src/tiling.py (dipakai bersama dengan YOLOv8).
-"""
+"""Grounding DINO zero-shot dengan tiling."""
 from __future__ import annotations
 
 import time
@@ -43,11 +27,10 @@ def _sync(dev: str):
 
 
 def build_prompt(classes: list[str]) -> str:
-    """['MA','EX'] -> 'microaneurysm. hard exudate.' (format frasa Grounding DINO)."""
+    """['MA', 'EX'] -> 'microaneurysm. hard exudate.'"""
     return ". ".join(C.CLASS_FULL_NAME[c] for c in classes) + "."
 
 
-# ----------------------------------------------------------------------------- model
 class GDinoZeroShot:
     def __init__(self, model_key: str = "gdino-tiny", dev: str | None = None):
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
@@ -57,7 +40,6 @@ class GDinoZeroShot:
         self.model = AutoModelForZeroShotObjectDetection.from_pretrained(path).to(self.dev).eval()
 
     def _token_spans(self, prompt: str, classes: list[str]) -> list[list[int]]:
-        """Indeks token untuk setiap frasa kelas di prompt."""
         enc = self.processor.tokenizer(prompt, return_offsets_mapping=True)
         spans = []
         for c in classes:
@@ -70,7 +52,7 @@ class GDinoZeroShot:
 
     @torch.no_grad()
     def predict_crops(self, crops: list[Image.Image], classes: list[str], min_score: float, topk: int):
-        """Satu batch crop -> list (boxes_norm_xyxy, scores, cls_idx) per crop."""
+        """Batch crop -> list (kotak xyxy ternormalisasi, skor, kelas) per crop."""
         prompt = build_prompt(classes)
         spans = self._token_spans(prompt, classes)
         inputs = self.processor(images=crops, text=[prompt] * len(crops), return_tensors="pt",
@@ -79,7 +61,7 @@ class GDinoZeroShot:
         prob = out.logits.sigmoid()                                           # (B, Q, T)
         cls_prob = torch.stack([prob[..., s].max(-1).values for s in spans], -1)  # (B, Q, K)
         score, k = cls_prob.max(-1)                                           # (B, Q)
-        cx, cy, w, h = out.pred_boxes.unbind(-1)                              # normalisasi 0..1
+        cx, cy, w, h = out.pred_boxes.unbind(-1)                              # 0..1
         boxes = torch.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], -1).clamp(0, 1)
         res = []
         for b in range(len(crops)):
@@ -93,11 +75,10 @@ class GDinoZeroShot:
     def predict_image(self, img: np.ndarray, classes: list[str], tile: int | None, overlap: int = 128,
                       batch_size: int = 4, min_score: float = 0.05, topk: int = 300,
                       nms_iou: float = 0.5, max_det: int = 1000, min_fov: float = 0.02) -> dict:
-        """Prediksi satu citra RGB (H, W, 3). Kembalikan kotak dalam piksel citra asli."""
         _sync(self.dev)
         t0 = time.perf_counter()
         H, W = img.shape[:2]
-        wins, fov = windows_for_image(img, tile, overlap, min_fov)   # src/tiling.py
+        wins, fov = windows_for_image(img, tile, overlap, min_fov)
 
         all_b, all_s, all_k = [], [], []
         for i in range(0, len(wins), batch_size):
@@ -107,7 +88,7 @@ class GDinoZeroShot:
                 if len(s) == 0:
                     continue
                 bp = bn * np.array([w, h, w, h], np.float32)
-                ok = filter_tile_boxes(bp, (x, y, w, h), (H, W), fov, tile, overlap)  # pasca-proses (a)(b)(c)
+                ok = filter_tile_boxes(bp, (x, y, w, h), (H, W), fov, tile, overlap)
                 all_b.append(bp[ok] + np.array([x, y, x, y], np.float32)); all_s.append(s[ok]); all_k.append(k[ok])
 
         B, S, K = merge_tile_predictions(all_b, all_s, all_k, nms_iou, max_det)
