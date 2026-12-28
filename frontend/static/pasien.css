@@ -46,7 +46,7 @@
 .patient-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 20px; }
 .patient-search { flex: 1 1 280px; max-width: 460px; }
 .patient-search div { display: flex; gap: 8px; }
-.table-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+.table-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 :is(.patient-table, .count-table) { width: 100%; border-collapse: collapse; font-size: 15px; }
 :is(.patient-table, .count-table) :is(th, td) { padding: 13px 18px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; font-weight: 400; }
 :is(.patient-table, .count-table) thead th { background: var(--tint); font-size: 14px; font-weight: 700; }
