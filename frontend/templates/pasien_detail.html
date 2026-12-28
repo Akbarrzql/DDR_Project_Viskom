@@ -1,0 +1,74 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import patient_dialog, delete_button, delete_dialog, lesion_code, photo_status %}
+{% block title %}Pasien {{ patient.rm }} — Fundus{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/dokter/pasien"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua pasien</a>
+    <header class="demo-heading page-head">
+      <div>
+        <h1>{{ 'Pasien' if not patient.name }} <mark>{{ patient.name or patient.rm }}</mark></h1>
+        <p>{{ patient.rm ~ ' · ' if patient.name }}Lahir {{ patient.birth_year }}{% if visits %} · {{ visits|length }} kunjungan{% if visits|length > 1 %} sejak {{ visits[-1].date|visit_date }}{% endif %}{% endif %}
+          <button class="text-button" type="button" data-open-dialog="patient-dialog">Ubah data</button>
+          {% set photos = namespace(n=0) %}{% for visit in visits %}{% set photos.n = photos.n + visit.photos|length %}{% endfor %}
+          {{ delete_button(patient, photos.n, visits|length, 'Hapus pasien', 'text-button text-button--danger') }}</p>
+      </div>
+      <div class="head-actions">
+        <a class="btn {{ 'btn--line' if comparable else 'btn--dark' }}" href="/dokter/kasus/baru?pasien={{ patient.id }}">Tambah kunjungan</a>
+        {% if comparable %}<a class="btn btn--dark" href="/dokter/pasien/{{ patient.id }}/bandingkan">Bandingkan kunjungan</a>{% endif %}
+      </div>
+    </header>
+
+    {% if visits %}
+    <h2 class="visits-title">Riwayat kunjungan</h2>
+    {% set any_lesion = namespace(value=false) %}
+    {% for visit in visits %}
+    <section class="visit" aria-label="Kunjungan {{ visit.date|visit_date }}">
+      <header><h3>{{ visit.date|visit_date }}</h3><span>{{ 'Kunjungan pertama' if loop.last and loop.length > 1 else visit.note }}</span></header>
+      <div class="visit-eyes">
+        {% for eye in ['right', 'left'] %}
+        {% set case = visit.photos.get(eye) %}
+        {% set eye_name = 'Mata ' ~ eyes[eye]|lower %}
+        {% if case %}
+        <article class="eye-card">
+          <img src="{{ case.thumb_url }}" alt="Foto retina {{ eye_name|lower }}" loading="lazy" width="104" height="104">
+          <div>
+            <h4>{{ eye_name }}</h4>
+            {{ photo_status(case) }}
+            {% if case.has_result %}
+            {% if case.counts.values()|sum %}{% set any_lesion.value = true %}{% endif %}
+            <p class="eye-counts">
+              {% for code, name, _ in lesion_types if case.counts[code] %}<span title="{{ name }}">{{ lesion_code(code) }}{{ case.counts[code] }}</span>{% else %}Tidak ada lesi yang ditandai{% endfor %}
+            </p>
+            {% endif %}
+          </div>
+          <a class="account-link" href="{{ case.review_url }}" aria-label="{{ eye_name }}, {{ visit.date|visit_date }}: {{ 'buka foto' if case.status == 'reviewed' else 'tinjau' if case.has_result else 'jalankan deteksi' }}">{{ 'Buka foto' if case.status == 'reviewed' else 'Tinjau sekarang' if case.has_result else 'Jalankan deteksi' }}</a>
+        </article>
+        {% else %}
+        <article class="eye-card eye-card--empty">
+          <span class="eye-blank" aria-hidden="true">{{ icon('eye-outline', 32) }}</span>
+          <div><h4>{{ eye_name }}</h4><p>Belum ada foto</p></div>
+          <a class="account-link" href="/dokter/kasus/baru?pasien={{ patient.id }}&amp;tanggal={{ visit.date }}" aria-label="Tambah foto {{ eye_name|lower }}, {{ visit.date|visit_date }}">Tambah foto</a>
+        </article>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    {% if any_lesion.value %}
+    <ul class="lesion-key" aria-label="Arti kode lesi">
+      {% for code, name, _ in lesion_types %}<li>{{ lesion_code(code) }}{{ name }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <div class="history-empty">
+      <p>Belum ada foto. Tambahkan kunjungan pertama pasien ini.</p>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{{ patient_dialog(patient) }}
+{{ delete_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=5" defer></script>{% endblock %}

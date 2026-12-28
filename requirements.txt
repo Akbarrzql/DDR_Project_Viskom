@@ -25,5 +25,6 @@ fastapi==0.168.0
 uvicorn==0.56.0
 Jinja2==3.1.6
 python-multipart==0.0.34
+fpdf2==2.9.0            # laporan PDF
 markdown-it-py==4.3.0   # isi Pembaruan terbaru (HTML mentah dimatikan)
 gradio==6.33.0

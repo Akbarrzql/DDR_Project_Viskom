@@ -1,9 +1,11 @@
-"""Kasus dokter: citra, metadata tanpa identitas, dan kotak tinjauan.
+"""Kasus dokter: satu foto satu mata dari satu kunjungan pasien, beserta kotak tinjauannya.
 
 Setiap fungsi baca/tulis kasus menerima `owner_id` dan menyaringnya di query (PRD v2 §8), sehingga
 dokter A tidak pernah bisa membuka kasus dokter B, sekalipun menebak id kasusnya.
 """
 import json
+import sqlite3
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -27,9 +29,12 @@ STATUS_LABELS = {
     "failed": "Deteksi gagal",
 }
 CASE_SELECT = """
-    SELECT cases.*,
-           (SELECT COUNT(*) FROM annotations WHERE annotations.case_id = cases.id) AS annotation_count
-    FROM cases
+    SELECT cases.*, patients.name AS patient_name, patients.rm AS patient_rm, patients.birth_year AS patient_birth_year,
+           (SELECT COUNT(*) FROM annotations WHERE annotations.case_id = cases.id) AS annotation_count,
+           (SELECT json_array_length(result, '$.detections') FROM detection_jobs
+            WHERE detection_jobs.case_id = cases.id AND detection_jobs.status = 'done'
+            ORDER BY finished_at DESC LIMIT 1) AS predicted_count
+    FROM cases LEFT JOIN patients ON patients.id = cases.patient_id
 """
 
 
@@ -37,8 +42,34 @@ class InvalidImage(ValueError):
     pass
 
 
+class PhotoExists(ValueError):
+    """Mata itu sudah punya foto pada tanggal kunjungan yang sama."""
+
+
+def _with_result(row) -> dict:
+    """`has_result`: kotak yang tersimpan sudah mewakili hasil. Tanpa ini, foto yang belum dideteksi, atau yang
+    hasil deteksinya belum disimpan, akan terbaca sebagai "0 lesi"."""
+    case = dict(row)
+    case["has_result"] = bool(case["status"] == "reviewed" or case["annotation_count"] or (
+        case["status"] == "draft" and (case["source_job_id"] or case["predicted_count"] == 0)))
+    return case
+
+
+def reviewable(case: dict) -> bool:
+    """Boleh ditandai "sudah ditinjau", termasuk foto tanpa lesi: deteksi tidak menemukan apa pun, atau dokter
+    menghapus semua kotaknya lalu menyimpan."""
+    return case["has_result"]
+
+
+def title(case: dict) -> str:
+    return case["patient_name"] or case["patient_rm"] or case["case_code"] or case["original_name"]
+
+
 def init_db() -> None:
+    from backend import patients  # impor lambat: patients memakai modul ini
+
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    patients.init_db()
     with db.connect(write=True) as c:
         c.execute("""
             CREATE TABLE IF NOT EXISTS cases (
@@ -72,10 +103,14 @@ def init_db() -> None:
             ("note", "TEXT NOT NULL DEFAULT ''"),
             ("reviewed_at", "TEXT"),
             ("source_job_id", "TEXT"),
+            ("patient_id", "TEXT REFERENCES patients(id)"),
+            ("visit_date", "TEXT"),
         ):
             if not db.has_column(c, "cases", column):
                 c.execute(f"ALTER TABLE cases ADD COLUMN {column} {definition}")
         c.execute("CREATE INDEX IF NOT EXISTS cases_owner ON cases(owner_id, uploaded_at)")
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS cases_visit ON cases(patient_id, visit_date, eye) "
+                  "WHERE patient_id IS NOT NULL")
 
 
 def clean_image(content: bytes) -> tuple[bytes, str, int, int]:
@@ -120,7 +155,19 @@ def clean_image(content: bytes) -> tuple[bytes, str, int, int]:
 def get_case(case_id: str, owner_id: int) -> dict | None:
     with db.connect() as c:
         row = c.execute(CASE_SELECT + " WHERE cases.id = ? AND cases.owner_id = ?", (case_id, owner_id)).fetchone()
-    return dict(row) if row is not None else None
+    return _with_result(row) if row is not None else None
+
+
+def list_patient_cases(patient_id: str, owner_id: int) -> list[dict]:
+    with db.connect() as c:
+        return [_with_result(row) for row in c.execute(
+            CASE_SELECT + " WHERE cases.patient_id = ? AND cases.owner_id = ? ORDER BY visit_date DESC, eye DESC",
+            (patient_id, owner_id))]
+
+
+def count_unlinked(owner_id: int) -> int:
+    with db.connect() as c:
+        return c.execute("SELECT COUNT(*) FROM cases WHERE owner_id = ? AND patient_id IS NULL", (owner_id,)).fetchone()[0]
 
 
 def list_cases(owner_id: int, limit: int | None = None, offset: int = 0) -> list[dict]:
@@ -130,7 +177,30 @@ def list_cases(owner_id: int, limit: int | None = None, offset: int = 0) -> list
         query += " LIMIT ? OFFSET ?"
         params += (limit, offset)
     with db.connect() as c:
-        return [dict(row) for row in c.execute(query, params).fetchall()]
+        return [_with_result(row) for row in c.execute(query, params).fetchall()]
+
+
+# Satu kelompok riwayat: semua foto milik satu pasien, atau satu kasus lama yang belum terhubung ke pasien.
+GROUP_KEY = "COALESCE(cases.patient_id, cases.id)"
+
+
+def count_groups(owner_id: int, unlinked: bool = False) -> int:
+    with db.connect() as c:
+        return c.execute(f"SELECT COUNT(DISTINCT {GROUP_KEY}) FROM cases WHERE owner_id = ?"
+                         + (" AND patient_id IS NULL" if unlinked else ""), (owner_id,)).fetchone()[0]
+
+
+def list_groups(owner_id: int, limit: int, offset: int = 0, unlinked: bool = False) -> list[list[dict]]:
+    """Riwayat per pasien, yang terakhir diunggah lebih dulu. Foto satu pasien tidak pernah terbagi ke dua halaman."""
+    with db.connect() as c:
+        keys = [row[0] for row in c.execute(
+            f"SELECT {GROUP_KEY} AS key FROM cases WHERE owner_id = ?" + (" AND patient_id IS NULL" if unlinked else "")
+            + " GROUP BY key ORDER BY MAX(uploaded_at) DESC, MAX(rowid) DESC LIMIT ? OFFSET ?", (owner_id, limit, offset))]
+        groups = {key: [] for key in keys}
+        for row in c.execute(f"{CASE_SELECT} WHERE cases.owner_id = ? AND {GROUP_KEY} IN ({','.join('?' * len(keys))}) "
+                             "ORDER BY visit_date DESC, eye DESC", (owner_id, *keys)):
+            groups[row["patient_id"] or row["id"]].append(_with_result(row))
+    return list(groups.values())
 
 
 def status_counts(owner_id: int) -> dict:
@@ -148,39 +218,73 @@ def thumbnail(path: Path, size: tuple[int, int] = (240, 180)) -> bytes:
         return output.getvalue()
 
 
-def validate_metadata(case_code: str, eye: str, note: str) -> tuple[str, str, str]:
-    case_code, note = case_code.strip(), note.strip()
-    if not case_code or len(case_code) > 32:
-        raise InvalidImage("Isi kode kasus (maksimal 32 karakter), misalnya RS-0012.")
-    if eye not in EYES:
-        raise InvalidImage("Pilih mata kanan, kiri, atau tidak diketahui.")
+def validate_visit(visit_date: str, eye: str) -> str:
+    from backend import patients
+
+    try:
+        day = date.fromisoformat(visit_date.strip())
+    except ValueError as error:
+        raise InvalidImage("Isi tanggal kunjungan.") from error
+    if not 1900 <= day.year or day > patients.today():
+        raise InvalidImage("Tanggal kunjungan tidak boleh setelah hari ini.")
+    if eye not in ("right", "left"):
+        raise InvalidImage("Pilih mata kanan atau kiri.")
+    return day.isoformat()
+
+
+def _taken(eyes: list[str]) -> PhotoExists:
+    names = " atau ".join(EYES[eye].lower() for eye in eyes)
+    return PhotoExists(f"Mata {names} sudah punya foto pada tanggal kunjungan ini. Hapus foto lamanya di Riwayat kasus, atau pilih tanggal lain.")
+
+
+def save_visit(owner_id: int, patient_id: str, visit_date: str, photos: list[tuple[str, str, bytes]],
+               note: str = "") -> list[dict]:
+    """Simpan foto satu kunjungan: daftar (mata, nama berkas, isi). Semua tersimpan atau tidak sama sekali.
+    Pemanggil sudah memastikan pasien ini milik `owner_id`."""
+    note = note.strip()
+    if not photos:
+        raise InvalidImage("Pilih paling sedikit satu foto.")
     if len(note) > 500:
         raise InvalidImage("Catatan maksimal 500 karakter.")
-    return case_code, eye, note
-
-
-def save_case(owner_id: int, original_name: str, content: bytes, case_code: str, eye: str = "unknown",
-              note: str = "") -> dict:
-    case_code, eye, note = validate_metadata(case_code, eye, note)
-    cleaned, suffix, width, height = clean_image(content)
-    case_id = uuid4().hex
-    storage_name = case_id + suffix  # nama acak; nama asli hanya disimpan sebagai teks
-    target = UPLOAD_DIR / storage_name
-    display_name = Path(original_name.replace("\\", "/")).name.strip()[:200] or "citra" + suffix
-    with target.open("xb") as stream:
+    rows, written = [], []
+    for eye, original_name, content in photos:
+        visit_date = validate_visit(visit_date, eye)
         try:
-            stream.write(cleaned)
-        except OSError:
+            cleaned, suffix, width, height = clean_image(content)
+        except InvalidImage as error:
+            raise InvalidImage(f"Mata {EYES[eye].lower()}: {error}") from error
+        case_id = uuid4().hex
+        storage_name = case_id + suffix  # nama acak; nama asli hanya disimpan sebagai teks
+        display_name = Path(original_name.replace("\\", "/")).name.strip()[:200] or "citra" + suffix
+        rows.append((cleaned, (case_id, display_name, storage_name, width, height, owner_id, eye, note, patient_id, visit_date)))
+    try:
+        for cleaned, values in rows:
+            target = UPLOAD_DIR / values[2]
+            written.append(target)
+            with target.open("xb") as stream:
+                stream.write(cleaned)
+        with db.connect(write=True) as c:
+            c.executemany("""INSERT INTO cases (id, original_name, storage_name, width, height, owner_id, eye, note,
+                             patient_id, visit_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                          [values for _, values in rows])
+    except BaseException as error:
+        for target in written:
             target.unlink(missing_ok=True)
-            raise
+        if isinstance(error, sqlite3.IntegrityError):
+            raise _taken([eye for eye, _, _ in photos]) from error
+        raise
+    return [get_case(values[0], owner_id) for _, values in rows]
+
+
+def assign_patient(case_id: str, owner_id: int, patient_id: str, visit_date: str, eye: str) -> dict | None:
+    """Hubungkan kasus lama ke pasien, atau perbaiki pasien, tanggal, dan mata yang salah pilih."""
+    visit_date = validate_visit(visit_date, eye)
     try:
         with db.connect(write=True) as c:
-            c.execute("""INSERT INTO cases (id, original_name, storage_name, width, height, owner_id, case_code, eye, note)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                      (case_id, display_name, storage_name, width, height, owner_id, case_code, eye, note))
-    except Exception:
-        target.unlink(missing_ok=True)
-        raise
+            c.execute("UPDATE cases SET patient_id = ?, visit_date = ?, eye = ? WHERE id = ? AND owner_id = ?",
+                      (patient_id, visit_date, eye, case_id, owner_id))
+    except sqlite3.IntegrityError as error:
+        raise _taken([eye]) from error
     return get_case(case_id, owner_id)
 
 
@@ -255,3 +359,25 @@ def latest_prediction(case_id: str) -> dict | None:
             "finished_at": row["finished_at"], "duration_ms": row["duration_ms"],
             "model_version": row["model_version"], "detections": result.get("detections", []),
             "box_count": len(result.get("detections", []))}
+
+
+def searched_classes(case_id: str) -> set[str]:
+    """Jenis lesi yang pernah dicari di seluruh foto. Grounding DINO bisa diminta mencari satu jenis atau satu
+    sisi saja; jenis yang tidak dicari tidak boleh dibaca sebagai nol. Tanpa deteksi, kotak digambar dokter
+    sendiri sehingga semua jenis dianggap sudah dilihat."""
+    from backend.inference import gdino_classes
+
+    with db.connect() as c:
+        rows = c.execute("SELECT model, params, json_extract(result, '$.position') AS position, json_extract(result, '$.requested_labels') AS labels "
+                         "FROM detection_jobs "
+                         "WHERE case_id = ? AND status = 'done'", (case_id,)).fetchall()
+    if not rows:
+        return set(CLASS_CODES)
+    found: set[str] = set()
+    for row in rows:
+        if (row["position"] or "all") == "all":
+            if row["model"] == "gdino":  # jenisnya hanya tertulis di kalimat perintah
+                found.update(gdino_classes(json.loads(row["params"] or "{}").get("query") or ""))
+            else:
+                found.update(json.loads(row["labels"] or "[]") or CLASS_CODES)
+    return found

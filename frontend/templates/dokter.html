@@ -14,14 +14,14 @@
     </header>
 
     <div class="stats dash-stats">
-      {% for label, value, tone, path in [
-        ('Semua kasus', total, 'green', 'M3 6h7l2 2h9v12H3z'),
-        ('Belum dianalisis', counts.get('pending', 0), 'amber', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'),
-        ('Draf', counts.get('draft', 0), 'amber', 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4'),
-        ('Sudah ditinjau', counts.get('reviewed', 0), 'green', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6')
+      {% for label, value, tone, symbol in [
+        ('Semua kasus', total, 'green', 'folder'),
+        ('Belum dianalisis', counts.get('pending', 0), 'amber', 'hourglass'),
+        ('Draf', counts.get('draft', 0), 'amber', 'pencil'),
+        ('Sudah ditinjau', counts.get('reviewed', 0), 'green', 'checkmark-circle')
       ] %}
       <div class="stat stat--{{ tone }}">
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+        {{ icon(symbol, 24) }}
         <div><p class="stat-label">{{ label }}</p><p class="stat-value">{{ value }}</p></div>
       </div>
       {% endfor %}
@@ -37,8 +37,8 @@
       <li class="history-case">
         <img src="{{ case.thumb_url }}" alt="" loading="lazy" width="80" height="60">
         <div>
-          <strong>{{ case.case_code or case.original_name }}</strong>
-          <p>Mata {{ eyes.get(case.eye, 'tidak diketahui')|lower }} · {{ case.width }} × {{ case.height }} px</p>
+          <strong>{{ case.title }}</strong>
+          <p>{{ case.patient_rm ~ ' · ' if case.patient_name }}Mata {{ eyes.get(case.eye, 'tidak diketahui')|lower }}{% if case.visit_date %} · Kunjungan {{ case.visit_date|visit_date }}{% endif %}</p>
           <time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_label }}</time>
         </div>
         <span class="history-status history-status--{{ case.status }}">{{ case.status_label }}{% if case.annotation_count %} · {{ case.annotation_count }} kotak{% endif %}</span>

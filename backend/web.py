@@ -86,7 +86,7 @@ app.mount("/static", StaticFiles(directory=FRONTEND_DIR / "static"), name="stati
 
 
 def zone(path: str) -> str | None:
-    if path.startswith(("/dokter", "/api/cases")):
+    if path.startswith(("/dokter", "/api/cases", "/api/patients", "/api/visits")):
         return "doctor"
     if path.startswith(("/admin", "/api/admin")):
         return "admin"
@@ -96,7 +96,7 @@ def zone(path: str) -> str | None:
 def pauses_for_maintenance(request: Request) -> bool:
     """Halaman dokter, unggah, dan deteksi ditutup. API lain tetap jalan supaya editan yang terbuka bisa disimpan."""
     path = request.url.path
-    return path.startswith("/dokter") or (request.method == "POST" and (path == "/api/cases" or path.endswith("/detect")))
+    return path.startswith("/dokter") or (request.method == "POST" and (path == "/api/visits" or path.endswith("/detect")))
 
 
 def closed_page(request: Request, area: str, current: dict):

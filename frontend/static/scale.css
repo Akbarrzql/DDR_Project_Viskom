@@ -21,3 +21,13 @@ main .demo-heading > .update-meta { margin: 0 0 10px; font-size: 13px; }
 main :is(#ukuran, .update-body) h2 { font-size: 20px; }
 /* Judul beranda tetap di kolom kiri, tidak menyentuh foto */
 @media (min-width: 851px) { .home :is(#ukuran, main) h1 { max-width: 9em; } }
+
+/* Ikon di samping teks: sejajar dengan hurufnya */
+:is(.back-link, .pager-link, .update-more) svg { vertical-align: -.2em; }
+.back-link span:has(> svg) { display: inline-block; margin-left: -5px; }
+.pager-link, .editor-pager button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+/* Logo "Fundus": huruf MuseoModerno, satu warna. Putih di sidebar navy (admin.css), navy di latar terang. */
+.site-brand { font: 700 25px/1.4 "MuseoModerno Logo", "Nunito Sans", sans-serif; }
+:is(.site-header, .side-topbar) .site-brand { color: var(--deep); }
+@media (max-width: 480px) { .site-brand { font-size: 21px; } }

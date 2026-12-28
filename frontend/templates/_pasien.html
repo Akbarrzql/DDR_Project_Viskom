@@ -1,0 +1,79 @@
+{# Bagian bersama untuk pasien: dialog tambah/ubah pasien, dialog hubungkan kasus, dan kode lesi. Perilakunya di pasien.js. #}
+{% macro patient_dialog(patient=None) %}
+<dialog class="form-dialog" id="patient-dialog" aria-labelledby="patient-dialog-title">
+  <form data-patient-form data-method="{{ 'PUT' if patient else 'POST' }}" action="/api/patients{{ '/' ~ patient.id if patient }}" method="post" novalidate>
+    <h2 id="patient-dialog-title">{{ 'Ubah data pasien' if patient else 'Tambah pasien' }}</h2>
+    <p class="dialog-note">Selama uji coba, pakai nama contoh, bukan nama pasien asli. Jangan tulis NIK.</p>
+    <label for="patient-name">Nama pasien</label>
+    <input id="patient-name" name="name" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Contoh: Siti Rahmawati" value="{{ patient.name if patient }}">
+    <label for="patient-rm">Nomor rekam medis</label>
+    <input id="patient-rm" name="rm" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: RM-0012" value="{{ patient.rm if patient }}">
+    <label for="patient-year">Tahun lahir</label>
+    <input id="patient-year" name="birth_year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Contoh: 1968" value="{{ patient.birth_year if patient }}">
+    <p class="dialog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" type="button" data-close-dialog>Batal</button>
+      <button class="btn btn--dark" type="submit">{{ 'Simpan' if patient else 'Tambah pasien' }}</button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% macro patient_select(id, name, options, selected='') %}
+<select id="{{ id }}" name="{{ name }}" data-patient-select required>
+  <option value="">Pilih pasien</option>
+  {% for item in options %}
+  <option value="{{ item.id }}" data-name="{{ item.name }}" data-rm="{{ item.rm }}" data-year="{{ item.birth_year }}"{% if item.id == selected %} selected{% endif %}>{{ item.name ~ ' · ' if item.name }}{{ item.rm }} · Lahir {{ item.birth_year }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro link_dialog(options, today) %}
+<dialog class="form-dialog" id="link-dialog" aria-labelledby="link-dialog-title">
+  <form data-link-form method="post" novalidate>
+    <h2 id="link-dialog-title">Hubungkan ke pasien</h2>
+    <label for="link-patient">Pasien</label>
+    {{ patient_select('link-patient', 'patient_id', options) }}
+    <button class="text-button" type="button" data-open-dialog="patient-dialog">Tambah pasien baru</button>
+    <label for="link-date">Tanggal kunjungan</label>
+    <input id="link-date" name="visit_date" type="date" max="{{ today }}">
+    <fieldset class="eye-choice">
+      <legend>Mata</legend>
+      <label><input type="radio" name="eye" value="right"> Kanan</label>
+      <label><input type="radio" name="eye" value="left"> Kiri</label>
+    </fieldset>
+    <p class="dialog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" type="button" data-close-dialog>Batal</button>
+      <button class="btn btn--dark" type="submit">Simpan</button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% macro lesion_code(code) %}<i class="lesion-tag" data-label="{{ code }}">{{ code }}</i>{% endmacro %}
+
+{% macro photo_status(case) %}
+{%- if case.status == 'reviewed' %}<span class="history-status history-status--reviewed">Sudah ditinjau</span>
+{%- elif case.has_result %}<span class="history-status history-status--draft">Belum ditinjau</span>
+{%- elif case.status == 'draft' %}<span class="history-status history-status--pending">Hasil belum disimpan</span>
+{%- else %}<span class="history-status history-status--pending">{{ 'Deteksi gagal' if case.status == 'failed' else 'Belum dideteksi' }}</span>{% endif -%}
+{% endmacro %}
+
+{% macro delete_button(patient, photos, visits, label='Hapus', class='history-delete') %}
+<button class="{{ class }}" type="button" data-delete-patient="/api/patients/{{ patient.id }}" data-name="{{ patient.name or patient.rm }}" data-photos="{{ photos }}" data-visits="{{ visits }}" aria-label="Hapus pasien {{ patient.name or patient.rm }}">{{ label }}</button>
+{% endmacro %}
+
+{% macro delete_dialog() %}
+<dialog class="form-dialog" id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <form data-delete-form method="post" novalidate>
+    <h2 id="delete-title"></h2>
+    <p class="dialog-note" id="delete-text"></p>
+    <p class="dialog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" type="button" data-close-dialog>Batal</button>
+      <button class="btn btn--danger" type="submit"></button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}

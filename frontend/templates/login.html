@@ -12,7 +12,7 @@
       {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
       <label for="email">Alamat email</label>
       <div class="account-field">
-        {{ icon('M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM3 6l9 7 9-7') }}
+        {{ icon('mail-outline') }}
         <input id="email" name="email" type="email" value="{{ email }}" required autocomplete="username" placeholder="nama@rumahsakit.id">
       </div>
       {{ password_field('password', 'Kata sandi') }}
@@ -22,5 +22,5 @@
       <p class="account-signup">Belum punya akun? <button class="help-link" type="button" aria-expanded="false" aria-controls="invite-help" hidden>Cara mendaftar</button></p>
       <div class="help-text" id="invite-help">Hubungi administrator Fundus untuk meminta undangan akun dokter. Buka tautan aktivasi yang Anda terima, lalu buat kata sandi.</div>
     </form>
-    <p class="guest-link"><a href="/coba">Coba deteksi tanpa akun {{ icon('M5 19 19 5M6 5h13v13') }}</a></p>
+    <p class="guest-link"><a href="/coba">Coba deteksi tanpa akun {{ icon('chevron-forward-outline', 16) }}</a></p>
 {% endblock %}

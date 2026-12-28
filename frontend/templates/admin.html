@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% block title %}Dashboard admin — Fundus{% endblock %}
 {% block head_action %}
-<button type="button" class="info-toggle" id="info-toggle" aria-controls="admin-info" aria-expanded="true">{{ glyph('M3 4h18v16H3zM15 4v16') }}<span>Tutup panel</span></button>
+<button type="button" class="info-toggle" id="info-toggle" aria-controls="admin-info" aria-expanded="true">{{ icon('panel-outline') }}<span>Tutup panel</span></button>
 {% endblock %}
 {% block admin_content %}
 <div class="overview" id="overview">
@@ -17,17 +17,17 @@
   <div class="activity">
     <div class="metrics">
       <div class="featured">
-        {{ glyph('M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m5-3a4 4 0 1 0 8 0 4 4 0 1 0-8 0') }}
+        {{ icon('scan', 24) }}
         <strong>{{ stats.public_today }}</strong>
         Deteksi publik hari ini
       </div>
       <a class="metric" href="/admin/dokter">
-        <span>{{ glyph(menu[1][2]) }}</span>
+        <span>{{ icon('person', 22) }}</span>
         <div><strong>{{ stats.doctors_active }}</strong>Dokter aktif</div>
-        {{ glyph('M5 19 19 5M6 5h13v13') }}
+        {{ icon('chevron-forward-outline') }}
       </a>
       <div class="metric">
-        <span>{{ glyph('M3 6h7l2 2h9v12H3zM9 14h6m-3-3v6') }}</span>
+        <span>{{ icon('folder', 22) }}</span>
         <div><strong>{{ stats.doctor_cases }}</strong>Kasus dokter</div>
       </div>
     </div>
@@ -61,8 +61,8 @@
     <section class="calendar" data-today="{{ stats.public_daily[-1].date }}" hidden>
       <div class="calendar-head">
         <h2 aria-live="polite"></h2>
-        <button type="button" aria-label="Bulan sebelumnya">{{ glyph('M15 6l-6 6 6 6') }}</button>
-        <button type="button" aria-label="Bulan berikutnya">{{ glyph('M9 6l6 6-6 6') }}</button>
+        <button type="button" aria-label="Bulan sebelumnya">{{ icon('chevron-back-outline') }}</button>
+        <button type="button" aria-label="Bulan berikutnya">{{ icon('chevron-forward-outline') }}</button>
       </div>
       <div class="weekdays">{% for name in ['Sen','Sel','Rab','Kam','Jum','Sab','Min'] %}<span>{{ name }}</span>{% endfor %}</div>
       <div class="dates"></div>

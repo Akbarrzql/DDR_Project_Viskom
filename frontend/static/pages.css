@@ -237,9 +237,12 @@
 .home .site-footer-inner strong { color: var(--ink); }
 
 /* Notifikasi singkat: biru atau kuning dengan teks putih atau arang, bukan kotak arang */
-.toast { background: var(--brand-blue); color: white; }
+.toast { gap: 8px; padding: 8px 12px; background: var(--brand-blue); color: white; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .toast[data-state="error"] { background: var(--brand-gold); color: var(--ink); }
 .toast > span, .toast[data-state="error"] > span { background: var(--surface); color: var(--ink); }
+.toast > span { width: 20px; height: 20px; }
+.toast > span::before { content: ""; width: 12px; height: 12px; background: currentColor; mask: url(/static/icons/check-white.svg) center / contain no-repeat; }
+.toast > .toast-fail::before { mask-image: url(/static/icons/close.svg); }
 
 /* --- Halaman kerja tanpa menu situs: merek di kiri, akun di kanan ------------------------- */
 .site-header .site-header-inner:not(:has(.site-nav)) { display: flex; justify-content: space-between; }

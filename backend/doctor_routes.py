@@ -4,6 +4,7 @@ Middleware di backend.web sudah menolak pengunjung tanpa sesi dokter. Setiap rou
 `ui.doctor` dan meneruskan id dokter ke lapisan data, sehingga kasus dokter lain selalu 404.
 """
 import json
+from itertools import groupby
 import logging
 import os
 from typing import Annotated, Literal
@@ -15,7 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import auth, cases, exports, jobs, posts, ui
+from backend import auth, cases, exports, jobs, patients, posts, ui
 from backend.inference import MODELS, InvalidQuery, explain_query
 
 logger = logging.getLogger("fundus.doctor")
@@ -23,6 +24,7 @@ router = APIRouter()
 Doctor = Annotated[dict, Depends(ui.doctor)]
 INFERENCE_URL = os.getenv("FUNDUS_INFERENCE_URL", "").rstrip("/")
 HISTORY_PAGE_SIZE = 10
+PATIENT_PAGE_SIZE = 10
 
 
 def case_or_404(case_id: str, doctor: dict) -> dict:
@@ -32,14 +34,32 @@ def case_or_404(case_id: str, doctor: dict) -> dict:
     return case
 
 
+def patient_or_404(patient_id: str, doctor: dict) -> dict:
+    patient = patients.get(patient_id, doctor["id"])
+    if patient is None:
+        raise HTTPException(status_code=404, detail="Pasien tidak ditemukan.")
+    return patient
+
+
 def case_payload(case: dict) -> dict:
     result = {key: value for key, value in case.items() if key not in ("storage_name", "owner_id")}
+    result["title"] = cases.title(case)
     result["image_url"] = f'/api/cases/{case["id"]}/image'
     result["thumb_url"] = f'/api/cases/{case["id"]}/thumb'
     result["review_url"] = f'/dokter/kasus/{case["id"]}'
     result["uploaded_label"] = exports.local_time(case["uploaded_at"])
     result["status_label"] = cases.STATUS_LABELS.get(case["status"], case["status"])
     return result
+
+
+def patient_payload(patient: dict) -> dict:
+    return {"id": patient["id"], "name": patient["name"], "rm": patient["rm"], "birth_year": patient["birth_year"],
+            "url": f'/dokter/pasien/{patient["id"]}'}
+
+
+def link_context(doctor: dict) -> dict:
+    """Isi dialog "Hubungkan ke pasien" di riwayat dan halaman kasus."""
+    return {"patient_options": patients.options(doctor["id"]), "today": patients.today().isoformat()}
 
 
 def available_models() -> dict:
@@ -60,27 +80,80 @@ def dashboard(request: Request, doctor: Doctor):
     })
 
 
+@router.get("/dokter/pasien")
+def patient_list(request: Request, doctor: Doctor, q: str = "", saring: str = "", halaman: str = "1"):
+    search, waiting = q.strip()[:80], saring == "belum"
+    paging = ui.paginate(patients.count(doctor["id"], search, waiting), halaman, PATIENT_PAGE_SIZE)
+    return ui.render(request, "pasien.html", {
+        "patients": patients.list_page(doctor["id"], search, waiting, PATIENT_PAGE_SIZE, paging["offset"]),
+        "paging": paging, "search": search, "waiting": waiting, "unlinked": cases.count_unlinked(doctor["id"]),
+        "page_query": {**({"q": search} if search else {}), **({"saring": "belum"} if waiting else {})},
+        "today": patients.today().isoformat(),
+    })
+
+
+@router.get("/dokter/pasien/{patient_id}")
+def patient_page(request: Request, patient_id: str, doctor: Doctor):
+    patient = patient_or_404(patient_id, doctor)
+    visits = patients.visits(patient_id, doctor["id"])
+    for visit in visits:
+        visit["photos"] = {eye: case_payload(case) for eye, case in visit["photos"].items()}
+    return ui.render(request, "pasien_detail.html", {
+        "patient": patient, "visits": visits, "today": patients.today().isoformat(),
+        "comparable": any(sum(eye in visit["photos"] for visit in visits) > 1 for eye in ("right", "left"))})
+
+
+@router.get("/dokter/pasien/{patient_id}/bandingkan")
+def compare_visits(request: Request, patient_id: str, doctor: Doctor, mata: str = "", lama: str = "", baru: str = ""):
+    patient = patient_or_404(patient_id, doctor)
+    result = patients.comparison(patient_id, doctor["id"], patients.EYE_SLUGS.get(mata), lama, baru)
+    if result["ready"]:
+        result.update({side: case_payload(result[side]) for side in ("older", "newer")})
+    return ui.render(request, "bandingkan.html", {"patient": patient, "comparison": result,
+                                                  "eye_slugs": patients.EYE_SLUGS})
+
+
 @router.get("/dokter/kasus")
-def history(request: Request, doctor: Doctor, halaman: str = "1"):
-    total = sum(cases.status_counts(doctor["id"]).values())
-    paging = ui.paginate(total, halaman, HISTORY_PAGE_SIZE)
+def history(request: Request, doctor: Doctor, halaman: str = "1", pasien: str = ""):
+    unlinked_total = cases.count_unlinked(doctor["id"])
+    unlinked = pasien == "belum"
+    total = unlinked_total if unlinked else sum(cases.status_counts(doctor["id"]).values())
+    paging = ui.paginate(cases.count_groups(doctor["id"], unlinked), halaman, HISTORY_PAGE_SIZE)
+    groups = []
+    for items in cases.list_groups(doctor["id"], HISTORY_PAGE_SIZE, paging["offset"], unlinked):
+        items = [case_payload(case) for case in items]
+        visits = [{"date": day, "photos": list(photos)} for day, photos in groupby(items, key=lambda case: case["visit_date"])]
+        groups.append({"patient": items[0] if items[0]["patient_id"] else None, "photos": len(items), "visits": visits,
+                       "waiting": sum(case["status"] != "reviewed" for case in items)})
     return ui.render(request, "cases.html", {
-        "cases": [case_payload(case) for case in cases.list_cases(doctor["id"], HISTORY_PAGE_SIZE, paging["offset"])],
-        "paging": paging, "total": total,
+        "groups": groups, "paging": paging, "total": total, "patient_total": cases.count_groups(doctor["id"]) - unlinked_total, "unlinked": unlinked, "unlinked_total": unlinked_total,
+        "page_query": {"pasien": "belum"} if unlinked else {}, **link_context(doctor),
     })
 
 
 @router.get("/dokter/kasus/baru")
-def new_case(request: Request, doctor: Doctor):
-    return ui.render(request, "demo.html", {"case": None, "max_mb": cases.MAX_IMAGE_BYTES // (1024 * 1024)})
+def new_case(request: Request, doctor: Doctor, pasien: str = "", tanggal: str = ""):
+    try:
+        day = cases.validate_visit(tanggal, "right")
+    except cases.InvalidImage:
+        day = patients.today().isoformat()
+    return ui.render(request, "kunjungan_baru.html", {
+        **link_context(doctor), "selected": pasien, "visit_date": day,
+        "max_mb": cases.MAX_IMAGE_BYTES // (1024 * 1024)})
 
 
 @router.get("/dokter/kasus/{case_id}")
 def workspace(request: Request, case_id: str, doctor: Doctor):
     case = case_or_404(case_id, doctor)
     models = available_models()
+    # Langkah berikutnya setelah tinjauan: mata sebelahnya dari kunjungan yang sama, lalu pemeriksaan selesai.
+    siblings = cases.list_patient_cases(case["patient_id"], doctor["id"]) if case["patient_id"] else []
+    sibling = next((item for item in siblings if item["visit_date"] == case["visit_date"] and item["eye"] != case["eye"]), None)
+    other_eye = sibling if sibling and sibling["status"] != "reviewed" else None
     return ui.render(request, "demo.html", {
         "case": case_payload(case), "annotations": cases.get_annotations(case_id),
+        "other_eye": other_eye and case_payload(other_eye), "reviewable": cases.reviewable(case),
+        "both_eyes": bool(sibling), **link_context(doctor),
         "prediction": cases.latest_prediction(case_id),
         "models": models, "active_model": jobs.detector.key if jobs.detector.key in models else "yolo",
         "max_annotations": cases.MAX_ANNOTATIONS,
@@ -89,17 +162,85 @@ def workspace(request: Request, case_id: str, doctor: Doctor):
     })
 
 
+# --- API pasien dan kunjungan ----------------------------------------------------------------
+
+class PatientIn(BaseModel):
+    name: Annotated[str, Field(max_length=200)]
+    rm: Annotated[str, Field(max_length=100)]
+    birth_year: Annotated[str, Field(max_length=10)]
+
+
+@router.post("/api/patients", status_code=201)
+def create_patient(body: PatientIn, doctor: Doctor) -> dict:
+    try:
+        return patient_payload(patients.create(doctor["id"], body.name, body.rm, body.birth_year))
+    except patients.InvalidPatient as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except patients.Conflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@router.put("/api/patients/{patient_id}")
+def update_patient(patient_id: str, body: PatientIn, doctor: Doctor) -> dict:
+    patient_or_404(patient_id, doctor)
+    try:
+        return patient_payload(patients.update(patient_id, doctor["id"], body.name, body.rm, body.birth_year))
+    except patients.InvalidPatient as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except patients.Conflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@router.delete("/api/patients/{patient_id}", status_code=204)
+def delete_patient(patient_id: str, doctor: Doctor, request: Request, foto: int = 0) -> Response:
+    patient_or_404(patient_id, doctor)
+    try:
+        photo_ids = patients.delete(patient_id, doctor["id"], foto)
+    except patients.Conflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    # Nama dan nomor rekam medis sengaja tidak dicatat: log audit terbaca admin.
+    for case_id in photo_ids:
+        auth.audit("case_deleted", doctor["id"], "case", case_id, ui.client_ip(request))
+    auth.audit("patient_deleted", doctor["id"], "patient", patient_id, ui.client_ip(request))
+    return Response(status_code=204)
+
+
+@router.post("/api/visits", status_code=201)
+def upload_visit(doctor: Doctor, patient_id: Annotated[str, Form()], visit_date: Annotated[str, Form()],
+                 image_right: Annotated[UploadFile | None, File()] = None,
+                 image_left: Annotated[UploadFile | None, File()] = None,
+                 note: Annotated[str, Form()] = "") -> list[dict]:
+    """Foto satu kunjungan, satu atau dua mata. Tersimpan semua atau tidak sama sekali."""
+    patient_or_404(patient_id, doctor)
+    photos = [(eye, image.filename or "citra", image.file.read(cases.MAX_IMAGE_BYTES + 1))
+              for eye, image in (("right", image_right), ("left", image_left)) if image is not None and image.filename]
+    try:
+        return [case_payload(case) for case in cases.save_visit(doctor["id"], patient_id, visit_date, photos, note)]
+    except cases.InvalidImage as error:
+        too_big = any(len(content) > cases.MAX_IMAGE_BYTES for _, _, content in photos)
+        raise HTTPException(status_code=413 if too_big else 422, detail=str(error)) from error
+    except cases.PhotoExists as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
 # --- API kasus -------------------------------------------------------------------------------
 
-@router.post("/api/cases", status_code=201)
-def upload(doctor: Doctor, image: Annotated[UploadFile, File()], case_code: Annotated[str, Form()],
-           eye: Annotated[str, Form()] = "unknown", note: Annotated[str, Form()] = "") -> dict:
-    content = image.file.read(cases.MAX_IMAGE_BYTES + 1)
+class CasePatientIn(BaseModel):
+    patient_id: str
+    visit_date: str
+    eye: Literal["right", "left"]
+
+
+@router.put("/api/cases/{case_id}/patient")
+def link_patient(case_id: str, body: CasePatientIn, doctor: Doctor) -> dict:
+    case_or_404(case_id, doctor)
+    patient_or_404(body.patient_id, doctor)
     try:
-        return case_payload(cases.save_case(doctor["id"], image.filename or "citra", content, case_code, eye, note))
+        return case_payload(cases.assign_patient(case_id, doctor["id"], body.patient_id, body.visit_date, body.eye))
     except cases.InvalidImage as error:
-        status_code = 413 if len(content) > cases.MAX_IMAGE_BYTES else 422
-        raise HTTPException(status_code=status_code, detail=str(error)) from error
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except cases.PhotoExists as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/api/cases")
@@ -209,7 +350,9 @@ class ReviewIn(BaseModel):
 
 @router.post("/api/cases/{case_id}/review")
 def mark_reviewed(case_id: str, body: ReviewIn, doctor: Doctor) -> dict:
-    case_or_404(case_id, doctor)
+    case = case_or_404(case_id, doctor)
+    if body.reviewed and not cases.reviewable(case):
+        raise HTTPException(status_code=409, detail="Belum ada hasil yang bisa ditinjau. Jalankan deteksi dan simpan kotaknya dulu.")
     cases.mark_reviewed(case_id, doctor["id"], body.reviewed)
     status = "reviewed" if body.reviewed else "draft"
     return {"status": status, "status_label": cases.STATUS_LABELS[status]}

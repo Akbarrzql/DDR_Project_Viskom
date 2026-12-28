@@ -2,9 +2,9 @@
 {% block title %}Fundus — Kenali tanda kerusakan retina akibat diabetes{% endblock %}
 {% block body_class %}home marketing{% endblock %}
 {% block head_extra %}
-  <link rel="stylesheet" href="/static/workspace.css?v=biru-9">
+  <link rel="stylesheet" href="/static/workspace.css?v=ikon-4">
   <link rel="stylesheet" href="/static/shell.css?v=biru-9">
-  <link rel="stylesheet" href="/static/home.css?v=biru-9">
+  <link rel="stylesheet" href="/static/home.css?v=ikon-3">
 {% endblock %}
 {% block navigation %}
   <a href="/#beranda">Beranda</a>
@@ -15,9 +15,6 @@
   <a href="/coba">Coba deteksi</a>
 {% endblock %}
 
-{% macro icon(path) -%}
-<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
-{%- endmacro %}
 {% block content %}
 <main id="beranda">
   <section class="intro" aria-labelledby="hero-title">
@@ -26,8 +23,8 @@
         <h1 id="hero-title">Kenali <mark>kerusakan retina</mark><br> akibat <mark>diabetes</mark></h1>
         <p>Diabetes bisa merusak retina, lapisan di belakang mata yang menangkap cahaya. Fundus memakai AI untuk menandai bagian foto retina yang perlu diperiksa dokter.</p>
         <div class="actions">
-          <a class="primary" href="/coba">Coba deteksi {{ icon('M4 12h16m-7-7 7 7-7 7') }}</a>
-          <a class="secondary" href="#alur">{{ icon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8.5l5 3.5-5 3.5z') }} Cara kerja</a>
+          <a class="primary" href="/coba">Coba deteksi {{ icon('arrow-forward-outline') }}</a>
+          <a class="secondary" href="#alur">{{ icon('play-circle-outline', 22) }} Cara kerja</a>
         </div>
       </div>
       <div class="portrait">
@@ -35,7 +32,7 @@
         {% if samples %}
         <button class="preview" aria-haspopup="dialog" aria-controls="gallery">
           <img src="/api/public/samples/{{ samples[0].id }}/thumb" alt="">
-          Lihat contoh foto retina {{ icon('M5 19 19 5M6 5h13v13') }}
+          Lihat contoh foto retina {{ icon('images-outline') }}
         </button>
         {% endif %}
       </div>
@@ -43,11 +40,11 @@
   </section>
 
   <ul class="wrap highlights">
-    {% for path, title, note in [
-      ('M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4m0 6v4q0 1-1 1h-4m-6 0H5q-1 0-1-1v-4m11-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0','4 tanda dikenali','Dari titik merah sampai bercak putih'),
-      ('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a8 5 0 0 1 16 0v1','Tanpa akun','Siapa pun bisa langsung mencoba'),
-      ('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','Hapus otomatis','Foto yang Anda unggah dihapus dalam ' ~ settings.public_retention_minutes ~ ' menit') ] %}
-    <li>{{ icon(path) }}<div><strong>{{ title }}</strong>{{ note }}</div></li>
+    {% for symbol, title, note in [
+      ('scan','4 tanda dikenali','Dari titik merah sampai bercak putih'),
+      ('person','Tanpa akun','Siapa pun bisa langsung mencoba'),
+      ('time','Hapus otomatis','Foto yang Anda unggah dihapus dalam ' ~ settings.public_retention_minutes ~ ' menit') ] %}
+    <li>{{ icon(symbol, 26) }}<div><strong>{{ title }}</strong>{{ note }}</div></li>
     {% endfor %}
   </ul>
 
@@ -55,12 +52,12 @@
     <div>
       <h2>Tentang Fundus</h2>
       <p>Tanda kerusakan retina sering sangat kecil dan mudah terlewat. Fundus menunjukkan letaknya dengan kotak pada foto. Masyarakat bisa mencobanya untuk mengenal tanda-tanda itu, sedangkan dokter bisa memakainya untuk membantu memeriksa foto, lalu memperbaiki hasilnya.</p>
-      <a class="more" href="#cakupan">Yang perlu Anda ketahui {{ icon('M5 12h14m-6-6 6 6-6 6') }}</a>
+      <a class="more" href="#cakupan">Yang perlu Anda ketahui {{ icon('arrow-forward-outline') }}</a>
     </div>
     <div>
-      <details><summary>Apa itu foto retina?</summary><p>Foto bagian dalam belakang mata, disebut juga foto fundus. Foto ini diambil dengan kamera khusus, biasanya di klinik mata atau rumah sakit. Foto mata biasa dari ponsel tidak bisa dipakai di sini.</p></details>
-      <details><summary>Mengapa diabetes bisa merusak mata?</summary><p>Gula darah yang tinggi dalam waktu lama merusak pembuluh darah kecil di retina. Dokter menyebutnya retinopati diabetik. Pada tahap awal sering tidak ada keluhan, jadi penyandang diabetes perlu memeriksakan mata secara rutin.</p></details>
-      <details><summary>Bagaimana cara membaca hasilnya?</summary><p>Setiap kotak menandai bagian yang diduga bermasalah. Warna dan kode dua huruf menunjukkan jenis tandanya. Hasil tanpa kotak belum tentu berarti mata Anda sehat.</p></details>
+      <details><summary>Apa itu foto retina?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Foto bagian dalam belakang mata, disebut juga foto fundus. Foto ini diambil dengan kamera khusus, biasanya di klinik mata atau rumah sakit. Foto mata biasa dari ponsel tidak bisa dipakai di sini.</p></details>
+      <details><summary>Mengapa diabetes bisa merusak mata?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Gula darah yang tinggi dalam waktu lama merusak pembuluh darah kecil di retina. Dokter menyebutnya retinopati diabetik. Pada tahap awal sering tidak ada keluhan, jadi penyandang diabetes perlu memeriksakan mata secara rutin.</p></details>
+      <details><summary>Bagaimana cara membaca hasilnya?<span>{{ icon('chevron-down-outline', 18) }}</span></summary><p>Setiap kotak menandai bagian yang diduga bermasalah. Warna dan kode dua huruf menunjukkan jenis tandanya. Hasil tanpa kotak belum tentu berarti mata Anda sehat.</p></details>
     </div>
   </section>
   <section id="lesi" class="tinted">
@@ -103,12 +100,15 @@
         <svg class="grounding-map" id="grounding-map" viewBox="0 0 400 400" role="img" aria-label="Foto retina dengan kotak pada tanda yang diminta">
           <defs>
             <clipPath id="fov"><circle cx="200" cy="200" r="198"/></clipPath>
+            {# Tepi bagian yang dipudarkan dibuat lembut, tidak terpotong lurus #}
+            <linearGradient id="pudar-separuh_kiri" class="map-fade" gradientUnits="userSpaceOnUse" x1="196" y1="0" x2="244" y2="0"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_kanan" class="map-fade" gradientUnits="userSpaceOnUse" x1="204" y1="0" x2="156" y2="0"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_atas" class="map-fade" gradientUnits="userSpaceOnUse" x1="0" y1="196" x2="0" y2="244"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
+            <linearGradient id="pudar-separuh_bawah" class="map-fade" gradientUnits="userSpaceOnUse" x1="0" y1="204" x2="0" y2="156"><stop offset="0" stop-opacity="0"/><stop offset=".5" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></linearGradient>
           </defs>
-          <g clip-path="url(#fov)">
-            <image id="map-photo" href="/static/retina/{{ grounding_examples[0].photo }}.webp" width="400" height="400"/>
-            <rect id="map-shade" class="map-shade" x="0" y="0" width="0" height="0"/>
+          <g id="map-scenes">
+            <image clip-path="url(#fov)" href="/static/retina/{{ grounding_examples[0].photo }}.webp" width="400" height="400"/>
           </g>
-          <g id="map-boxes"></g>
         </svg>
       </div>
       <figcaption id="grounding-caption">Foto retina asli dari dataset DDR (Li dkk., 2019, CC BY-NC-SA 4.0), dipotong. Kotak pada contoh ini berasal dari dataset, bukan hasil AI.</figcaption>
@@ -132,7 +132,7 @@
           <li>Tekan “Cari tanda kerusakan”, lalu tunggu sampai selesai.</li>
           <li>Lihat bagian yang ditandai pada foto. Untuk memastikan kondisi mata Anda, periksakan ke dokter.</li>
         </ol>
-        <a class="primary" href="/coba">Coba deteksi {{ icon('M4 12h16m-7-7 7 7-7 7') }}</a>
+        <a class="primary" href="/coba">Coba deteksi {{ icon('arrow-forward-outline') }}</a>
       </article>
       <article id="doctor-flow">
         <h3>Untuk dokter</h3>
@@ -154,7 +154,7 @@
 </main>
 {% if samples %}
 <dialog id="gallery" aria-labelledby="gallery-title">
-  <form method="dialog"><h2 id="gallery-title">Contoh foto retina</h2><button aria-label="Tutup galeri">{{ icon('M6 6l12 12M6 18 18 6') }}</button></form>
+  <form method="dialog"><h2 id="gallery-title">Contoh foto retina</h2><button aria-label="Tutup galeri">{{ icon('close-outline', 24) }}</button></form>
   <div aria-live="polite">
     {% for sample in samples %}
     <figure {% if not loop.first %}hidden{% endif %}>
@@ -165,16 +165,16 @@
   </div>
   {% if samples|length > 1 %}
   <div class="controls">
-    <button aria-label="Sebelumnya">{{ icon('M15 5l-7 7 7 7') }}</button>
+    <button aria-label="Sebelumnya">{{ icon('chevron-back-outline', 22) }}</button>
     <output>1 / {{ samples|length }}</output>
-    <button aria-label="Selanjutnya">{{ icon('M9 5l7 7-7 7') }}</button>
+    <button aria-label="Selanjutnya">{{ icon('chevron-forward-outline', 22) }}</button>
   </div>
   {% endif %}
 </dialog>
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script src="/static/grounding.js?v=3" defer></script>
+<script src="/static/grounding.js?v=5" defer></script>
 <script nonce="{{ nonce }}">
   const chooser = document.querySelector('.switch');
   const choices = chooser.querySelectorAll('button');

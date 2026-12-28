@@ -23,7 +23,7 @@
           <time>{{ e.at|clock }}</time>
           <span class="audit-what"><span class="audit-event{% if e.failed %} is-warning{% endif %}">{{ e.label }}</span>{% for text in (e.target, e.note) if text %} <span class="audit-about">{{ text }}</span>{% endfor %}</span>
           <span class="audit-actor">{{ e.actor }}</span>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          {{ icon('chevron-down-outline', 18) }}
         </summary>
         <dl>
           <dt>Kode kejadian</dt><dd><code>{{ e.action }}</code></dd>

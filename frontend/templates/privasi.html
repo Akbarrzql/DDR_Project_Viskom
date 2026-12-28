@@ -5,7 +5,7 @@
 {% block content %}
 <main class="demo">
   <div class="container narrow-page prose">
-    <a class="back-link" href="/"><span aria-hidden="true">←</span> Kembali ke Beranda</a>
+    <a class="back-link" href="/"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Kembali ke Beranda</a>
     <header class="demo-heading">
       <h1>Kebijakan privasi</h1>
       <p>Foto retina termasuk informasi kesehatan. Karena itu, Fundus hanya menyimpan data yang diperlukan dan tidak lebih lama dari yang dibutuhkan.</p>
@@ -19,7 +19,8 @@
         <tr><td>Foto yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya Anda, di halaman browser yang dipakai mengunggah</td></tr>
         <tr><td>Alamat internet (IP) pengunjung</td><td>24 jam, dalam bentuk kode yang tidak menampilkan alamat aslinya. Dipakai untuk membatasi {{ settings.public_quota_per_hour }} pemeriksaan foto per jam.</td><td>Hanya dipakai otomatis oleh sistem</td></tr>
         <tr><td>Akun dokter: nama, email, instansi, nomor STR (surat tanda registrasi)</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri</td></tr>
-        <tr><td>Kasus dokter: foto, kode kasus, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Data pasien dari dokter: nama, nomor rekam medis, tahun lahir, tanggal kunjungan</td><td>Sampai dihapus dokter</td><td>Hanya dokter yang menambahkannya.</td></tr>
+        <tr><td>Kasus dokter: foto, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
         <tr><td>Catatan aktivitas akun (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
       </tbody>
     </table>
@@ -28,7 +29,7 @@
     <h2>Ketentuan</h2>
     <ul>
       <li><strong>Persetujuan dulu.</strong> Di Coba deteksi, foto hanya bisa diunggah setelah Anda mencentang persetujuan. Waktu Anda menyetujui ikut dicatat.</li>
-      <li><strong>Tanpa identitas.</strong> Fundus tidak meminta nama pasien. Data tersembunyi dalam file foto, seperti lokasi, tanggal, dan jenis perangkat, dibuang saat foto diterima. Dokter memakai kode kasus, bukan nama, NIK, atau nomor rekam medis.</li>
+      <li><strong>Identitas sesedikit mungkin.</strong> Fundus tidak meminta NIK, alamat, atau nomor telepon pasien. Data tersembunyi dalam file foto, seperti lokasi, tanggal, dan jenis perangkat, dibuang saat foto diterima. Dokter mengenali pasien lewat nama, nomor rekam medis, dan tahun lahir. Nama pasien tidak ikut ke laporan yang diunduh dan tidak bisa dilihat admin.</li>
       <li><strong>Bukan pengganti dokter.</strong> Fundus tidak menentukan penyakit, tingkat keparahan, atau pengobatan. Hasilnya bisa keliru dan harus diperiksa dokter.</li>
       <li><strong>Keamanan akun.</strong> Kata sandi disimpan dalam bentuk teracak, sehingga admin pun tidak bisa membacanya. Setelah 5 kali salah kata sandi, akun harus menunggu 15 menit. Dokter otomatis keluar setelah 8 jam, dan admin setelah 2 jam tanpa aktivitas.</li>
       <li><strong>Foto pasien.</strong> Dokter hanya boleh mengunggah foto pasien bila sudah ada izin dari fasilitas kesehatan.</li>

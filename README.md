@@ -82,7 +82,7 @@ python -m unittest tests.test_v2_flows -v               # uji aturan peran, CSRF
 | Peran | Mulai dari | Bisa apa |
 | --- | --- | --- |
 | Publik | `/coba` (tanpa akun) | Citra contoh atau unggahan dengan persetujuan, deteksi YOLOv8 lewat antrean, hasil hanya-baca. Citra dan hasil dihapus otomatis ≤ 60 menit. |
-| Dokter | Tautan aktivasi dari admin, lalu `/login` → `/dokter` | Kasus milik sendiri (kode kasus tanpa identitas), YOLOv8/Grounding DINO, koreksi kotak, draf → sudah ditinjau. |
+| Dokter | Tautan aktivasi dari admin, lalu `/login` → `/dokter` | Pasien milik sendiri (nama, nomor rekam medis, tahun lahir; nama tidak ikut ke berkas unduhan), foto per kunjungan, perbandingan antar kunjungan, YOLOv8/Grounding DINO, koreksi kotak, draf → sudah ditinjau. |
 | Admin | `/login` → `/admin` | Undang/nonaktifkan dokter, tautan reset, pengaturan demo (nyala/mati, kuota, retensi, GDINO), dasbor, log audit. |
 
 Keamanan: sandi scrypt ≥ 12 karakter, token sesi/undangan/reset disimpan sebagai hash, sesi dokter 8 jam dan admin 2 jam tanpa aktivitas, cookie HttpOnly + SameSite=Lax, CSRF pada semua POST/PUT/DELETE, login dikunci 15 menit setelah 5 kali gagal, IP hanya HMAC, EXIF dan komentar JPEG dibuang, CSP dengan nonce. Data ada di `data/processed/web-demo/` (SQLite, `uploads/`, `public/`, `samples/`, `secret.key`). Galeri contoh terisi otomatis dari citra validasi DDR saat pertama dijalankan.

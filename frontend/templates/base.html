@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% if user %}<meta name="csrf-token" content="{{ user.csrf }}">{% endif %}
+  {% if user %}<meta name="csrf-token" content="{{ user.csrf }}" data-user="{{ user.id }}">{% endif %}
   <title>{% block title %}Peninjauan Fundus{% endblock %}</title>
   <script nonce="{{ nonce }}">
     document.documentElement.classList.add('js');
@@ -17,22 +17,35 @@
       window.fetch = function (input, init) {
         init = init || {};
         var method = (init.method || 'GET').toUpperCase();
-        if (method !== 'GET' && method !== 'HEAD') {
+        if (method === 'GET' || method === 'HEAD') return original(input, init);
+        function send() {
           var headers = new Headers(init.headers || {});
           headers.set('X-CSRF-Token', token);
-          init.headers = headers;
+          return original(input, Object.assign({}, init, { headers: headers }));
         }
-        return original(input, init);
+        return send().then(function (response) {
+          if (response.status !== 403) return response;
+          return renew().then(function (renewed) { return renewed ? send() : response; }, function () { return response; });
+        });
       };
+      // Setelah keluar lalu masuk lagi di tab lain, token halaman ini basi. Ambil yang baru, hanya bila akunnya masih sama.
+      function renew() {
+        return original(window.location.href, { cache: 'no-store' }).then(function (page) { return page.text(); }).then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="csrf-token"]');
+          if (!fresh || fresh.dataset.user !== meta.dataset.user || fresh.content === token) return false;
+          token = fresh.content;
+          return true;
+        });
+      }
     })();
   </script>
   <link rel="preload" href="{{ url_for('static', path='fonts/NunitoSans.woff2').path }}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css').path }}?v=biru-9">
+  <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css').path }}?v=logo-2">
   <link rel="stylesheet" href="{{ url_for('static', path='fundus.css').path }}?v=biru-9">
-  <link rel="stylesheet" href="{{ url_for('static', path='pages.css').path }}?v=biru-9">
+  <link rel="stylesheet" href="{{ url_for('static', path='pages.css').path }}?v=ikon-2">
   <link rel="stylesheet" href="/static/maintenance.css?v=biru-9">
   {% block head_extra %}{% endblock %}
-  <link rel="stylesheet" href="/static/scale.css?v=3">
+  <link rel="stylesheet" href="/static/scale.css?v=9">
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% block service_notice %}

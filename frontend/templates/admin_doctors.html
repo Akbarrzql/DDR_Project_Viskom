@@ -54,7 +54,7 @@
   <form method="get" action="/admin/dokter" class="admin-search" role="search">
     <label for="q">Cari dokter</label>
     <div class="search-box">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      {{ icon('search-outline') }}
       <input id="q" name="q" type="search" value="{{ search }}" placeholder="Nama, email, instansi, atau STR" autocomplete="off" maxlength="100">
     </div>
     <button class="account-link" type="submit">Cari</button>

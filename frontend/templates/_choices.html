@@ -1,26 +1,26 @@
-{# Kelompok pilihan berupa kartu radio. looks: kunci -> (ikon, keterangan). #}
+{# Kelompok pilihan berupa kartu radio. looks: kunci -> (nama ikon, keterangan). #}
 {% macro choices(name, legend, options, chosen, looks) %}
 <fieldset class="choices choices--{{ name }}">
   <legend>{{ legend }}</legend>
   <div>
     {% for key, label in options.items() %}
     <label class="choice"><input type="radio" name="{{ name }}" value="{{ key }}" required{% if chosen == key %} checked{% endif %}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ looks[key][0] }}"/></svg>
+      {{ icon(looks[key][0]) }}
       <span><strong>{{ label }}</strong>{{ looks[key][1] }}</span></label>
     {% endfor %}
   </div>
 </fieldset>
 {% endmacro %}
 {# Kartu kalender di dalam <fieldset class="date-picker">; digambar oleh admin.js. #}
-{% macro date_card(glyph) %}
+{% macro date_card() %}
 <div class="date-card" hidden>
   <div class="date-quick">
     {% for label, days in [('Hari ini', 0), ('Besok', 1), ('Minggu depan', 7)] %}<button type="button" data-days="{{ days }}">{{ label }}</button>{% endfor %}
   </div>
   <div class="date-head">
     <strong aria-live="polite"></strong>
-    <button type="button" data-step="-1" aria-label="Bulan sebelumnya">{{ glyph('M15 6l-6 6 6 6') }}</button>
-    <button type="button" data-step="1" aria-label="Bulan berikutnya">{{ glyph('M9 6l6 6-6 6') }}</button>
+    <button type="button" data-step="-1" aria-label="Bulan sebelumnya">{{ icon('chevron-back-outline') }}</button>
+    <button type="button" data-step="1" aria-label="Bulan berikutnya">{{ icon('chevron-forward-outline') }}</button>
   </div>
   <div class="date-names" aria-hidden="true">{% for name in ['Sen','Sel','Rab','Kam','Jum','Sab','Min'] %}<span>{{ name }}</span>{% endfor %}</div>
   <div class="date-days"></div>

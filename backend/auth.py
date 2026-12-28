@@ -256,7 +256,7 @@ def set_doctor_status(actor_id: int, user_id: int, status: str, ip: str | None =
 
 
 def delete_doctor(actor_id: int, user_id: int, ip: str | None = None) -> dict:
-    """Hapus permanen akun dokter yang sudah nonaktif beserta semua kasus, anotasi, job, dan berkas citranya.
+    """Hapus permanen akun dokter yang sudah nonaktif beserta semua pasien, kasus, anotasi, job, dan berkas citranya.
 
     Admin tidak boleh membuka citra kasus dokter, jadi kasus yang ditinggal tanpa pemilik tidak akan
     terlihat siapa pun. Karena itu kasus ikut dihapus. Nama dan email disimpan di log audit.
@@ -275,6 +275,7 @@ def delete_doctor(actor_id: int, user_id: int, ip: str | None = None) -> dict:
         c.execute("DELETE FROM detection_jobs WHERE owner_id = ? OR case_id IN (SELECT id FROM cases WHERE owner_id = ?)",
                   (user_id, user_id))
         c.execute("DELETE FROM cases WHERE owner_id = ?", (user_id,))
+        c.execute("DELETE FROM patients WHERE owner_id = ?", (user_id,))
         c.execute("DELETE FROM users WHERE id = ?", (user_id,))  # sesi dan token ikut terhapus (CASCADE)
     for name in files:
         (cases.UPLOAD_DIR / name).unlink(missing_ok=True)
@@ -489,7 +490,7 @@ AUDIT_CATEGORIES = {
     "galeri": ("Galeri contoh", ("sample_added", "sample_moved", "sample_enabled", "sample_disabled",
                                  "sample_deleted")),
     "pengaturan": ("Pengaturan", ("settings_changed",)),
-    "kasus": ("Kasus", ("case_deleted",)),
+    "kasus": ("Kasus", ("case_deleted", "patient_deleted")),
 }
 
 

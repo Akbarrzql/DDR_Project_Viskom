@@ -1,47 +1,41 @@
 {% extends "doctor_base.html" %}
-{% block title %}{% if case %}Kasus {{ case.case_code }}{% else %}Deteksi baru{% endif %} — Fundus{% endblock %}
+{% from "_pasien.html" import link_dialog, patient_dialog %}
+{% block title %}{{ case.title }} — Fundus{% endblock %}
 {% block body_class %}page-demo page-doctor has-side marketing{% endblock %}
 {% block head_extra %}
 {# workspace.css lebih dulu agar gaya dokter bisa menimpanya #}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=biru-9">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=ikon-4">
 {{ super() }}
 {% endblock %}
 
 {% block content %}
 <main class="demo console-page">
   <div class="container">
-    {% if case %}
-    <a class="back-link" id="back-link" href="{{ '/dokter/kasus/baru' if fresh else '/dokter/kasus' }}"><span aria-hidden="true">←</span> <span id="back-label">{{ 'Deteksi citra lain' if fresh else 'Kembali ke Riwayat' }}</span></a>
-    {% endif %}
+    <a class="back-link" id="back-link" href="{{ '/dokter/pasien/' ~ case.patient_id if case.patient_id else '/dokter/kasus' }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> <span id="back-label">{{ case.patient_name or 'Pasien ' ~ case.patient_rm if case.patient_id else 'Kembali ke Riwayat' }}</span></a>
 
     <header class="demo-heading">
-      <h1>{% if case %}Kasus <mark>{{ case.case_code or case.original_name }}</mark>{% else %}Deteksi <mark>baru</mark>{% endif %}</h1>
-      {% if case %}
-      {% set step = 3 if case.status == 'reviewed' else 2 if annotations else 1 %}
+      <h1>{{ '' if case.patient_name else 'Pasien' if case.patient_id else 'Kasus' }} <mark>{{ case.title }}</mark></h1>
+      {% if case.patient_id %}<p class="case-visit">{{ case.patient_rm ~ ' · ' if case.patient_name }}Mata {{ eyes[case.eye]|lower }} · Kunjungan {{ case.visit_date|visit_date }}</p>{% endif %}
+      {# Deteksi tanpa temuan tetap masuk tahap periksa, supaya mata tanpa lesi bisa ditandai sudah ditinjau. #}
+      {% set step = 3 if case.status == 'reviewed' else 2 if reviewable else 1 %}
       <ol class="case-steps" id="case-steps" data-step="{{ step }}" aria-label="Tahap kasus">
         {% for label in ['Deteksi', 'Periksa', 'Selesai'] %}
         <li{% if loop.index == step %} aria-current="step"{% endif %}>{{ label }}</li>
         {% endfor %}
       </ol>
-      {% else %}
-      <p>Unggah citra fundus, beri kode kasus, lalu jalankan deteksi.</p>
-      {% endif %}
     </header>
 
     <div class="workspace">
-      <section class="demo-preview{% if case %} demo-preview--fill{% endif %}" aria-labelledby="preview-title">
-        <header class="preview-heading{% if case %} preview-heading--saved{% endif %}">
-          {% if case %}<div>{% endif %}
+      <section class="demo-preview demo-preview--fill" aria-labelledby="preview-title">
+        <header class="preview-heading preview-heading--saved">
+          <div>
             <h2 id="preview-title">Pratinjau citra</h2>
-            <p id="preview-meta" aria-live="polite">{% if case %}{{ case.original_name }} · {{ case.width }} × {{ case.height }} px{% else %}Belum ada citra{% endif %}</p>
-          {% if case %}
+            <p id="preview-meta" aria-live="polite">{{ case.original_name }} · {{ case.width }} × {{ case.height }} px</p>
           </div>
           <button class="edit-button" id="edit-toggle" type="button" aria-controls="editor-area" aria-expanded="false">Edit kotak</button>
-          {% endif %}
         </header>
 
         <div class="viewer" id="viewer" aria-describedby="preview-meta">
-          {% if case %}
           <div class="preview-stage" style="--ratio: {{ (case.width / case.height)|round(4) }}">
             <img src="{{ case.image_url }}" alt="Citra fundus tersimpan">
             <svg viewBox="0 0 {{ case.width }} {{ case.height }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kotak anotasi tersimpan">
@@ -50,13 +44,8 @@
             </svg>
             <div class="scan" aria-hidden="true"></div>
           </div>
-          {% else %}
-          <label id="placeholder" for="image">Klik untuk memilih citra fundus</label>
-          <img id="preview" alt="Citra fundus yang dipilih" hidden>
-          {% endif %}
         </div>
 
-        {% if case %}
         <div id="editor-area" hidden>
           <div class="editor-toolbar" id="editor-tools" role="group" aria-label="Kontrol kanvas">
             <button type="button" data-mode="select" aria-pressed="true" disabled>Pilih kotak</button>
@@ -69,17 +58,19 @@
           <div class="editor-canvas" id="editor-canvas" data-image-url="{{ case.image_url }}" data-annotations-url="/api/cases/{{ case.id }}/annotations" data-detect-url="/api/cases/{{ case.id }}/detect" data-max-annotations="{{ max_annotations }}" style="--ratio: {{ (case.width / case.height)|round(4) }}"></div>
           <p class="editor-status" id="editor-status" role="status">Memuat citra…</p>
         </div>
-        {% endif %}
       </section>
 
       <div class="demo-side">
-        {% if case %}
         {# Satu panel untuk tiga tahap: hanya bagian yang dibutuhkan pada tahap itu yang terbuka (lihat showStep). #}
         <aside class="panel case-panel" id="case-panel" data-step="{{ step }}" aria-label="Langkah kasus">
           <section class="case-result" aria-labelledby="result-title">
             <header class="case-head">
-              <h2 id="result-title">{{ 'Sudah ditinjau' if step == 3 else 'Periksa hasil deteksi' }}</h2>
-              <p><span id="case-count">{{ annotations|length }}</span> kotak ditandai</p>
+              {# Kunjungan selesai: semua foto pasien pada kunjungan ini sudah ditinjau. #}
+              {% set visit_done = case.patient_id and not other_eye %}
+              {% set done_title = 'Pemeriksaan ' ~ (case.patient_name ~ ' ' if case.patient_name) ~ 'selesai' if visit_done else 'Sudah ditinjau' %}
+              <h2 id="result-title" data-done="{{ done_title }}">{{ done_title if step == 3 else 'Periksa hasil deteksi' }}</h2>
+              <p id="count-line"{% if visit_done and step == 3 %} hidden{% endif %}><span id="case-count">{{ annotations|length }}</span> kotak ditandai</p>
+              {% if visit_done %}<p id="done-line"{% if step != 3 %} hidden{% endif %}>{{ 'Mata kanan dan kiri' if both_eyes else 'Mata ' ~ eyes[case.eye]|lower }} sudah ditinjau</p>{% endif %}
             </header>
             <ul class="findings" id="case-legend" aria-label="Jumlah kotak per jenis lesi">
               {% for code, name, description in lesion_types %}
@@ -88,12 +79,16 @@
             </ul>
             <p class="findings-hint">Klik jenis lesi untuk melihat letaknya di citra.</p>
             <div class="review-actions" data-reviewed="{{ 'true' if case.status == 'reviewed' else 'false' }}">
-              <p class="case-lead review-ask">Ada kotak yang keliru? Klik <strong>Edit kotak</strong> di atas citra.</p>
+              <p class="case-lead review-ask"><span class="ask-boxes">Ada kotak yang keliru? Klik <strong>Edit kotak</strong> di atas citra.</span><span class="ask-empty">Tidak ada lesi yang ditandai. Kalau Anda setuju, tandai sudah ditinjau. Kalau ada yang terlewat, klik <strong>Edit kotak</strong>.</span></p>
               <div class="review-next">
-                <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi citra berikutnya</a>
-                <a class="btn btn--line" href="/api/cases/{{ case.id }}/export" download>Unduh laporan PDF</a>
+                {% if other_eye %}
+                <a class="btn btn--dark" href="{{ other_eye.review_url }}?baru=1">Lanjut ke mata {{ eyes[other_eye.eye]|lower }}</a>
+                {% else %}
+                <a class="btn btn--dark" href="{{ '/dokter/pasien/' ~ case.patient_id if case.patient_id else '/dokter/kasus' }}">Selesai</a>
+                <a class="btn btn--line" href="/dokter/kasus/baru">Pasien berikutnya</a>
+                {% endif %}
               </div>
-              <button class="btn btn--dark" id="review-toggle" type="button" data-reviewed="{{ 'true' if case.status == 'reviewed' else 'false' }}"{% if not annotations and case.status != 'reviewed' %} disabled{% endif %}>{{ 'Batalkan tinjauan' if case.status == 'reviewed' else 'Tandai sudah ditinjau' }}</button>
+              <button class="btn btn--dark" id="review-toggle" type="button" data-reviewed="{{ 'true' if case.status == 'reviewed' else 'false' }}"{% if not reviewable %} disabled{% endif %}>{{ 'Batalkan tinjauan' if case.status == 'reviewed' else 'Tandai sudah ditinjau' }}</button>
               <p class="detector-hint" id="review-status" role="status"></p>
             </div>
           </section>
@@ -139,13 +134,13 @@
               <label for="detect-result-mode">Kotak yang sudah ada</label>
               <div class="detector-select">
                 <select id="detect-result-mode">
-                  <option value="replace">Ganti dengan hasil baru</option>
                   <option value="append">Pertahankan, tambahkan hasil baru</option>
+                  <option value="replace">Ganti dengan hasil baru</option>
                 </select>
               </div>
             </div>
             <button class="run" id="detect-button" type="button" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              {{ icon('search-outline') }}
               Jalankan deteksi
             </button>
             <p id="detect-status" role="status"></p>
@@ -156,40 +151,19 @@
             <summary><h2>Detail kasus</h2></summary>
             <dl class="case-facts">
               <div><dt>Status</dt><dd id="case-status">{{ case.status_label }}</dd></div>
+              {% if case.patient_id %}
+              <div><dt>Pasien</dt><dd><a href="/dokter/pasien/{{ case.patient_id }}">{{ case.patient_name or case.patient_rm }}</a> · {{ case.patient_rm ~ ' · ' if case.patient_name }}Lahir {{ case.patient_birth_year }}</dd></div>
+              <div><dt>Kunjungan</dt><dd>{{ case.visit_date|visit_date }}</dd></div>
+              {% endif %}
               <div><dt>Mata</dt><dd>{{ eyes.get(case.eye, 'Tidak diketahui') }}</dd></div>
               <div><dt>Diunggah</dt><dd><time datetime="{{ case.uploaded_at.replace(' ', 'T') }}Z">{{ case.uploaded_label }}</time></dd></div>
               <div><dt>Prediksi awal</dt><dd>{% if prediction %}{{ prediction.box_count }} kotak dari {{ 'YOLOv8' if prediction.model == 'yolo' else 'Grounding DINO' }}{% else %}Belum ada{% endif %}</dd></div>
               {% if case.note %}<div><dt>Catatan</dt><dd>{{ case.note }}</dd></div>{% endif %}
             </dl>
+            <button class="account-link link-case" type="button" data-link-case="/api/cases/{{ case.id }}/patient" data-patient="{{ case.patient_id or '' }}" data-date="{{ case.visit_date or '' }}" data-eye="{{ case.eye }}">{{ 'Ubah pasien, tanggal, atau mata' if case.patient_id else 'Hubungkan ke pasien' }}</button>
           </details>
         </aside>
-        {% else %}
-        <aside class="panel" aria-labelledby="image-title">
-          <h2 id="image-title">Data kasus</h2>
-          <form id="upload-form" class="case-form" action="/api/cases" method="post" enctype="multipart/form-data">
-            <p class="identity-warning" role="note"><strong>Jangan tulis identitas pasien.</strong> Tanpa nama, NIK, atau nomor rekam medis. Metadata EXIF citra dibuang otomatis.</p>
-            <input class="demo-file-input" id="image" name="image" type="file" accept="image/jpeg,image/png" aria-describedby="image-formats" required>
-            <label class="demo-file-button" for="image" id="image-button">Pilih citra</label>
-            <p class="field-note" id="image-formats">JPG atau PNG, maksimal {{ max_mb }} MB.</p>
-            <label for="case-code">Kode kasus</label>
-            <input id="case-code" name="case_code" type="text" required maxlength="32" placeholder="Contoh: RS-0012" autocomplete="off">
-            <label for="case-eye">Mata</label>
-            <div class="detector-select">
-              <select id="case-eye" name="eye">
-                <option value="unknown">Tidak diketahui</option>
-                <option value="right">Kanan</option>
-                <option value="left">Kiri</option>
-              </select>
-            </div>
-            <label for="case-note">Catatan (opsional)</label>
-            <textarea id="case-note" name="note" maxlength="500" rows="3"></textarea>
-            <button class="upload-button" id="upload-button" type="submit" disabled>Simpan dan lanjut deteksi</button>
-            <p class="upload-status" id="upload-status" role="status"></p>
-          </form>
-        </aside>
-        {% endif %}
 
-        {% if case %}
         <aside class="panel editor-panel" id="annotation-panel" aria-labelledby="annotation-title" hidden>
           <h2 id="annotation-title">Periksa kotak</h2>
           <p class="detector-hint" id="editor-detection-summary" hidden></p>
@@ -205,26 +179,37 @@
           </fieldset>
           <ul class="editor-list" id="editor-list" aria-label="Daftar kotak"></ul>
           <nav class="editor-pager" id="editor-pager" aria-label="Halaman daftar kotak" hidden>
-            <button type="button" id="editor-prev" aria-label="Halaman sebelumnya">‹</button>
+            <button type="button" id="editor-prev" aria-label="Halaman sebelumnya">{{ icon('chevron-back-outline', 18) }}</button>
             <span id="editor-page" aria-live="polite"></span>
-            <button type="button" id="editor-next" aria-label="Halaman berikutnya">›</button>
+            <button type="button" id="editor-next" aria-label="Halaman berikutnya">{{ icon('chevron-forward-outline', 18) }}</button>
           </nav>
           <p id="editor-box-source" class="detector-hint" hidden></p>
-          <button class="editor-delete" id="editor-delete" type="button" aria-keyshortcuts="Delete Backspace" disabled>Hapus kotak <kbd>Delete</kbd></button>
+          {# editor.js memindahkan tombol ini ke baris kotak yang sedang dipilih #}
+          <button class="row-delete" id="editor-delete" type="button" aria-keyshortcuts="Delete Backspace" title="Hapus kotak (tombol Delete)" hidden>{{ icon('trash-outline', 20) }}</button>
           <div class="editor-save">
             <button class="upload-button" id="editor-save" type="button" disabled>Simpan perubahan</button>
             <p id="editor-save-status" role="status">Memuat…</p>
           </div>
         </aside>
-        {% endif %}
       </div>
     </div>
   </div>
 </main>
+{{ link_dialog(patient_options, today) }}
+{{ patient_dialog() }}
+<dialog class="form-dialog leave-dialog" id="leave-dialog" tabindex="-1" aria-labelledby="leave-title" aria-describedby="leave-text">
+  <form method="dialog">
+    <h2 id="leave-title">Deteksi belum disimpan</h2>
+    <p class="dialog-note" id="leave-text">Yakin ingin keluar? Perubahan kotak yang belum disimpan akan hilang.</p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" value="cancel">Batal</button>
+      <button class="btn btn--dark" value="ok">Ya, keluar</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
-{% if case %}
 <script nonce="{{ request.state.csp_nonce }}">
   // Citra tersimpan punya dua tampilan di kartu yang sama: pratinjau dan editor.
   const editorArea = document.querySelector("#editor-area");
@@ -254,12 +239,41 @@
 
   editToggle.addEventListener("click", () => setEditing(true));
 
+  // Kotak belum disimpan: tanya dulu sebelum keluar. Tombol kembali, muat ulang, dan tutup tab hanya bisa dijaga oleh peringatan bawaan browser (editor.js).
+  const leaveDialog = document.querySelector("#leave-dialog");
+  const hasUnsaved = () => editorCanvas.dataset.dirty === "true";
+  function confirmLeave() {
+    leaveDialog.returnValue = "";
+    leaveDialog.showModal();
+    leaveDialog.focus({ preventScroll: true });
+    return new Promise(resolve => leaveDialog.addEventListener("close", () => resolve(leaveDialog.returnValue === "ok"), { once: true }));
+  }
+  document.addEventListener("click", async event => {
+    const link = event.target.closest("a[href]");
+    if (!link || event.defaultPrevented || !hasUnsaved()) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.hasAttribute("download") || (link.target && link.target !== "_self") || link.getAttribute("href").startsWith("#")) return;
+    event.preventDefault();
+    if (!await confirmLeave()) return;
+    editorCanvas.dataset.leaving = "true";
+    window.location.assign(link.href);
+  });
+  document.addEventListener("submit", async event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.getAttribute("action") !== "/logout" || !hasUnsaved()) return;
+    event.preventDefault();
+    if (!await confirmLeave()) return;
+    editorCanvas.dataset.leaving = "true";
+    form.submit();
+  });
+  window.addEventListener("pageshow", () => delete editorCanvas.dataset.leaving);
+
   // Di mode edit, "kembali" berarti kembali ke pratinjau citra ini, bukan meninggalkan kasus.
-  backLink.addEventListener("click", event => {
+  backLink.addEventListener("click", async event => {
     if (editorArea.hidden) return;
     event.preventDefault();
-    if (editorCanvas.dataset.dirty === "true") {
-      if (!window.confirm("Perubahan belum disimpan dan akan dibuang. Kembali ke pratinjau?")) return;
+    if (hasUnsaved()) {
+      if (!await confirmLeave()) return;
       editorCanvas.dispatchEvent(new Event("editor-revert"));
     }
     setEditing(false);
@@ -283,6 +297,7 @@
       shape("circle", label, { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: Math.hypot(x2 - x1, y2 - y1) / 2 + {{ (case.width * 0.012)|round(1) }} }),
     ]));
     document.querySelector("#case-count").textContent = items.length;
+    casePanel.dataset.empty = String(!items.length);
     document.querySelector("#detect-existing").hidden = !items.length;
     for (const entry of findings.children) {
       const count = items.filter(item => item.label === entry.dataset.label).length;
@@ -314,7 +329,11 @@
   function showStep(step) {
     casePanel.dataset.step = step;
     markStep(step);
-    document.querySelector("#result-title").textContent = step === 3 ? "Sudah ditinjau" : "Periksa hasil deteksi";
+    const title = document.querySelector("#result-title");
+    title.textContent = step === 3 ? title.dataset.done : "Periksa hasil deteksi";
+    const doneLine = document.querySelector("#done-line");
+    if (doneLine) doneLine.hidden = step !== 3;
+    document.querySelector("#count-line").hidden = Boolean(doneLine) && step === 3;
     document.querySelector("#detect-title").textContent = step === 1 ? "Jalankan deteksi" : "Deteksi ulang";
     document.querySelector("#detect-fold").open = step === 1;
   }
@@ -327,9 +346,16 @@
     caseStatus.textContent = "Draf";
     reviewToggle.dataset.reviewed = reviewActions.dataset.reviewed = "false";
     reviewToggle.textContent = "Tandai sudah ditinjau";
-    reviewToggle.disabled = !event.detail.annotations.length;
+    reviewToggle.disabled = false;
     reviewStatus.textContent = "";
-    showStep(event.detail.annotations.length ? 2 : 1);
+    showStep(2);
+  });
+
+  // Deteksi selesai tanpa temuan dan belum ada kotak: dokter langsung memeriksa dan boleh menandai sudah ditinjau.
+  editorCanvas.addEventListener("detection-empty", () => {
+    caseStatus.textContent = "Draf";
+    reviewToggle.disabled = false;
+    showStep(2);
   });
 
   // Status tinjauan: draf ↔ sudah ditinjau (PRD v2 DOK-05).
@@ -360,7 +386,7 @@
     }
   });
 </script>
-<script src="{{ url_for('static', path='grounding.js').path }}?v=3"></script>
+<script src="{{ url_for('static', path='grounding.js').path }}?v=5"></script>
 <script nonce="{{ request.state.csp_nonce }}">
   // Tombol segmen model mengendalikan <select> asli yang dipakai editor.js.
   (function () {
@@ -424,85 +450,7 @@
   })();
 </script>
 <script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
-<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-5" defer></script>
-{% else %}
-<script nonce="{{ request.state.csp_nonce }}">
-  const input = document.querySelector("#image");
-  const preview = document.querySelector("#preview");
-  const placeholder = document.querySelector("#placeholder");
-  const meta = document.querySelector("#preview-meta");
-  const form = document.querySelector("#upload-form");
-  const uploadButton = document.querySelector("#upload-button");
-  const status = document.querySelector("#upload-status");
-  const imageButton = document.querySelector("#image-button");
-  let previewUrl;
-  let submitted = false;
-
-  input.addEventListener("change", async () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-
-    const file = input.files[0];
-    uploadButton.disabled = true;
-    status.textContent = "";
-    preview.hidden = true;
-    placeholder.hidden = false;
-
-    if (!file) {
-      previewUrl = undefined;
-      meta.textContent = "Belum ada citra";
-      placeholder.textContent = "Klik untuk memilih citra fundus";
-      imageButton.textContent = "Pilih citra";
-      preview.removeAttribute("src");
-      return;
-    }
-
-    const nextUrl = URL.createObjectURL(file);
-    previewUrl = nextUrl;
-    preview.src = nextUrl;
-    meta.textContent = file.name;
-    placeholder.textContent = "Memuat pratinjau…";
-
-    try {
-      await preview.decode();
-      if (previewUrl !== nextUrl) return;
-      meta.textContent = `${file.name} · ${preview.naturalWidth} × ${preview.naturalHeight} px`;
-      placeholder.hidden = true;
-      preview.hidden = false;
-      imageButton.textContent = "Ganti citra";
-      uploadButton.disabled = false;
-    } catch {
-      if (previewUrl !== nextUrl) return;
-      placeholder.textContent = "Citra tidak dapat dibuka. Pilih file JPG atau PNG lain.";
-      meta.textContent = "Pratinjau gagal";
-    }
-  });
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (submitted || uploadButton.disabled) return;
-
-    if (!form.reportValidity()) return;
-    const data = new FormData(form);
-    submitted = true;
-    input.disabled = true;
-    uploadButton.disabled = true;
-    status.textContent = "Menyimpan kasus…";
-
-    try {
-      const response = await fetch(form.action, { method: "POST", body: data });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : "Kasus gagal disimpan. Periksa kode kasus dan citra.");
-      }
-      // ?baru=1: halaman kasus tetap berada di alur deteksi, bukan dianggap dibuka dari riwayat.
-      window.location.assign(`${result.review_url}?baru=1`);
-    } catch (error) {
-      status.textContent = error.message;
-      submitted = false;
-      input.disabled = false;
-      uploadButton.disabled = false;
-    }
-  });
-</script>
-{% endif %}
+<script src="{{ url_for('static', path='editor.js').path }}?v=lesi-11" defer></script>
+<script src="/static/isian.js?v=1" defer></script>
+<script src="/static/pasien.js?v=5" defer></script>
 {% endblock %}

@@ -19,7 +19,7 @@ os.environ.update(FUNDUS_DATA_DIR=_TMP.name, FUNDUS_WORKER="0", FUNDUS_SEED_SAMP
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from backend import auth, cases, db, jobs, posts  # noqa: E402
+from backend import auth, cases, db, jobs, patients, posts  # noqa: E402
 from backend.web import app  # noqa: E402
 
 PASSWORD = "kata-sandi-panjang-12"
@@ -103,12 +103,27 @@ class FundusV2Test(unittest.TestCase):
         self.assertEqual(response.headers["location"], "/dokter")
         return client, self.csrf(client, "/dokter")
 
-    def new_case(self, client, csrf, content=None):
-        response = client.post("/api/cases", headers={"X-CSRF-Token": csrf},
-                               data={"case_code": "RS-0001", "eye": "left"},
-                               files={"image": ("mata.jpg", content or jpeg_bytes(), "image/jpeg")})
+    def owner(self, email):
+        return auth.list_doctors(email)[0]["id"]
+
+    def new_patient(self, client, csrf, rm="RM-0001", year="1968", name="Siti Contoh"):
+        response = client.post("/api/patients", headers={"X-CSRF-Token": csrf}, json={"name": name, "rm": rm, "birth_year": year})
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
+
+    def add_visit(self, client, csrf, patient_id, day="2026-06-22", eyes=("left",), content=None):
+        return client.post("/api/visits", headers={"X-CSRF-Token": csrf}, data={"patient_id": patient_id, "visit_date": day},
+                           files={f"image_{eye}": ("mata.jpg", content or jpeg_bytes(), "image/jpeg") for eye in eyes})
+
+    def new_case(self, client, csrf, content=None):
+        response = self.add_visit(client, csrf, self.new_patient(client, csrf)["id"], content=content)
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()[0]
+
+    def make_old_case(self, case_id, code):
+        """Kasus dari versi sebelum ada data pasien."""
+        with db.connect(write=True) as c:
+            c.execute("UPDATE cases SET patient_id = NULL, visit_date = NULL, case_code = ? WHERE id = ?", (code, case_id))
 
     # --- akses publik dan zona ---
     def test_admin_sidebar_and_daily_counts(self):
@@ -285,17 +300,20 @@ class FundusV2Test(unittest.TestCase):
         pdf = owner.get(url)
         self.assertEqual(pdf.status_code, 200)
         self.assertTrue(pdf.content.startswith(b"%PDF"))
-        self.assertIn('filename="RS-0001.pdf"', pdf.headers["content-disposition"])
+        self.assertIn(b"MuseoModerno", pdf.content)  # teks asli dengan font logo, bukan gambar halaman
+        self.assertIn('filename="RM-0001-2026-06-22-kiri.pdf"', pdf.headers["content-disposition"])
         data = owner.get(url + "?format=json").json()
         self.assertEqual(data["annotations"], [{"label": "HE", "bbox": [20.0, 30.0, 60.0, 80.0]}])
         self.assertEqual(data["image"], {"width": 400, "height": 300})
-        rumus = owner.post("/api/cases", headers={"X-CSRF-Token": csrf}, data={"case_code": "=1+1", "eye": "left"},
-                           files={"image": ("mata.jpg", jpeg_bytes(), "image/jpeg")})
-        self.assertEqual(rumus.status_code, 201)
+        self.assertEqual((data["patient"], data["visit_date"]), ({"rm": "RM-0001", "birth_year": 1968}, "2026-06-22"))
+        rumus = self.add_visit(owner, csrf, self.new_patient(owner, csrf, "RM-0002")["id"]).json()[0]
+        self.make_old_case(rumus["id"], "=1+1")
         archive = zipfile.ZipFile(io.BytesIO(owner.get("/api/cases/export").content))
+        for name in archive.namelist():  # nama pasien tidak boleh ikut ke berkas unduhan
+            self.assertNotIn(b"Siti", name.encode() + archive.read(name))
         self.assertEqual(len([name for name in archive.namelist() if name.endswith(".pdf")]), 2)
         rows = list(csv.DictReader(io.StringIO(archive.read("ringkasan.csv").decode("utf-8-sig")), delimiter=";"))
-        self.assertEqual({row["Kode kasus"]: row["HE"] for row in rows}, {"RS-0001": "1", "'=1+1": "0"})
+        self.assertEqual({row["Pasien"] or row["Kode kasus"]: row["HE"] for row in rows}, {"RM-0001": "1", "'=1+1": "0"})
 
         other, _ = self.doctor("ekspor-lain@uji.id")
         self.assertEqual(other.get(url).status_code, 404)
@@ -409,10 +427,18 @@ class FundusV2Test(unittest.TestCase):
         self.assertIn('class="back-link" href="/dokter"', doctor.get("/pembaruan").text)
         owner_id = auth.list_doctors("banyak@uji.id")[0]["id"]
         for i in range(12):
-            case = cases.save_case(owner_id, "a.jpg", jpeg_bytes(), f"KS-{i:02d}")
-        codes = lambda html: re.findall(r"<strong>(KS-\d\d)</strong>", html)  # noqa: E731
+            patient = patients.create(owner_id, "Budi Contoh", f"KS-{i:02d}", 1970)
+            case = cases.save_visit(owner_id, patient["id"], "2026-06-22", [("left", "a.jpg", jpeg_bytes())])[0]
+        codes = lambda html: re.findall(r'class="group-rm">(KS-\d\d)<', html)  # noqa: E731
         self.assertEqual(codes(doctor.get("/dokter/kasus").text), [f"KS-{i:02d}" for i in range(11, 1, -1)])
         self.assertEqual(codes(doctor.get("/dokter/kasus?halaman=2").text), ["KS-01", "KS-00"])
+        # Foto baru untuk pasien lama: tetap satu kelompok, dan naik ke urutan pertama.
+        cases.save_visit(owner_id, case["patient_id"], "2026-06-22", [("right", "b.jpg", jpeg_bytes())])
+        first = doctor.get("/dokter/kasus").text
+        self.assertEqual(codes(first)[0], "KS-11")
+        self.assertEqual(first.count(">KS-11<"), 1)
+        self.assertIn("1 kunjungan · 2 foto", first)
+        self.assertIn("13 foto dari 12 pasien", first)
         thumb = doctor.get(f"/api/cases/{case['id']}/thumb")
         self.assertLessEqual(max(Image.open(BytesIO(thumb.content)).size), 240)
         self.assertIn("no-store", thumb.headers["cache-control"])
@@ -457,8 +483,7 @@ class FundusV2Test(unittest.TestCase):
 
     def test_csrf_and_origin_are_required(self):
         doctor, csrf = self.doctor("csrf@uji.id")
-        no_token = doctor.post("/api/cases", data={"case_code": "X"},
-                               files={"image": ("a.jpg", jpeg_bytes(), "image/jpeg")})
+        no_token = self.add_visit(doctor, "", self.new_patient(doctor, csrf)["id"])
         self.assertEqual(no_token.status_code, 403)
         cross = self.client().post("/api/public/jobs", data={"sample_id": self.sample_id},
                                    headers={"Origin": "https://situs-jahat.example"})
@@ -482,9 +507,199 @@ class FundusV2Test(unittest.TestCase):
 
     def test_identity_fields_are_validated(self):
         doctor, csrf = self.doctor("meta@uji.id")
-        response = doctor.post("/api/cases", headers={"X-CSRF-Token": csrf}, data={"case_code": "x" * 40},
-                               files={"image": ("a.jpg", jpeg_bytes(), "image/jpeg")})
-        self.assertEqual(response.status_code, 422)
+        send = lambda rm, year, name="Budi Contoh": doctor.post("/api/patients", headers={"X-CSRF-Token": csrf},  # noqa: E731
+                                            json={"name": name, "rm": rm, "birth_year": year}).status_code
+        for rm, year in (("x" * 40, "1968"), ("", "1968"), ("Budi Santoso", "1968"), ("3174012345678901", "1968"),
+                         ("RM-1", "1899"), ("RM-1", "3000"), ("RM-1", "68"), ("RM<1>", "1968")):
+            self.assertEqual(send(rm, year), 422, (rm, year))
+        for name in ("", " ", "B", "x" * 81, "12345", "Budi 3174012345678901", "Budi\x07"):
+            self.assertEqual(send("RM-1", "1968", name), 422, name)
+        self.assertEqual(send(" rm-1 ", "1968", "  Ny.  Siti   Nur'aini "), 201)
+        self.assertIn("Ny. Siti Nur&#39;aini</strong>", doctor.get("/dokter/pasien").text)
+        self.assertEqual(send("RM-1", "1970"), 409)  # nomor sama, beda huruf besar dan spasi
+
+    # --- pasien dan kunjungan ---
+    def test_visit_saves_both_eyes_or_nothing(self):
+        doctor, csrf = self.doctor("kunjungan@uji.id")
+        patient = self.new_patient(doctor, csrf)
+        send = lambda **kw: self.add_visit(doctor, csrf, patient["id"], **kw)  # noqa: E731
+        files = lambda: len(list(cases.UPLOAD_DIR.iterdir()))  # noqa: E731
+        both = send(eyes=("right", "left"))
+        self.assertEqual([case["eye"] for case in both.json()], ["right", "left"])
+        before = files()
+        self.assertEqual(send(eyes=("right",)).status_code, 409)  # mata itu sudah punya foto
+        self.assertEqual(send(eyes=()).status_code, 422)
+        self.assertEqual(send(day="2999-01-01").status_code, 422)
+        self.assertEqual(send(day="kemarin").status_code, 422)
+        broken = doctor.post("/api/visits", headers={"X-CSRF-Token": csrf}, data={"patient_id": patient["id"], "visit_date": "2026-01-05"},
+                             files={"image_right": ("a.jpg", jpeg_bytes(), "image/jpeg"), "image_left": ("b.jpg", b"bukan foto", "image/jpeg")})
+        self.assertEqual(broken.status_code, 422)
+        self.assertIn("Mata kiri", broken.json()["detail"])
+        self.assertEqual(files(), before)
+        self.assertEqual(len(doctor.get("/api/cases").json()), 2)
+        page = doctor.get(patient["url"]).text
+        self.assertIn("22 Juni 2026", page)
+        self.assertEqual(page.count("Belum dideteksi"), 2)
+
+    def test_patients_are_private_to_their_doctor(self):
+        alice, alice_csrf = self.doctor("pasien-a@uji.id")
+        bob, bob_csrf = self.doctor("pasien-b@uji.id")
+        patient = self.new_patient(alice, alice_csrf, "RM-RAHASIA-1")
+        case = self.add_visit(alice, alice_csrf, patient["id"]).json()[0]
+        own = self.new_patient(bob, bob_csrf, "RM-RAHASIA-1")  # nomor sama boleh dipakai dokter lain
+        bob_case = self.add_visit(bob, bob_csrf, own["id"]).json()[0]
+        token = {"X-CSRF-Token": bob_csrf}
+        for path in (patient["url"], patient["url"] + "/bandingkan"):
+            self.assertEqual(bob.get(path).status_code, 404, path)
+        self.assertEqual(self.add_visit(bob, bob_csrf, patient["id"], day="2026-01-01").status_code, 404)
+        self.assertEqual(bob.put(f"/api/patients/{patient['id']}", headers=token, json={"name": "Budi Contoh", "rm": "X1", "birth_year": "1970"}).status_code, 404)
+        self.assertEqual(bob.delete(f"/api/patients/{patient['id']}", headers=token).status_code, 404)
+        link = {"patient_id": patient["id"], "visit_date": "2026-01-01", "eye": "left"}
+        self.assertEqual(bob.put(f"/api/cases/{bob_case['id']}/patient", headers=token, json=link).status_code, 404)
+        self.assertEqual(bob.put(f"/api/cases/{case['id']}/patient", headers=token, json={**link, "patient_id": own["id"]}).status_code, 404)
+        self.assertNotIn(patient["id"], bob.get("/dokter/pasien").text + bob.get("/dokter/kasus/baru").text)
+        guest = self.client()
+        self.assertEqual(guest.post("/api/patients", json={"name": "Budi Contoh", "rm": "RM-1", "birth_year": "1970"}).status_code, 401)
+        self.assertEqual(guest.post("/api/visits").status_code, 401)
+        admin, _ = self.login("admin@uji.id")
+        self.assertEqual(admin.get("/dokter/pasien").status_code, 403)
+        self.assertEqual(admin.post("/api/patients", json={"name": "Budi Contoh", "rm": "RM-1", "birth_year": "1970"}).status_code, 403)
+
+    def test_patient_search_edit_and_delete(self):
+        doctor, csrf = self.doctor("cari-pasien@uji.id")
+        token = {"X-CSRF-Token": csrf}
+        first = self.new_patient(doctor, csrf, "RM-0010", name="Siti Rahma")
+        second = self.new_patient(doctor, csrf, "RM-0020", name="Budi Santoso")
+        self.add_visit(doctor, csrf, first["id"])
+        for query in ("rm-001", "siti", "RAHMA"):  # nomor atau nama, tanpa peduli huruf besar
+            found = doctor.get("/dokter/pasien", params={"q": query}).text
+            self.assertIn("Siti Rahma</strong>", found)
+            self.assertNotIn("Budi Santoso</strong>", found)
+        waiting = doctor.get("/dokter/pasien?saring=belum").text
+        self.assertIn("Siti Rahma</strong>", waiting)
+        self.assertNotIn("Budi Santoso</strong>", waiting)
+        self.assertIn("Tidak ada pasien yang cocok", doctor.get("/dokter/pasien", params={"q": "%_<b>"}).text)
+        taken = doctor.put(f"/api/patients/{second['id']}", headers=token, json={"name": "Budi Contoh", "rm": "RM-0010", "birth_year": "1970"})
+        self.assertEqual(taken.status_code, 409)
+        doctor.put(f"/api/patients/{first['id']}", headers=token, json={"name": "Budi Contoh", "rm": "RM-0011", "birth_year": "1971"})
+        history = doctor.get("/dokter/kasus").text  # kasusnya ikut memakai nama dan nomor baru
+        self.assertIn("RM-0011", history)
+        self.assertIn("<strong>Budi Contoh</strong>", history)
+        self.assertEqual(doctor.delete(f"/api/patients/{first['id']}", headers=token).status_code, 409)  # masih punya foto
+        self.assertEqual(doctor.delete(f"/api/patients/{second['id']}", headers=token).status_code, 204)
+        self.assertEqual(doctor.get(second["url"]).status_code, 404)
+        # Dengan foto: hanya terhapus kalau jumlah foto yang disetujui dokter masih cocok.
+        case = doctor.get("/api/cases").json()[0]
+        files = set(cases.UPLOAD_DIR.iterdir())
+        other, other_csrf = self.doctor("cari-pasien-lain@uji.id")
+        url = f"/api/patients/{first['id']}"
+        self.assertEqual(other.delete(url + "?foto=1", headers={"X-CSRF-Token": other_csrf}).status_code, 404)
+        self.assertEqual(doctor.delete(url + "?foto=2", headers=token).status_code, 409)
+        self.assertEqual(doctor.get(first["url"]).status_code, 200)
+        self.assertEqual(doctor.delete(url + "?foto=1", headers=token).status_code, 204)
+        self.assertEqual(doctor.get(f"/dokter/kasus/{case['id']}").status_code, 404)
+        self.assertEqual(len(files - set(cases.UPLOAD_DIR.iterdir())), 1)
+        self.assertEqual(doctor.get("/api/cases").json(), [])
+
+    def test_old_cases_can_be_linked_to_a_patient(self):
+        doctor, csrf = self.doctor("lama@uji.id")
+        patient = self.new_patient(doctor, csrf)
+        first, second = self.add_visit(doctor, csrf, patient["id"], eyes=("right", "left")).json()
+        self.make_old_case(second["id"], "RS-LAMA")
+        self.assertIn("1 kasus lama belum terhubung", doctor.get("/dokter/pasien").text)
+        listed = doctor.get("/dokter/kasus?pasien=belum").text
+        self.assertIn("RS-LAMA", listed)
+        self.assertNotIn(first["id"], listed)
+        self.assertEqual(doctor.get(f"/dokter/kasus/{second['id']}").status_code, 200)
+        link = lambda **kw: doctor.put(f"/api/cases/{second['id']}/patient", headers={"X-CSRF-Token": csrf},  # noqa: E731
+                                       json={"patient_id": patient["id"], "visit_date": "2026-06-22", "eye": "left", **kw})
+        self.assertEqual(link(eye="right").status_code, 409)
+        self.assertEqual(link(eye="unknown").status_code, 422)
+        self.assertEqual(link().json()["title"], "Siti Contoh")
+        self.assertNotIn("belum terhubung", doctor.get("/dokter/pasien").text)
+
+    def test_patients_without_a_name_still_work(self):
+        doctor, csrf = self.doctor("tanpa-nama@uji.id")
+        patient = self.new_patient(doctor, csrf, "RM-0099")
+        case = self.add_visit(doctor, csrf, patient["id"]).json()[0]
+        with db.connect(write=True) as c:  # basis data dari versi sebelum kolom nama ada
+            c.execute("UPDATE patients SET name = '' WHERE id = ?", (patient["id"],))
+        for path in ("/dokter", "/dokter/pasien", "/dokter/kasus", "/dokter/kasus/baru", patient["url"],
+                     patient["url"] + "/bandingkan", f"/dokter/kasus/{case['id']}"):
+            page = doctor.get(path)
+            self.assertEqual(page.status_code, 200, path)
+            self.assertIn("RM-0099", page.text, path)
+
+    def test_comparison_counts_and_unknowns(self):
+        doctor, csrf = self.doctor("banding@uji.id")
+        token = {"X-CSRF-Token": csrf}
+        patient = self.new_patient(doctor, csrf)
+        url = patient["url"] + "/bandingkan"
+        old, new = (self.add_visit(doctor, csrf, patient["id"], day=day).json()[0] for day in ("2026-01-10", "2026-06-22"))
+        box = lambda label, n: [{"label": label, "bbox": [10 * i + 1, 5, 10 * i + 8, 12]} for i in range(n)]  # noqa: E731
+        compare = lambda: {row["code"]: (row["older"], row["newer"], row["delta"])  # noqa: E731
+                           for row in patients.comparison(patient["id"], self.owner("banding@uji.id"))["rows"]}
+        self.assertEqual(compare()["MA"], (None, None, None))  # belum dideteksi bukan berarti nol
+        save = lambda case, boxes: doctor.put(f"/api/cases/{case['id']}/annotations", headers=token, json={"annotations": boxes})  # noqa: E731
+        detect = lambda case, **kw: doctor.post(f"/api/cases/{case['id']}/detect", headers=token, params=kw)  # noqa: E731
+        detect(old, model="yolo")
+        self.assertEqual(compare()["MA"], (None, None, None))  # hasil deteksi belum disimpan
+        self.assertEqual(doctor.post(f"/api/cases/{old['id']}/review", headers=token, json={"reviewed": True}).status_code, 409)
+        save(old, box("MA", 3) + box("HE", 2))
+        detect(new, model="gdino", query="titik merah")
+        save(new, box("MA", 5))
+        self.assertEqual(compare(), {"MA": (3, 5, 2), "HE": (2, None, None), "EX": (0, None, None), "SE": (0, None, None)})
+        self.assertIn("Tidak dicari", doctor.get(url).text)
+        detect(new, model="yolo")
+        self.assertEqual(compare()["HE"], (2, 0, -2))
+        html = doctor.get(url).text
+        self.assertEqual(html.count("belum ditinjau.</strong>"), 2)
+        self.assertEqual(html.count("<rect data-label"), 10)
+        for query in ("?mata=kanan", "?mata=x&lama=y&baru=z", "?lama=2026-06-22&baru=2026-01-10"):
+            self.assertEqual(doctor.get(url + query).status_code, 200)
+        self.assertIn("Belum ada foto mata kanan", doctor.get(url + "?mata=kanan").text)
+
+    def test_finished_visit_offers_the_next_step(self):
+        doctor, csrf = self.doctor("selesai@uji.id")
+        token = {"X-CSRF-Token": csrf}
+        patient = self.new_patient(doctor, csrf)
+        right, left = self.add_visit(doctor, csrf, patient["id"], eyes=("right", "left")).json()
+        single = self.add_visit(doctor, csrf, patient["id"], day="2026-01-10").json()[0]
+
+        def review(case):
+            boxes = [{"label": "MA", "bbox": [1, 5, 8, 12]}]
+            doctor.put(f"/api/cases/{case['id']}/annotations", headers=token, json={"annotations": boxes})
+            self.assertEqual(doctor.post(f"/api/cases/{case['id']}/review", headers=token, json={"reviewed": True}).status_code, 200)
+            return doctor.get(f"/dokter/kasus/{case['id']}").text
+
+        page = review(right)  # mata kiri belum: belum boleh disebut selesai
+        self.assertIn("Lanjut ke mata kiri", page)
+        self.assertNotIn("Pemeriksaan Siti Contoh selesai", page)
+        self.assertNotIn("Unduh laporan PDF", page)
+        page = review(left)
+        self.assertIn("Pemeriksaan Siti Contoh selesai", page)
+        self.assertIn("Mata kanan dan kiri sudah ditinjau", page)
+        self.assertIn(f'href="{patient["url"]}">Selesai</a>', page)
+        self.assertIn("Pasien berikutnya", page)
+        self.assertIn("Mata kiri sudah ditinjau", review(single))  # hanya satu mata yang difoto
+        self.make_old_case(single["id"], "RS-LAMA-2")
+        page = doctor.get(f"/dokter/kasus/{single['id']}").text
+        self.assertIn('href="/dokter/kasus">Selesai</a>', page)
+        self.assertNotIn("Pemeriksaan", page)
+
+    def test_eye_without_lesions_can_be_reviewed(self):
+        doctor, csrf = self.doctor("sehat@uji.id")
+        token = {"X-CSRF-Token": csrf}
+        case = self.new_case(doctor, csrf)
+        review = lambda: doctor.post(f"/api/cases/{case['id']}/review", headers=token, json={"reviewed": True}).status_code  # noqa: E731
+        self.assertEqual(review(), 409)
+        jobs.detector.run = lambda *a, **kw: {**fake_run(*a, **kw), "detections": []}
+        try:
+            doctor.post(f"/api/cases/{case['id']}/detect?model=yolo", headers=token)
+        finally:
+            jobs.detector.run = fake_run
+        self.assertEqual(review(), 200)
+        self.assertIn("Tidak ada lesi yang ditandai", doctor.get(f"/dokter/pasien/{case['patient_id']}").text)
 
     # --- demo publik ---
     def test_public_job_lifecycle(self):

@@ -353,7 +353,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.drop svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.drop svg { flex: none; width: 22px; height: 22px; }
 .drop:hover { border-style: solid; }
 .drop[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .demo-file-input:focus-visible + .drop { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -374,7 +374,7 @@
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
-.run svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.run svg { flex: none; width: 20px; height: 20px; }
 .run:not(:disabled):hover { background: var(--deep); color: white; }
 .run:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .run:disabled { background: var(--soft-blue); color: color-mix(in srgb, var(--ink) 45%, var(--surface)); cursor: not-allowed; }
@@ -395,7 +395,7 @@
 .try-result[hidden] { display: none; }
 .try-summary { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
 .try-empty { margin: 0; font-size: 19px; font-weight: 700; }
-.try-result 
+
 /* --- Penjelasan visual grounding --------------------------------------------------------- */
 .grounding {
   display: grid;
@@ -466,7 +466,22 @@
 }
 .ground-chip--error { background: rgb(255 138 128 / 16%); font-weight: 500; }
 .grounding-map { width: 100%; height: auto; border-radius: 14px; }
-.map-shade { fill: var(--ink); opacity: 0.72; transition: all 0.45s var(--ease); }
+.map-fade stop { stop-color: var(--surface); }
+.map-shade { opacity: 0.78; }
+/* Berganti contoh: gambar baru melebur cepat, lalu kotaknya melesat dari tengah mata ke letak lesinya. */
+.map-boxes .preview-box { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .map-scene:not(.is-first) { animation: map-in 0.3s ease-out both; }
+  .map-scene:not(.is-first) .map-shade { animation: map-shade-in 0.35s ease-out 0.12s both; }
+  .map-scene:not(.is-first) .preview-box { animation: map-shoot 0.42s cubic-bezier(.18, .9, .3, 1.18) calc(0.16s + var(--i) * 35ms) both; }
+}
+@keyframes map-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes map-shade-in { from { opacity: 0; } to { opacity: 0.78; } }
+@keyframes map-shoot {
+  0% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
 .grounding-map .preview-box { fill: transparent; stroke-width: 2; }
 .grounding-figure figcaption { color: var(--console-text); font-size: 13px; line-height: 1.5; }
 
@@ -647,7 +662,6 @@
 .ground-mark { padding: 1px 8px; border-radius: 8px; background: color-mix(in srgb, var(--class-color, var(--brand-gold)) 28%, var(--surface)); box-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ground-chip { background: var(--surface); }
 .ground-chip--error { background: color-mix(in srgb, #b3261e 8%, var(--surface)); }
-.map-shade,
 .ground-region { fill: var(--surface); opacity: 0.78; }
 
 .console-page .editor-toolbar { border-bottom-color: var(--console-line); background: var(--console); }

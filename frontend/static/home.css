@@ -102,8 +102,9 @@ html:not(.js) .home .preview { display: none; }
   flex: none;
   width: 56px;
   height: 56px;
-  padding: 13px;
-  border-radius: 50%;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 16px;
   background: var(--brand-gold);
   color: var(--ink);
 }
@@ -115,10 +116,10 @@ html:not(.js) .home .preview { display: none; }
 .home details:last-child { border-bottom: 1px solid var(--border); }
 .home summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; cursor: pointer; transition: color .15s ease; }
 .home summary::-webkit-details-marker { display: none; }
-.home summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--link-ink); font-weight: 700; line-height: 1; transition: background-color .15s ease, color .15s ease; }
+.home summary > span { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--link-ink); transition: background-color .15s ease, color .15s ease, transform .2s ease; }
 .home summary:hover { color: var(--link-ink); }
-.home summary:hover::after { background: var(--deep); color: white; }
-.home details[open] summary::after { content: "−"; }
+.home summary:hover > span { background: var(--deep); color: white; }
+.home details[open] summary > span { transform: rotate(180deg); }
 .home details p { margin: 0 48px 20px 0; }
 .more { font-weight: 600; text-decoration: none; }
 .more:hover { text-decoration: underline; }
@@ -214,7 +215,7 @@ html:not(.js) .home .preview { display: none; }
 .home .highlights { padding-block: 26px; }
 .home .split, .home .grounding { grid-template-columns: 43% 50%; justify-content: space-between; gap: 0; }
 .home .lesions { gap: 16px; margin-top: 24px; font-size: 14px; }
-.home .lesions li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; column-gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; line-height: 1.45; }
+.home .lesions li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; column-gap: 12px; padding: 14px; border: 1px solid #cfddf3; border-radius: 14px; background: #e8f0fb; line-height: 1.45; }
 .home .lesions img { grid-row: 1 / 3; align-self: center; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
 .home .lesions h3 { align-self: end; font-size: 16px; line-height: 1.35; }
 .home .lesions b { margin-left: 3px; padding: 1px 5px; font-size: 12px; }

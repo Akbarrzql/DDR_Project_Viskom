@@ -60,6 +60,7 @@ AUDIT_LABELS = {
     "sample_deleted": "Citra contoh dihapus",
     "settings_changed": "Pengaturan layanan diubah",
     "case_deleted": "Kasus dihapus dokter",
+    "patient_deleted": "Data pasien dihapus dokter",
 }
 SETTING_LABELS = {
     "public_demo_enabled": "demo publik", "maintenance_message": "pesan pemeliharaan",

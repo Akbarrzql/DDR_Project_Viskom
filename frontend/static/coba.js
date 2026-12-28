@@ -152,13 +152,15 @@
       proceed();
       return;
     }
-    $("#switch-text").textContent = `Anda akan pindah ke ${name}. Hasil pemeriksaan foto ini akan hilang dari layar.`;
+    $("#switch-text").textContent = `Pindah ke ${name}? Hasil foto yang sekarang akan hilang dari layar.`;
     const picture = $("#switch-thumb");
     picture.hidden = !thumb;
     if (thumb) picture.src = thumb;
     onSwitch = { proceed, undo };
     dialog.returnValue = "cancel";
     dialog.showModal();
+    // Fokus ke pop-up, bukan ke tombol: tanpa ini tombol pertama langsung tampil bergaris fokus.
+    dialog.focus();
   }
 
   dialog.addEventListener("close", () => {

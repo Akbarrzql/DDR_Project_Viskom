@@ -10,7 +10,7 @@
   {# Tanpa isi, kartu ini sudah memuat semuanya: tidak perlu tautan ke halaman yang kosong. #}
   <{{ heading }}>{% if post.body_md %}<a href="/pembaruan/{{ post.slug }}">{{ post.title }}</a>{% else %}{{ post.title }}{% endif %}</{{ heading }}>
   <p>{{ post.summary }}</p>
-  {% if post.body_md %}<span class="update-more" aria-hidden="true">Baca selengkapnya ›</span>{% endif %}
+  {% if post.body_md %}<span class="update-more" aria-hidden="true">Baca selengkapnya{{ icon('chevron-forward-outline', 14) }}</span>{% endif %}
 </li>
 {%- endmacro %}
 

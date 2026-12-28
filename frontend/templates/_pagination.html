@@ -7,7 +7,7 @@
   <p class="pager-summary">{% if paging.pages > 1 %}{{ paging.first }}–{{ paging.last }} dari {% endif %}{{ paging.total }} {{ noun }}</p>
   {% if paging.pages > 1 %}
   <ul class="pager-list">
-    <li>{% if paging.page > 1 %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page - 1)|urlencode }}" rel="prev">‹ Sebelumnya</a>{% else %}<span class="pager-link" aria-disabled="true">‹ Sebelumnya</span>{% endif %}</li>
+    <li>{% if paging.page > 1 %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page - 1)|urlencode }}" rel="prev">{{ icon('chevron-back-outline', 15) }}Sebelumnya</a>{% else %}<span class="pager-link" aria-disabled="true">{{ icon('chevron-back-outline', 15) }}Sebelumnya</span>{% endif %}</li>
     {% set ns = namespace(gap=false) %}
     {% for n in range(1, paging.pages + 1) %}
       {% if n == 1 or n == paging.pages or (n - paging.page)|abs <= 1 %}
@@ -18,7 +18,7 @@
         <li><span class="pager-gap" aria-hidden="true">…</span></li>
       {% endif %}
     {% endfor %}
-    <li>{% if paging.page < paging.pages %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page + 1)|urlencode }}" rel="next">Berikutnya ›</a>{% else %}<span class="pager-link" aria-disabled="true">Berikutnya ›</span>{% endif %}</li>
+    <li>{% if paging.page < paging.pages %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page + 1)|urlencode }}" rel="next">Berikutnya{{ icon('chevron-forward-outline', 15) }}</a>{% else %}<span class="pager-link" aria-disabled="true">Berikutnya{{ icon('chevron-forward-outline', 15) }}</span>{% endif %}</li>
   </ul>
   {% endif %}
 </nav>

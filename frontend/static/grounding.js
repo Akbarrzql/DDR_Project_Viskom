@@ -82,12 +82,13 @@
   const examples = JSON.parse(data.textContent);
   const prompt = document.querySelector("#grounding-prompt");
   const chips = document.querySelector("#grounding-chips");
-  const boxes = document.querySelector("#map-boxes");
-  const shadeRect = document.querySelector("#map-shade");
+  const scenes = document.querySelector("#map-scenes");
   const picker = document.querySelector("#grounding-examples");
-  const photo = document.querySelector("#map-photo");
+  const reading = document.querySelector(".grounding-read");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const SIZE = 400; // foto dan kotak penanda DDR memakai bidang 400 × 400
   const PAD = 4; // ruang di sekitar kotak agar lesi kecil tetap terlihat
+  let current = -1;
 
   function inside(position, x, y) {
     if (position === "separuh_kiri") return x < SIZE / 2;
@@ -97,35 +98,99 @@
     return true;
   }
 
-  function show(index) {
-    const explanation = examples[index];
-    renderPrompt(prompt, explanation);
-    renderChips(chips, explanation);
-    shade(shadeRect, explanation.position, SIZE, SIZE);
-    photo.setAttribute("href", `/static/retina/${explanation.photo}.webp`);
-    const rects = [];
-    for (const { label, box: [x, y, w, h] } of explanation.boxes) {
-      if (!explanation.classes.includes(label) || !inside(explanation.position, x + w / 2, y + h / 2)) continue;
-      const rect = document.createElementNS(SVG, "rect");
-      rect.setAttribute("class", "preview-box");
-      rect.dataset.label = label;
-      rect.setAttribute("x", x - PAD);
-      rect.setAttribute("y", y - PAD);
-      rect.setAttribute("width", w + PAD * 2);
-      rect.setAttribute("height", h + PAD * 2);
-      rect.setAttribute("rx", 2);
-      rect.style.setProperty("--i", rects.length);
-      rects.push(rect);
+  const photoUrl = (example) => `/static/retina/${example.photo}.webp`;
+
+  function svg(name, attributes, ...children) {
+    const node = document.createElementNS(SVG, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    node.append(...children);
+    return node;
+  }
+
+  // Satu gambar utuh per contoh: foto, bagian yang dipudarkan, dan kotaknya.
+  function buildScene(example) {
+    let rects = 0;
+    const marks = example.boxes
+      .filter(({ label, box: [x, y, w, h] }) => example.classes.includes(label) && inside(example.position, x + w / 2, y + h / 2))
+      .map(({ label, box: [x, y, w, h] }) => svg("rect", {
+        class: "preview-box", "data-label": label,
+        // Jarak dari tengah mata: kotak melesat dari sana ke tempatnya.
+        style: `--dx: ${SIZE / 2 - x - w / 2}px; --dy: ${SIZE / 2 - y - h / 2}px; --i: ${rects++}`, x: x - PAD, y: y - PAD, width: w + PAD * 2, height: h + PAD * 2, rx: 2,
+      }));
+    const view = svg("g", { "clip-path": "url(#fov)" }, svg("image", { href: photoUrl(example), width: SIZE, height: SIZE }));
+    if (outsideRegion(example.position, SIZE, SIZE)) {
+      view.append(svg("rect", { class: "map-shade", width: SIZE, height: SIZE, fill: `url(#pudar-${example.position})` }));
     }
-    boxes.replaceChildren(...rects);
+    return svg("g", { class: "map-scene" }, view, svg("g", { class: "map-boxes" }, ...marks));
+  }
+
+  function showText(example) {
+    renderPrompt(prompt, example);
+    renderChips(chips, example);
+  }
+
+  // Tinggi teks disamakan dengan contoh yang paling tinggi, supaya kartu tidak berubah ukuran saat contohnya diganti.
+  function reserveHeight() {
+    const areas = [prompt, reading];
+    for (const area of areas) area.style.minHeight = "";
+    const tallest = [0, 0];
+    for (const example of examples) {
+      showText(example);
+      areas.forEach((area, i) => { tallest[i] = Math.max(tallest[i], area.getBoundingClientRect().height); });
+    }
+    areas.forEach((area, i) => { area.style.minHeight = `${Math.ceil(tallest[i])}px`; });
+    showText(examples[current]);
+  }
+
+  async function show(index) {
+    if (index === current) return;
+    current = index;
+    const example = examples[index];
     for (const button of picker.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.index) === index));
     }
+    const image = new Image();
+    image.src = photoUrl(example);
+    const fades = calm.matches ? [] : [prompt, reading].map((area) =>
+      area.animate({ opacity: 0 }, { duration: 160, easing: "ease-out", fill: "forwards" }));
+    // Kotak lama ditarik kembali ke tengah mata sebelum gambarnya berganti.
+    if (!calm.matches) for (const box of scenes.querySelectorAll(".preview-box")) {
+      const now = getComputedStyle(box);
+      fades.push(box.animate([
+        { transform: now.transform, opacity: now.opacity },
+        { transform: `translate(${box.style.getPropertyValue("--dx")}, ${box.style.getPropertyValue("--dy")}) scale(.2)`, opacity: 0 },
+      ], { duration: 200, easing: "cubic-bezier(.5, 0, .9, .4)", fill: "forwards" }));
+    }
+    // Tunggu fotonya siap, supaya yang memudar masuk bukan gambar kosong.
+    await Promise.allSettled([image.decode(), ...fades.map((fade) => fade.finished)]);
+    if (index !== current) return; // contoh lain sudah dipilih
+    showText(example);
+    for (const area of [prompt, reading]) {
+      for (const old of area.getAnimations()) old.cancel();
+      if (!calm.matches) area.animate({ opacity: [0, 1] }, { duration: 260, easing: "ease-out" });
+    }
+    const scene = buildScene(example);
+    const clear = () => { while (scene.previousSibling) scene.previousSibling.remove(); };
+    scenes.append(scene);
+    if (calm.matches) clear();
+    else scene.addEventListener("animationend", (event) => { if (event.target === scene) clear(); });
   }
 
   picker.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-index]");
     if (button) show(Number(button.dataset.index));
   });
-  show(0);
+  current = 0;
+  const first = buildScene(examples[0]);
+  first.classList.add("is-first");
+  scenes.replaceChildren(first);
+  reserveHeight();
+  document.fonts?.ready.then(reserveHeight);
+  let lastWidth = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    reserveHeight();
+  });
+  window.addEventListener("load", () => { for (const example of examples) new Image().src = photoUrl(example); });
 })();

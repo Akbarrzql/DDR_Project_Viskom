@@ -8,7 +8,7 @@
 {% block content %}
 <main class="demo">
   <article class="container narrow-page">
-    <a class="back-link" href="/pembaruan"><span aria-hidden="true">←</span> Semua pembaruan</a>
+    <a class="back-link" href="/pembaruan"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua pembaruan</a>
     <header class="demo-heading">
       <p class="update-meta">
         <span class="update-tag{% if post.category == 'maintenance' %} update-tag--maintenance{% endif %}">{{ post_categories[post.category] }}</span>

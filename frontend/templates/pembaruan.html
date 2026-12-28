@@ -10,7 +10,7 @@
 <main class="demo">
   <div class="container narrow-page">
     {% set user = request.state.user %}
-    <a class="back-link" href="{{ ('/admin' if user.role == 'admin' else '/dokter') if user else '/' }}"><span aria-hidden="true">←</span> Kembali ke {{ 'dashboard' if user else 'Beranda' }}</a>
+    <a class="back-link" href="{{ ('/admin' if user.role == 'admin' else '/dokter') if user else '/' }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Kembali ke {{ 'dashboard' if user else 'Beranda' }}</a>
     <header class="demo-heading">
       <h1>Pembaruan terbaru</h1>
       <p>Kabar tentang fitur, model, dan pemeliharaan layanan Fundus.</p>

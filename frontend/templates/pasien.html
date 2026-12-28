@@ -1,0 +1,75 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import patient_dialog, delete_button, delete_dialog %}
+{% from "_pagination.html" import pagination %}
+{% from "_updates.html" import update_styles %}
+{% block title %}Pasien — Fundus{% endblock %}
+{% block head_extra %}{{ super() }}{{ update_styles() }}{% endblock %}
+
+{% block content %}
+<main class="demo">
+  <div class="container">
+    <header class="demo-heading page-head">
+      <div>
+        <h1><mark>Pasien</mark></h1>
+        <p>Hanya pasien yang Anda tambahkan yang tampil di sini.</p>
+      </div>
+      <button class="btn btn--dark" type="button" data-open-dialog="patient-dialog">{{ icon('add') }} Tambah pasien</button>
+    </header>
+
+    <div class="patient-tools">
+      <form class="patient-search" method="get" action="/dokter/pasien" role="search">
+        <label for="patient-search">Cari nama atau nomor rekam medis</label>
+        <div>
+          <input id="patient-search" name="q" type="search" maxlength="80" placeholder="Contoh: Siti atau RM-0012" value="{{ search }}" autocomplete="off">
+          {% if waiting %}<input type="hidden" name="saring" value="belum">{% endif %}
+          <button class="btn btn--line" type="submit">Cari</button>
+        </div>
+      </form>
+      {% set keep = {'q': search} if search else {} %}
+      <nav class="filter-row" aria-label="Saring pasien">
+        <a class="filter-link" href="/dokter/pasien{{ '?' ~ keep|urlencode if keep }}"{% if not waiting %} aria-current="page"{% endif %}>Semua</a>
+        <a class="filter-link" href="/dokter/pasien?{{ dict(keep, saring='belum')|urlencode }}"{% if waiting %} aria-current="page"{% endif %}>Belum ditinjau</a>
+      </nav>
+    </div>
+
+    <p class="history-message" data-patient-flash role="status"></p>
+    {% if patients %}
+    <div class="table-box">
+      <table class="patient-table">
+        <thead><tr><th scope="col">Pasien</th><th scope="col">Kunjungan terakhir</th><th scope="col">Jumlah kunjungan</th><th scope="col">Status foto</th><th scope="col"><span class="visually-hidden">Tindakan</span></th></tr></thead>
+        <tbody>
+          {% for patient in patients %}
+          <tr>
+            <th scope="row"><strong>{{ patient.name or patient.rm }}</strong><small>{{ patient.rm ~ ' · ' if patient.name }}Lahir {{ patient.birth_year }}</small></th>
+            <td data-label="Kunjungan terakhir">{{ patient.last_visit|visit_date }}</td>
+            <td data-label="Jumlah kunjungan">{{ patient.visits }}</td>
+            <td data-label="Status foto">
+              {%- if not patient.photos %}<span class="no-photo">Belum ada foto</span>
+              {%- elif patient.waiting %}<span class="history-status history-status--draft">{{ patient.waiting }} foto belum ditinjau</span>
+              {%- else %}<span class="history-status history-status--reviewed">Sudah ditinjau</span>{% endif -%}
+            </td>
+            <td><span class="patient-actions"><a class="account-link" href="/dokter/pasien/{{ patient.id }}" aria-label="Buka pasien {{ patient.name or patient.rm }}">Buka pasien</a>{{ delete_button(patient, patient.photos, patient.visits) }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(paging, "/dokter/pasien", page_query, "pasien") }}
+    {% elif search or waiting %}
+    <p class="history-empty">Tidak ada pasien yang cocok. <a href="/dokter/pasien">Tampilkan semua pasien</a></p>
+    {% else %}
+    <p class="history-empty">Belum ada pasien. Tambahkan pasien pertama, lalu unggah foto kunjungannya.</p>
+    {% endif %}
+
+    {% if unlinked %}
+    <aside class="link-banner">
+      <div><strong>{{ unlinked }} kasus lama belum terhubung ke pasien</strong><p>Kasusnya tetap ada di Riwayat kasus dan bisa dihubungkan kapan saja.</p></div>
+      <a class="account-link" href="/dokter/kasus?pasien=belum">Hubungkan kasus</a>
+    </aside>
+    {% endif %}
+  </div>
+</main>
+{{ patient_dialog() }}
+{{ delete_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=5" defer></script>{% endblock %}

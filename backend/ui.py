@@ -1,16 +1,18 @@
 """Template bersama dan penjaga akses untuk semua router."""
 import re
 import time
+from datetime import date
 from pathlib import Path
 
 from fastapi import HTTPException, Request
 from fastapi.templating import Jinja2Templates
 
 from backend import cases, posts
+from backend.icons import icon
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 templates = Jinja2Templates(directory=FRONTEND_DIR / "templates")
-templates.env.globals.update(status_labels=cases.STATUS_LABELS, eyes=cases.EYES,
+templates.env.globals.update(icon=icon, status_labels=cases.STATUS_LABELS, eyes=cases.EYES,
                              post_categories=posts.CATEGORIES, post_audiences=posts.AUDIENCES)
 templates.env.filters["datetime"] = lambda ts: time.strftime("%d-%m-%Y %H:%M", time.localtime(ts)) if ts else "—"
 templates.env.filters["clock"] = lambda ts: time.strftime("%H.%M", time.localtime(ts))
@@ -18,6 +20,8 @@ templates.env.filters["date"] = lambda ts: format_date(ts)
 templates.env.filters["date_input"] = lambda ts: time.strftime("%Y-%m-%d", time.localtime(ts)) if ts else ""
 templates.env.filters["initials"] = lambda name: "".join(
     word[0] for word in [w for w in (name or "").split("@")[0].split() if not w.endswith(".")][:2]).upper() or "?"
+templates.env.filters["visit_date"] = lambda iso: visit_date(iso)
+templates.env.filters["visit_short"] = lambda iso: visit_date(iso, 3)
 MONTHS = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
           "November", "Desember")
 
@@ -27,6 +31,14 @@ def format_date(ts) -> str:
         return "—"
     moment = time.localtime(ts)
     return f"{moment.tm_mday} {MONTHS[moment.tm_mon - 1]} {moment.tm_year}"
+
+
+def visit_date(iso: str | None, month_length: int | None = None) -> str:
+    """Tanggal kunjungan "2026-06-22" jadi "22 Juni 2026", atau "22 Jun 2026" bila month_length 3."""
+    if not iso:
+        return "—"
+    day = date.fromisoformat(iso)
+    return f"{day.day} {MONTHS[day.month - 1][:month_length]} {day.year}"
 
 
 LESION_TYPES = [
