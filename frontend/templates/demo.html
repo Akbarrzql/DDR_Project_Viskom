@@ -4,7 +4,7 @@
 {% block body_class %}page-demo page-doctor has-side marketing{% endblock %}
 {% block head_extra %}
 {# workspace.css lebih dulu agar gaya dokter bisa menimpanya #}
-<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=ikon-4">
+<link rel="stylesheet" href="{{ url_for('static', path='workspace.css').path }}?v=ikon-5">
 {{ super() }}
 {% endblock %}
 
@@ -144,6 +144,24 @@
             </button>
             <p id="detect-status" role="status"></p>
             </div>
+          </details>
+
+          <details class="case-fold"{% if consults %} open{% endif %}>
+            <summary><h2>Konsultasi dokter</h2></summary>
+            {% if consults %}
+            <ul class="case-consults">
+              {% for item in consults %}
+              <li><a href="{{ item.url }}">{{ item.other.name }}</a> · {{ item.status_label }}{% if item.closed_at %} {{ item.closed_at|date }}{% endif %}{% if item.summary %}<p>{{ item.summary }}</p>{% endif %}</li>
+              {% endfor %}
+            </ul>
+            {% elif case.patient_id %}
+            <p class="detector-hint">Minta pendapat rekan dokter tentang foto ini.</p>
+            {% endif %}
+            {% if case.patient_id %}
+            <a class="account-link ask-peer" href="/dokter/konsultasi?kasus={{ case.id }}#pilih-dokter">Minta pendapat</a>
+            {% else %}
+            <p class="detector-hint">Hubungkan foto ini ke pasien dulu, lalu Anda bisa meminta pendapat.</p>
+            {% endif %}
           </details>
 
           <details class="case-fold">
@@ -451,5 +469,5 @@
 <script src="{{ url_for('static', path='vendor/konva.min.js').path }}" defer></script>
 <script src="{{ url_for('static', path='editor.js').path }}?v=lesi-13" defer></script>
 <script src="/static/isian.js?v=2" defer></script>
-<script src="/static/pasien.js?v=6" defer></script>
+<script src="/static/pasien.js?v=7" defer></script>
 {% endblock %}

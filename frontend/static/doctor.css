@@ -273,6 +273,7 @@
 .account-form > input:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 0; border-color: var(--brand-blue); }
 .account-form #password { margin-bottom: 6px; }
 .page-doctor .account-form .btn { padding-inline: 18px; }
+.my-account .account-facts--only { margin-top: 0; padding-top: 0; border-top: 0; }
 .page-doctor .my-account .account-hint { margin: 0 0 16px; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); font-size: 13px; line-height: 1.5; }
 .page-doctor .my-account .account-hint:last-child { margin: 14px 0 0; }
 .account-form .account-check { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-weight: 500; cursor: pointer; }

@@ -74,7 +74,7 @@
       Object.assign(deleteForm.dataset, { url: `${deletePatient}?foto=${photos}`, name });
       $("h2", deleteForm).textContent = `Hapus ${name}?`;
       $(".dialog-note", deleteForm).textContent = Number(photos)
-        ? `${photos} foto dari ${visits} kunjungan, beserta kotak dan hasil deteksinya, ikut terhapus. Ini tidak bisa dikembalikan.`
+        ? `${photos} foto dari ${visits} kunjungan, beserta kotak, hasil deteksi, dan konsultasinya, ikut terhapus. Ini tidak bisa dikembalikan.`
         : "Data pasien ini akan dihapus dan tidak bisa dikembalikan.";
       $("[type=submit]", deleteForm).textContent = Number(photos) ? `Hapus pasien dan ${photos} foto` : "Hapus pasien";
       $(".dialog-error", deleteForm).textContent = "";

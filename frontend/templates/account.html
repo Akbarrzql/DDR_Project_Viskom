@@ -1,25 +1,48 @@
 {% extends "account_base.html" %}
 {% block title %}{{ title }} — Fundus{% endblock %}
 {% block account_content %}
-<h1 id="login-title">{{ title }}</h1>
-{% if not owner %}
-<p class="login-error" role="alert">Tautan ini tidak berlaku. Tautan mungkin sudah dipakai, sudah kedaluwarsa, atau diganti tautan yang lebih baru.</p>
-<p>Hubungi admin Fundus untuk meminta tautan baru.</p>
-{% else %}
-<p>{% if purpose == 'invite' %}Halo, {{ owner.full_name }}. Buat kata sandi untuk akun dokter <strong>{{ owner.email }}</strong>.{% else %}Pilih kata sandi baru untuk <strong>{{ owner.email }}</strong>. Semua sesi lama akan berakhir.{% endif %}</p>
 {% set current = request.state.user %}
-{% if current %}
-<p class="account-notice" role="status">Browser ini sedang masuk sebagai <strong>{{ current.email }}</strong>. Setelah kata sandi disimpan, sesi itu diakhiri agar Anda bisa masuk dengan akun {{ owner.email }}.</p>
+{% if not owner %}
+<h1 id="login-title">Tautan tidak berlaku</h1>
+<p>Tautan ini sudah dipakai, sudah lewat batas waktu, atau sudah diganti dengan tautan yang lebih baru.</p>
+<div class="account-alert" role="alert">
+  {{ icon('alert-circle', 22) }}
+  <div>
+    {% if purpose == 'invite' %}
+    <strong>Belum pernah membuat kata sandi?</strong>
+    <p>Minta admin Fundus mengirim tautan aktivasi baru. Kalau sudah pernah, akun Anda sudah aktif dan bisa langsung masuk.</p>
+    {% else %}
+    <strong>Masih perlu mengganti kata sandi?</strong>
+    <p>Minta admin Fundus mengirim tautan baru. Tautan ganti kata sandi hanya berlaku 30 menit.</p>
+    {% endif %}
+  </div>
+</div>
+{% if not current %}<a class="account-submit" href="/login">Ke halaman masuk {{ icon('arrow-forward-outline') }}</a>{% endif %}
+{% else %}
+<h1 id="login-title">{{ title }}</h1>
+<p>{% if purpose == 'invite' %}Halo, {{ owner.full_name|doctor_name }}. Buat kata sandi untuk akun <strong>{{ owner.email }}</strong>.{% else %}Buat kata sandi baru untuk akun <strong>{{ owner.email }}</strong>. Semua perangkat yang masih masuk dengan akun ini akan keluar.{% endif %}</p>
+{% if current and current.email != owner.email %}
+<div class="account-alert" role="status">
+  {{ icon('alert-circle', 22) }}
+  <div>
+    <strong>Anda sedang masuk sebagai {{ current.email }}</strong>
+    {% if current.role == 'admin' %}
+    <p>Kata sandi sebaiknya dibuat sendiri oleh {{ owner.full_name|doctor_name }}. Kirim tautan ini kepada pemilik akun. Kalau Anda lanjutkan di sini, akun admin akan keluar dari browser ini.</p>
+    {% else %}
+    <p>Pastikan tautan ini memang untuk Anda. Kalau dilanjutkan, akun itu akan keluar dari browser ini.</p>
+    {% endif %}
+  </div>
+</div>
 {% endif %}
-<form method="post">
+<form method="post" data-new-password>
   {% if current %}<input type="hidden" name="csrf" value="{{ current.csrf }}">{% endif %}
   <input type="hidden" name="token" value="{{ token }}">
   <input type="hidden" name="email" value="{{ owner.email }}" autocomplete="username">
   {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
-  {{ password_field('password', 'Kata sandi baru', true) }}
-  <small id="password-help">Gunakan minimal 12 karakter.</small>
-  {{ password_field('confirmation', 'Ulangi kata sandi', true) }}
+  {{ password_field('password', 'Kata sandi baru', true, 'Minimal 12 karakter.') }}
+  {{ password_field('confirmation', 'Ulangi kata sandi', true, 'Harus sama dengan kata sandi di atas.') }}
   {{ submit('Aktifkan akun' if purpose == 'invite' else 'Simpan kata sandi') }}
+  <p class="link-expiry">{{ icon('time-outline', 17) }} Tautan ini berlaku {{ remaining }} lagi dan hanya bisa dipakai sekali.</p>
 </form>
 {% endif %}
 {% endblock %}

@@ -2,11 +2,11 @@
 {% block title %}Masuk — Fundus{% endblock %}
 {% block body_class %}account-page{% endblock %}
 {% block head_extra %}
-  <link rel="stylesheet" href="/static/account.css?v=biru-12">
+  <link rel="stylesheet" href="/static/account.css?v=biru-14">
 {% endblock %}
 {% block brand %}<img src="/static/fundus-mark.svg" width="40" height="36" alt="">Fundus{% endblock %}
 
-{% macro password_field(field, label, new=false) %}
+{% macro password_field(field, label, new=false, hint="") %}
   <div class="account-label">
     <label for="{{ field }}">{{ label }}</label>
     {% if not new %}
@@ -20,13 +20,14 @@
     {{ icon('lock-closed-outline') }}
     <input id="{{ field }}" name="{{ field }}" type="password" required
              placeholder="{{ 'Ulangi kata sandi baru' if field == 'confirmation' else 'Masukkan kata sandi' }}"
-             {% if new %}minlength="12" autocomplete="new-password" aria-describedby="password-help"
+             {% if new %}minlength="12" autocomplete="new-password" aria-describedby="{{ field }}-hint"
              {% else %}autocomplete="current-password"{% endif %}>
     <button type="button" class="reveal-password" aria-controls="{{ field }}" aria-pressed="false"
             aria-label="Tampilkan {{ label|lower }}" hidden>
       {{ icon('eye-outline', 21) }}
     </button>
   </div>
+  {% if hint %}<p class="field-hint" id="{{ field }}-hint">{{ icon('checkmark-circle', 17) }}<span aria-live="polite">{{ hint }}</span></p>{% endif %}
 {% endmacro %}
 
 {% macro submit(label) %}
@@ -48,8 +49,9 @@
     </div>
   </div>
   <div class="account-panel">
-    <a class="account-back" href="{{ '/login' if purpose else '/' }}">
-      {{ icon('chevron-back-outline', 18) }} {{ 'Kembali ke halaman masuk' if purpose else 'Kembali ke beranda' }}
+    {% set back = '/login' if purpose else '/' %}
+    <a class="account-back" href="{{ back }}">
+      {{ icon('chevron-back-outline', 18) }} {{ ('Kembali ke dashboard' if request.state.user else 'Kembali ke halaman masuk') if purpose else 'Kembali ke beranda' }}
     </a>
     <section class="doctor-entry" aria-labelledby="login-title">
       {% block account_content %}{% endblock %}
@@ -78,6 +80,53 @@
       input.type = show ? 'text' : 'password';
       button.setAttribute('aria-pressed', String(show));
     });
+  });
+
+  // Buat kata sandi: syarat dicek di sini supaya isian tidak hilang karena halaman dimuat ulang.
+  document.querySelectorAll('[data-new-password]').forEach(form => {
+    const {password, confirmation} = form.elements;
+    const submit = form.querySelector('.account-submit');
+    const least = password.minLength;
+    const size = () => [...password.value].length;
+    const fields = [
+      {input: password, met: () => size() >= least,
+       problem: () => size() ? `Baru ${size()} karakter, minimal ${least}.` : 'Isi kata sandi dulu.'},
+      {input: confirmation, met: () => confirmation.value !== '' && confirmation.value === password.value,
+       problem: () => confirmation.value ? 'Kedua kata sandi belum sama.' : 'Ketik ulang kata sandi di sini.'},
+    ];
+    form.noValidate = true;
+    fields.forEach(field => {
+      field.hint = document.getElementById(`${field.input.id}-hint`);
+      field.text = field.hint.querySelector('span');
+      field.rule = field.text.textContent;
+    });
+    const show = (field, warn) => {
+      const met = field.met();
+      const bad = warn && !met;
+      const text = bad ? field.problem() : field === fields[1] && met ? 'Kedua kata sandi sudah sama.' : field.rule;
+      field.hint.classList.toggle('is-met', met);
+      field.hint.classList.toggle('is-bad', bad);
+      field.input.setAttribute('aria-invalid', String(bad));
+      if (field.text.textContent !== text) field.text.textContent = text;
+    };
+    // Peringatan baru muncul setelah kolom ditinggalkan, lalu hilang sendiri begitu isinya benar.
+    form.addEventListener('input', () => fields.forEach(field => show(field, field.warned)));
+    fields.forEach(field => field.input.addEventListener('blur', () => {
+      if (!field.input.value) return;
+      field.warned = true;
+      show(field, true);
+    }));
+    form.addEventListener('submit', event => {
+      fields.forEach(field => { field.warned = true; show(field, true); });
+      const wrong = fields.find(field => !field.met());
+      if (wrong) {
+        event.preventDefault();
+        wrong.input.focus();
+      } else {
+        submit.disabled = true; // tautan sekali pakai: klik ganda membuat kiriman kedua ditolak
+      }
+    });
+    addEventListener('pageshow', () => { submit.disabled = false; });
   });
 </script>
 {% endblock %}

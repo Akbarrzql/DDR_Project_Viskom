@@ -124,7 +124,7 @@
     if (!button) return;
 
     const name = button.dataset.caseName;
-    if (!window.confirm(`Hapus "${name}" dari riwayat? Citra, kotak, dan prediksi awalnya ikut terhapus.`)) return;
+    if (!window.confirm(`Hapus "${name}" dari riwayat? Foto, kotak, prediksi awal, dan konsultasi tentang foto ini ikut terhapus.`)) return;
 
     button.disabled = true;
     message.textContent = "";
@@ -141,5 +141,5 @@
   });
 </script>
 <script src="/static/isian.js?v=2" defer></script>
-<script src="/static/pasien.js?v=6" defer></script>
+<script src="/static/pasien.js?v=7" defer></script>
 {% endblock %}

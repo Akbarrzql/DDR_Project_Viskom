@@ -4,6 +4,7 @@
 <div class="my-account">
   <section class="panel" aria-labelledby="profile-title">
     <h2 id="profile-title">Data akun</h2>
+    {% if account.role == 'admin' %}
     <form method="post" class="account-form">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="form" value="nama">
@@ -12,14 +13,19 @@
       <input id="full_name" name="full_name" type="text" required maxlength="120" autocomplete="name" value="{{ full_name }}">
       <button class="btn btn--dark" type="submit">Simpan nama</button>
     </form>
-    <dl class="account-facts">
+    {% endif %}
+    <dl class="account-facts{% if account.role == 'doctor' %} account-facts--only{% endif %}">
+      {% if account.role == 'doctor' %}
+      <div><dt>Nama</dt><dd>{{ account.full_name|doctor_name }}</dd></div>
+      <div><dt>Spesialisasi</dt><dd>{{ account.specialty or 'Belum diisi' }}</dd></div>
+      {% endif %}
       <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
       <div><dt>Peran</dt><dd>{{ 'Administrator' if account.role == 'admin' else 'Dokter' }}</dd></div>
       {% if account.institution %}<div><dt>Instansi</dt><dd>{{ account.institution }}</dd></div>{% endif %}
       {% if account.str_number %}<div><dt>Nomor STR</dt><dd>{{ account.str_number }}</dd></div>{% endif %}
       <div><dt>Terakhir masuk</dt><dd>{{ account.last_login_at|datetime }}</dd></div>
     </dl>
-    <p class="account-hint">Email dipakai untuk masuk, jadi tidak bisa diubah di sini.</p>
+    <p class="account-hint">{% if account.role == 'doctor' %}Nama, gelar, dan spesialisasi hanya bisa diubah admin. Hubungi admin Fundus kalau ada yang salah. Dokter lain melihat nama, spesialisasi, dan instansi Anda di menu Konsultasi.{% else %}Email dipakai untuk masuk, jadi tidak bisa diubah di sini.{% endif %}</p>
   </section>
 
   <section class="panel" aria-labelledby="password-title">

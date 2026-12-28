@@ -192,6 +192,7 @@ class FundusV2Test(unittest.TestCase):
         token = self.invite_and_activate("sekali@uji.id")
         reuse = self.client().post("/aktivasi", data={"token": token, "password": PASSWORD, "confirmation": PASSWORD})
         self.assertEqual(reuse.status_code, 400)
+        self.assertIn("Tautan tidak berlaku", reuse.text)
         _, response = self.login("sekali@uji.id")
         self.assertEqual(response.headers["location"], "/dokter")
         cookie = response.headers["set-cookie"].lower()
@@ -231,7 +232,10 @@ class FundusV2Test(unittest.TestCase):
                                                  "full_name": "dr. Satu Browser"}).text
         invite = re.search(r'aktivasi\?token=([^"]+)"', page).group(1)
         form = admin.get(f"/aktivasi?token={invite}").text
-        self.assertIn("sedang masuk sebagai", form)
+        self.assertIn("sedang masuk sebagai admin@uji.id", form)
+        self.assertIn("sebaiknya dibuat sendiri oleh dr. Satu Browser", form)
+        self.assertRegex(form, r"berlaku 7[12] jam lagi")
+        self.assertNotIn("sedang masuk sebagai", self.client().get(f"/aktivasi?token={invite}").text)
         form_csrf = re.search(r'name="csrf" value="([^"]+)"', form).group(1)
         done = admin.post("/aktivasi", data={"csrf": form_csrf, "token": invite, "password": PASSWORD,
                                              "confirmation": PASSWORD}, follow_redirects=False)
@@ -248,11 +252,22 @@ class FundusV2Test(unittest.TestCase):
         other, _ = self.login("akun@uji.id")
         change = lambda **f: doctor.post("/dokter/akun", data={"csrf": csrf, **f}, follow_redirects=False)  # noqa: E731
         self.assertIn("akun@uji.id", doctor.get("/dokter/akun").text)
-        self.assertEqual(change(form="nama", full_name="  ").status_code, 400)
-        self.assertEqual(change(form="nama", full_name="dr. <b>Sari</b>").headers["location"], "/dokter/akun?pesan=nama")
+        # Nama, gelar, dan spesialisasi hanya bisa diubah admin.
+        self.assertEqual(change(form="nama", full_name="Prof. Palsu", specialty="Palsu").status_code, 403)
+        self.assertNotIn('name="full_name"', doctor.get("/dokter/akun").text)
+        admin, _ = self.login("admin@uji.id")
+        user_id, token = self.owner("akun@uji.id"), self.csrf(admin, "/admin/dokter")
+        edit = lambda **f: admin.post(f"/admin/dokter/{user_id}/data?q=akun", data={"csrf": token, **f}, follow_redirects=False)  # noqa: E731
+        self.assertEqual(doctor.post(f"/admin/dokter/{user_id}/data", data={"csrf": csrf, "full_name": "X"}).status_code, 403)
+        self.assertIn('value="akun@uji.id"', admin.get(f"/admin/dokter?ubah={user_id}").text)
+        self.assertEqual(edit(full_name="  ").status_code, 400)
+        self.assertEqual(edit(full_name="dr. <b>Sari</b>", specialty="Spesialis mata").headers["location"],
+                         "/admin/dokter?q=akun&halaman=1&pesan=data-dokter")
+        self.assertIn("Spesialis mata", doctor.get("/dokter/akun").text)
+        self.assertIn("Data dokter diubah", admin.get("/admin/audit?kategori=akun").text)
         self.assertIn("dr. &lt;b&gt;Sari&lt;/b&gt;", doctor.get("/dokter").text)
         # Isi formulir tidak bisa menunjuk akun lain atau mengubah email dan peran.
-        change(form="nama", full_name="dr. Sari", id="1", email="lain@uji.id", role="admin")
+        edit(full_name="dr. Sari", id="1", email="lain@uji.id", role="admin")
         with db.connect() as c:
             row = c.execute("SELECT full_name, role FROM users WHERE email = 'akun@uji.id'").fetchone()
         self.assertEqual(tuple(row), ("dr. Sari", "doctor"))
@@ -974,6 +989,176 @@ class FundusV2Test(unittest.TestCase):
         for name in ("ma", "he", "ex", "se", "kuning-kiri", "titik-merah", "putih-atas"):
             self.assertEqual(self.client().get(f"/static/retina/{name}.webp").status_code, 200, name)
         self.assertIn("CC BY-NC-SA 4.0", page)
+
+    # --- konsultasi antar dokter ---
+    def ask(self, client, csrf, peer_email, case_id, question="Bercak ini perdarahan?", **extra):
+        return client.post("/api/consultations", headers={"X-CSRF-Token": csrf}, json={
+            "doctor_id": self.owner(peer_email), "case_id": case_id, "question": question, **extra})
+
+    def consult_pair(self, tag):
+        """Dokter A dengan satu foto, dan dokter B yang sudah dimintai pendapat."""
+        a, ca = self.doctor(f"{tag}-a@uji.id")
+        b, cb = self.doctor(f"{tag}-b@uji.id")
+        case = self.new_case(a, ca)
+        response = self.ask(a, ca, f"{tag}-b@uji.id", case["id"])
+        self.assertEqual(response.status_code, 201, response.text)
+        return a, {"X-CSRF-Token": ca}, b, {"X-CSRF-Token": cb}, case, response.json()["url"].rsplit("/", 1)[1]
+
+    def test_consultation_flow(self):
+        a, ha, b, hb, case, cid = self.consult_pair("alur")
+        api, photo = f"/api/consultations/{cid}", f"/api/consultations/{cid}/photos/{case['id']}/image"
+        listing = b.get("/dokter/konsultasi").text
+        self.assertIn("meminta pendapat Anda", listing)
+        self.assertIn("Bercak ini perdarahan?", listing)
+        self.assertEqual(b.get("/api/consultations/unread").json(), {"count": 1})
+        # Membuka permintaan belum menjawabnya: angkanya tetap ada. Fotonya sudah boleh dilihat.
+        self.assertEqual(b.get(f"/dokter/konsultasi/{cid}").status_code, 200)
+        self.assertEqual(b.get("/api/consultations/unread").json(), {"count": 1})
+        self.assertEqual(b.get(photo).status_code, 200)
+        self.assertEqual(a.post(f"{api}/messages", headers=ha, json={"text": "halo"}).status_code, 409)
+        self.assertEqual(a.post(f"{api}/answer", headers=ha, json={"accept": True}).status_code, 409)
+        self.assertEqual(b.post(f"{api}/answer", headers=hb, json={"accept": True}).status_code, 200)
+        self.assertEqual(b.post(f"{api}/answer", headers=hb, json={"accept": False}).status_code, 409)
+        self.assertEqual(a.get("/api/consultations/unread").json(), {"count": 1})
+        self.assertEqual(b.post(f"{api}/messages", headers=hb, json={"text": "  <b>Menurut saya ya</b> "}).status_code, 204)
+        thread = a.get(f"{api}/messages").json()
+        self.assertEqual([m["kind"] for m in thread["messages"]], ["text", "accepted", "text"])
+        self.assertEqual(thread["messages"][-1]["text"], "<b>Menurut saya ya</b>")
+        self.assertFalse(thread["messages"][-1]["mine"])
+        self.assertEqual(a.get("/api/consultations/unread").json(), {"count": 0})
+        self.assertEqual(a.get(f"{api}/messages?after={thread['messages'][-1]['id']}").json()["messages"], [])
+        self.assertNotIn("<b>Menurut", a.get("/dokter/konsultasi").text)
+        self.assertEqual(b.post(f"{api}/messages", headers=hb, json={"text": "   "}).status_code, 422)
+        self.assertEqual(b.post(f"{api}/messages", headers=hb, json={"text": "x" * 1001}).status_code, 422)
+        # Hanya peminta yang bisa menyelesaikan; sesudahnya akses foto rekan berakhir dan percakapan terkunci.
+        self.assertEqual(b.post(f"{api}/finish", headers=hb, json={}).status_code, 409)
+        self.assertEqual(a.post(f"{api}/finish", headers=ha, json={"summary": "Rekan setuju perdarahan."}).json(), {"status": "closed"})
+        self.assertEqual(b.get(photo).status_code, 404)
+        self.assertEqual(b.get(f"{api}/messages").json()["photos"], [])
+        self.assertEqual(a.get(photo).status_code, 200)
+        for client, headers in ((a, ha), (b, hb)):
+            self.assertEqual(client.post(f"{api}/messages", headers=headers, json={"text": "lagi"}).status_code, 409)
+        self.assertNotIn("Rekan setuju", b.get(f"/dokter/konsultasi/{cid}").text)
+        self.assertIn("Rekan setuju perdarahan.", a.get(f"/dokter/kasus/{case['id']}").text)
+        self.assertIn(cid, b.get("/dokter/konsultasi?tampil=selesai").text)
+        # Log audit mencatat kejadiannya tanpa pasien dan isi percakapan.
+        admin, _ = self.login("admin@uji.id")
+        page = admin.get("/admin/audit?kategori=konsultasi").text
+        for label in ("Konsultasi diminta", "Konsultasi diterima", "Foto konsultasi dibuka rekan", "Konsultasi diselesaikan"):
+            self.assertIn(label, page)
+        for secret in ("Siti Contoh", "RM-0001", "perdarahan", "Menurut saya"):
+            self.assertNotIn(secret, page)
+
+    def test_consultation_is_private(self):
+        a, ha, b, hb, case, cid = self.consult_pair("privat")
+        other, co = self.doctor("privat-c@uji.id")
+        admin, _ = self.login("admin@uji.id")
+        api = f"/api/consultations/{cid}"
+        for path in (f"/dokter/konsultasi/{cid}", f"{api}/messages", f"{api}/photos/{case['id']}/image"):
+            self.assertEqual(other.get(path).status_code, 404)
+            self.assertEqual(admin.get(path).status_code, 403)
+            self.assertIn(self.client().get(path, follow_redirects=False).status_code, (303, 401))
+        for action, body in (("answer", {"accept": True}), ("messages", {"text": "x"}), ("finish", {})):
+            self.assertEqual(other.post(f"{api}/{action}", headers={"X-CSRF-Token": co}, json=body).status_code, 404)
+        # Rekan tidak melihat identitas pasien, dan tidak mendapat jalan ke kasusnya.
+        for path in (f"/dokter/konsultasi/{cid}", "/dokter/konsultasi", f"{api}/messages"):
+            text = b.get(path).text
+            for secret in ("Siti Contoh", "RM-0001", "mata.jpg"):
+                self.assertNotIn(secret, text)
+        self.assertIsNone(b.get(f"{api}/messages").json()["photos"][0]["case_url"])
+        for path in (f"/dokter/kasus/{case['id']}", f"/api/cases/{case['id']}/image", f"/api/cases/{case['id']}/annotations"):
+            self.assertEqual(b.get(path).status_code, 404)
+        self.assertEqual(b.get(f"/api/consultations/shareable?q=siti").json(), [])
+        # Foto pasien yang sama yang tidak dibagikan tetap tertutup.
+        second = self.add_visit(a, ha["X-CSRF-Token"], case["patient_id"], day="2026-06-23").json()[0]
+        self.assertEqual(b.get(f"{api}/photos/{second['id']}/image").status_code, 404)
+        b.post(f"{api}/answer", headers=hb, json={"accept": True})
+        self.assertEqual(b.post(f"{api}/messages", headers=hb, json={"case_id": second["id"]}).status_code, 422)
+        self.assertEqual(a.post(f"{api}/messages", headers=ha, json={"case_id": second["id"]}).status_code, 204)
+        self.assertEqual(b.get(f"{api}/photos/{second['id']}/thumb").status_code, 200)
+        # Foto tambahan dihapus: pesannya tetap ada. Foto pembuka dihapus: konsultasinya ikut hilang.
+        self.assertEqual(a.delete(f"/api/cases/{second['id']}", headers=ha).status_code, 204)
+        self.assertEqual(len(b.get(f"{api}/messages").json()["photos"]), 1)
+        self.assertEqual(a.delete(f"/api/cases/{case['id']}", headers=ha).status_code, 204)
+        self.assertEqual(b.get(f"{api}/messages").status_code, 404)
+
+    def test_consultation_requests(self):
+        a, ha, b, hb, case, cid = self.consult_pair("minta")
+        ca, peer = ha["X-CSRF-Token"], "minta-b@uji.id"
+        self.assertEqual(self.ask(a, ca, peer, case["id"]).status_code, 409)  # pertanyaan ganda
+        self.assertEqual(self.ask(a, ca, "minta-a@uji.id", case["id"]).status_code, 422)  # diri sendiri
+        self.assertEqual(self.ask(a, ca, peer, "tidak-ada").status_code, 422)
+        self.assertEqual(self.ask(b, hb["X-CSRF-Token"], "minta-a@uji.id", case["id"]).status_code, 422)  # foto orang lain
+        self.assertEqual(a.post(f"/api/consultations/{cid}/finish", headers=ha, json={}).json(), {"status": "cancelled"})
+        self.assertEqual(b.get(f"/dokter/konsultasi/{cid}").status_code, 404)
+        self.assertEqual(b.get("/api/consultations/unread").json(), {"count": 0})
+        self.assertEqual(self.ask(a, ca, peer, case["id"], " ").status_code, 422)
+        # Nama pasien hanya tampil bila dokter memilihnya.
+        shown = self.ask(a, ca, peer, case["id"], show_name=True).json()["url"].rsplit("/", 1)[1]
+        self.assertIn("Siti Contoh", b.get(f"/dokter/konsultasi/{shown}").text)
+        self.assertEqual(b.post(f"/api/consultations/{shown}/answer", headers=hb, json={"accept": False}).status_code, 200)
+        self.assertEqual(b.get("/api/consultations/unread").json(), {"count": 0})
+        self.assertEqual(b.get(f"/api/consultations/{shown}/photos/{case['id']}/image").status_code, 404)
+        self.assertIn("Tanya dokter lain", a.get(f"/dokter/konsultasi/{shown}").text)
+        # Kasus lama tanpa pasien harus dihubungkan dulu.
+        self.make_old_case(case["id"], "LAMA-1")
+        self.assertEqual(self.ask(a, ca, peer, case["id"]).status_code, 422)
+        self.assertEqual(a.get(f"/dokter/kasus/{case['id']}").status_code, 200)
+
+    def test_doctor_title_is_added_once_on_display(self):
+        for name, shown in (("Kemal", "dr. Kemal"), ("dr. Ratna Dewi, Sp.M", "dr. Ratna Dewi, Sp.M"), ("Dr Budi", "Dr Budi"),
+                            ("drg. Sari", "drg. Sari"), ("Prof. Dr. dr. Adi", "Prof. Dr. dr. Adi"),
+                            ("Drajat", "dr. Drajat"), ("", "Dokter")):
+            self.assertEqual(auth.doctor_name(name), shown)
+        a, _ = self.doctor("gelar-a@uji.id")
+        b, _ = self.doctor("gelar-b@uji.id")
+        auth.update_doctor(1, self.owner("gelar-b@uji.id"), "Kemala Gelar")
+        self.assertIn("<h3>dr. Kemala Gelar</h3>", a.get("/dokter/konsultasi?q=dr.+kemala").text)
+        self.assertIn("Halo, <mark>dr. Kemala Gelar</mark>", b.get("/dokter").text)
+        self.assertEqual(auth.get_user(self.owner("gelar-b@uji.id"))["full_name"], "Kemala Gelar")  # yang tersimpan tetap
+
+    def test_doctor_directory_is_paged_and_search_keeps_pages(self):
+        a, _ = self.doctor("daftar-a@uji.id")
+        for n in range(11):
+            auth.invite_doctor(1, f"direktori{n}@uji.id", f"dr. Direktori {n:02}", "RS Direktori")
+        with db.connect(write=True) as c:
+            c.execute("UPDATE users SET status = 'active' WHERE email LIKE 'direktori%@uji.id'")
+        names = lambda page: re.findall(r"<h3>(dr\. Direktori \d+)</h3>", page)  # noqa: E731
+        first = a.get("/dokter/konsultasi?q=direktori").text
+        self.assertEqual(len(names(first)), 9)
+        self.assertIn("11 dokter cocok dengan", first)
+        self.assertIn("/dokter/konsultasi?q=direktori&amp;hal_dokter=2#pilih-dokter", first)
+        second = a.get("/dokter/konsultasi?q=direktori&hal_dokter=2").text
+        self.assertEqual(names(second), ["dr. Direktori 09", "dr. Direktori 10"])
+
+    def test_doctor_directory_and_deleted_peer(self):
+        a, ha, b, hb, case, cid = self.consult_pair("rekan")
+        a_page = a.get("/dokter/konsultasi?q=rekan-b").text  # email bukan bahan pencarian dan tidak ditampilkan
+        self.assertIn("Tidak ada dokter yang cocok", a_page)
+        auth.update_doctor(1, self.owner("rekan-b@uji.id"), "dr. Ratna Uji", specialty="Spesialis mata, retina")
+        page = a.get("/dokter/konsultasi?q=ratna+retina").text
+        self.assertIn("Spesialis mata, retina", page)
+        self.assertNotIn("rekan-b@uji.id", page)
+        self.assertIn("Tersedia", page)
+        b.post("/dokter/konsultasi/status", data={"csrf": hb["X-CSRF-Token"], "tersedia": "0"})
+        self.assertIn("Tidak aktif, balasan bisa lama", a.get("/dokter/konsultasi?q=ratna+retina").text)
+        peer = self.owner("rekan-b@uji.id")
+        self.assertIn("Kirim permintaan", a.get(f"/dokter/konsultasi/baru?dokter={peer}&kasus={case['id']}").text)
+        self.assertEqual(a.get("/dokter/konsultasi/baru?dokter=999999", follow_redirects=False).status_code, 303)
+        b.post(f"/api/consultations/{cid}/answer", headers=hb, json={"accept": True})
+        # Rekan dinonaktifkan lalu dihapus: riwayat peminta tetap ada dan masih bisa diselesaikan.
+        auth.set_doctor_status(0, peer, "disabled")
+        self.assertIn("Tidak ada dokter yang cocok", a.get("/dokter/konsultasi?q=ratna+retina").text)
+        self.assertEqual(a.post(f"/api/consultations/{cid}/messages", headers=ha, json={"text": "halo"}).status_code, 409)
+        auth.delete_doctor(0, peer)
+        self.assertIn("dr. Uji", a.get(f"/dokter/konsultasi/{cid}").text)
+        self.assertEqual(a.post(f"/api/consultations/{cid}/finish", headers=ha, json={"summary": "Selesai"}).status_code, 200)
+        # Peminta dihapus: konsultasinya ikut terhapus bersama fotonya.
+        asker = self.owner("rekan-a@uji.id")
+        auth.set_doctor_status(0, asker, "disabled")
+        auth.delete_doctor(0, asker)
+        with db.connect() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM consult_messages WHERE consultation_id = ?", (cid,)).fetchone()[0], 0)
 
 
 if __name__ == "__main__":

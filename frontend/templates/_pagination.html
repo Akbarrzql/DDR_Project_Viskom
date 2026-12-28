@@ -1,24 +1,25 @@
 {#- Paginasi bersama untuk semua daftar panjang.
     Butuh: paging (dari ui.paginate), path (alamat halaman), page_query (kueri lain yang dipertahankan),
-    noun (kata benda untuk ringkasan, misalnya "dokter"). -#}
-{% macro pagination(paging, path, page_query, noun) %}
+    noun (kata benda untuk ringkasan, misalnya "dokter").
+    Bila satu halaman punya dua daftar: param (nama kueri nomor halaman) dan anchor (bagian yang dituju). -#}
+{% macro pagination(paging, path, page_query, noun, param='halaman', anchor='') %}
 {% if paging.total %}
 <nav class="pager" aria-label="Halaman {{ noun }}">
   <p class="pager-summary">{% if paging.pages > 1 %}{{ paging.first }}–{{ paging.last }} dari {% endif %}{{ paging.total }} {{ noun }}</p>
   {% if paging.pages > 1 %}
   <ul class="pager-list">
-    <li>{% if paging.page > 1 %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page - 1)|urlencode }}" rel="prev">{{ icon('chevron-back-outline', 15) }}Sebelumnya</a>{% else %}<span class="pager-link" aria-disabled="true">{{ icon('chevron-back-outline', 15) }}Sebelumnya</span>{% endif %}</li>
+    <li>{% if paging.page > 1 %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, **{param: paging.page - 1})|urlencode }}{{ anchor }}" rel="prev">{{ icon('chevron-back-outline', 15) }}Sebelumnya</a>{% else %}<span class="pager-link" aria-disabled="true">{{ icon('chevron-back-outline', 15) }}Sebelumnya</span>{% endif %}</li>
     {% set ns = namespace(gap=false) %}
     {% for n in range(1, paging.pages + 1) %}
       {% if n == 1 or n == paging.pages or (n - paging.page)|abs <= 1 %}
         {% set ns.gap = false %}
-        <li>{% if n == paging.page %}<span class="pager-link is-current" aria-current="page">{{ n }}</span>{% else %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=n)|urlencode }}" aria-label="Halaman {{ n }}">{{ n }}</a>{% endif %}</li>
+        <li>{% if n == paging.page %}<span class="pager-link is-current" aria-current="page">{{ n }}</span>{% else %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, **{param: n})|urlencode }}{{ anchor }}" aria-label="Halaman {{ n }}">{{ n }}</a>{% endif %}</li>
       {% elif not ns.gap %}
         {% set ns.gap = true %}
         <li><span class="pager-gap" aria-hidden="true">…</span></li>
       {% endif %}
     {% endfor %}
-    <li>{% if paging.page < paging.pages %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, halaman=paging.page + 1)|urlencode }}" rel="next">Berikutnya{{ icon('chevron-forward-outline', 15) }}</a>{% else %}<span class="pager-link" aria-disabled="true">Berikutnya{{ icon('chevron-forward-outline', 15) }}</span>{% endif %}</li>
+    <li>{% if paging.page < paging.pages %}<a class="pager-link" href="{{ path }}?{{ dict(page_query, **{param: paging.page + 1})|urlencode }}{{ anchor }}" rel="next">Berikutnya{{ icon('chevron-forward-outline', 15) }}</a>{% else %}<span class="pager-link" aria-disabled="true">Berikutnya{{ icon('chevron-forward-outline', 15) }}</span>{% endif %}</li>
   </ul>
   {% endif %}
 </nav>

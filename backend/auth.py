@@ -98,6 +98,11 @@ def init_db() -> None:
             created_at INTEGER NOT NULL,
             last_login_at INTEGER
         )""")
+        # Dipakai konsultasi antar dokter: spesialisasi tampil ke rekan, dan dokter bisa berhenti menerima konsultasi.
+        for column, definition in (("specialty", "TEXT NOT NULL DEFAULT ''"),
+                                   ("accepts_consults", "INTEGER NOT NULL DEFAULT 1")):
+            if not db.has_column(c, "users", column):
+                c.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
         c.execute("""CREATE TABLE IF NOT EXISTS sessions (
             id_hash BLOB PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -181,23 +186,52 @@ def create_admin(email: str, password: str) -> int:
     return user_id
 
 
-def invite_doctor(actor_id: int, email: str, full_name: str, institution: str = "", str_number: str = "",
-                  ip: str | None = None) -> str:
-    email = normalize_email(email)
-    full_name = full_name.strip()
+TITLES = {"dr", "drg", "drs", "dra", "prof", "dokter"}
+
+
+def doctor_name(name: str | None) -> str:
+    """Nama dokter untuk ditampilkan: "Kemal" jadi "dr. Kemal". Nama yang sudah bergelar di depan dibiarkan."""
+    name = (name or "").strip()
+    if not name:
+        return "Dokter"
+    first = name.replace(".", " ").split()[:1]
+    return name if first and first[0].lower() in TITLES else f"dr. {name}"
+
+
+def _doctor_data(full_name: str, institution: str, str_number: str, specialty: str) -> tuple[str, str, str, str]:
+    full_name, institution, str_number, specialty = (
+        " ".join(text.split()) for text in (full_name, institution, str_number, specialty))
     if not full_name or len(full_name) > 120:
         raise AuthError("Isi nama lengkap dokter (maksimal 120 karakter).")
-    if len(institution) > 160 or len(str_number) > 40:
-        raise AuthError("Nama instansi atau nomor STR terlalu panjang.")
+    if len(institution) > 160 or len(str_number) > 40 or len(specialty) > 80:
+        raise AuthError("Nama instansi, nomor STR, atau spesialisasi terlalu panjang.")
+    return full_name, institution, str_number, specialty
+
+
+def invite_doctor(actor_id: int, email: str, full_name: str, institution: str = "", str_number: str = "",
+                  ip: str | None = None, specialty: str = "") -> str:
+    email = normalize_email(email)
+    data = _doctor_data(full_name, institution, str_number, specialty)
     with db.connect(write=True) as c:
         if c.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
             raise AuthError("Email sudah terdaftar. Gunakan Undang ulang pada baris dokter tersebut.")
-        user_id = c.execute("""INSERT INTO users (email, full_name, role, institution, str_number, status, created_at)
-                               VALUES (?, ?, 'doctor', ?, ?, 'invited', ?)""",
-                            (email, full_name, institution.strip(), str_number.strip(), int(time.time()))).lastrowid
+        user_id = c.execute("""INSERT INTO users (email, full_name, institution, str_number, specialty, role, status,
+                                                  created_at) VALUES (?, ?, ?, ?, ?, 'doctor', 'invited', ?)""",
+                            (email, *data, int(time.time()))).lastrowid
     token = issue_token(user_id, "invite", actor_id)
     audit("doctor_invited", actor_id, "user", user_id, ip)
     return token
+
+
+def update_doctor(actor_id: int, user_id: int, full_name: str, institution: str = "", str_number: str = "",
+                  specialty: str = "", ip: str | None = None) -> None:
+    """Hanya untuk admin: gelar di nama dan spesialisasi harus cocok dengan STR."""
+    data = _doctor_data(full_name, institution, str_number, specialty)
+    with db.connect(write=True) as c:
+        if not c.execute("UPDATE users SET full_name = ?, institution = ?, str_number = ?, specialty = ? "
+                         "WHERE id = ? AND role = 'doctor'", (*data, user_id)).rowcount:
+            raise AuthError("Dokter tidak ditemukan.")
+    audit("doctor_updated", actor_id, "user", user_id, ip)
 
 
 def get_user(user_id: int) -> dict | None:
@@ -215,8 +249,9 @@ def _doctor_filter(search: str) -> tuple[str, list]:
     for word in search.lower().split()[:8]:
         like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         clauses.append("(lower(full_name) LIKE ? ESCAPE '\\' OR lower(email) LIKE ? ESCAPE '\\' "
-                       "OR lower(institution) LIKE ? ESCAPE '\\' OR lower(str_number) LIKE ? ESCAPE '\\')")
-        args += [like] * 4
+                       "OR lower(institution) LIKE ? ESCAPE '\\' OR lower(str_number) LIKE ? ESCAPE '\\' "
+                       "OR lower(specialty) LIKE ? ESCAPE '\\')")
+        args += [like] * 5
     return " AND ".join(clauses), args
 
 
@@ -225,7 +260,7 @@ def list_doctors(search: str = "", limit: int = -1, offset: int = 0) -> list[dic
     where, args = _doctor_filter(search)
     with db.connect() as c:
         rows = c.execute(f"""
-            SELECT users.id, email, full_name, institution, str_number, status, created_at, last_login_at,
+            SELECT users.id, email, full_name, specialty, institution, str_number, status, created_at, last_login_at,
                    (SELECT COUNT(*) FROM cases WHERE cases.owner_id = users.id) AS case_count
             FROM users WHERE {where}
             ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""", (*args, limit, offset)).fetchall()
@@ -316,7 +351,7 @@ def token_owner(token: str, purpose: str) -> dict | None:
         return None
     with db.connect() as c:
         row = c.execute("""
-            SELECT users.* FROM account_tokens JOIN users ON users.id = account_tokens.user_id
+            SELECT users.*, account_tokens.expires_at AS token_expires_at FROM account_tokens JOIN users ON users.id = account_tokens.user_id
             WHERE id_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ?
               AND users.status = ?""",
             (token_hash(token), purpose, int(time.time()), "invited" if purpose == "invite" else "active")).fetchone()
@@ -420,6 +455,7 @@ def sign_out(token: str | None) -> None:
 
 
 def rename_user(user_id: int, full_name: str, ip: str | None = None) -> None:
+    """Ganti nama sendiri. Hanya dipakai akun admin; data dokter lewat update_doctor."""
     full_name = " ".join(full_name.split())
     if not full_name or len(full_name) > 120:
         raise AuthError("Isi nama lengkap (maksimal 120 karakter).")
@@ -482,7 +518,7 @@ def audit(action: str, actor_id: int | None = None, target_type: str | None = No
 # Kelompok tindakan untuk penyaring di panel admin. Semua tetap dicatat (ADM-10); kategori hanya
 # memudahkan membaca, misalnya melihat kapan akun dokter diundang, diaktifkan, dan dihapus.
 AUDIT_CATEGORIES = {
-    "akun": ("Akun dokter", ("doctor_invited", "doctor_reinvited", "account_activated", "doctor_disabled",
+    "akun": ("Akun dokter", ("doctor_invited", "doctor_reinvited", "doctor_updated", "account_activated", "doctor_disabled",
                              "doctor_enabled", "doctor_deleted", "password_reset_issued", "password_reset_used",
                              "admin_created", "profile_updated", "password_changed", "password_change_failed")),
     "login": ("Login", ("login_success", "login_failed", "login_locked")),
@@ -491,6 +527,8 @@ AUDIT_CATEGORIES = {
                                  "sample_deleted")),
     "pengaturan": ("Pengaturan", ("settings_changed",)),
     "kasus": ("Kasus", ("case_deleted", "patient_deleted")),
+    "konsultasi": ("Konsultasi", ("consult_requested", "consult_accepted", "consult_declined", "consult_cancelled",
+                                  "consult_closed", "consult_photo_shared", "consult_photo_opened")),
 }
 
 

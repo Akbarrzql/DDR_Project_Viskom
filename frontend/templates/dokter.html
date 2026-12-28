@@ -7,7 +7,7 @@
   <div class="container">
     <header class="demo-heading page-head dash-hero">
       <div>
-        <h1>Halo, Dokter <mark>{{ request.state.user.full_name or '' }}</mark></h1>
+        <h1>Halo, <mark>{{ request.state.user.full_name|doctor_name }}</mark></h1>
         <p>Kasus di sini hanya terlihat oleh Anda. Sesi berakhir otomatis setelah 8 jam.</p>
       </div>
       <a class="btn btn--dark" href="/dokter/kasus/baru">Deteksi baru</a>

@@ -8,7 +8,7 @@ import argparse
 from getpass import getpass
 from pathlib import Path
 
-from backend import auth, cases, db, jobs, posts
+from backend import auth, cases, db, jobs, konsultasi, posts
 
 
 def main() -> None:
@@ -30,6 +30,7 @@ def main() -> None:
     cases.init_db()
     jobs.init_db()
     posts.init_db()
+    konsultasi.init_db()
 
     if args.command == "create-admin":
         password = getpass(f"Kata sandi admin (minimal {auth.MIN_PASSWORD} karakter): ")

@@ -1,11 +1,13 @@
-"""Halaman "Akun saya" untuk dokter dan admin: ubah nama dan ganti kata sandi sendiri (PRD v2 AKN-09).
+"""Halaman "Akun saya" untuk dokter dan admin: ganti kata sandi sendiri, dan untuk admin juga nama (PRD v2 AKN-09).
+
+Nama, gelar, dan spesialisasi dokter hanya diubah admin di /admin/dokter, supaya gelarnya dicocokkan dengan STR.
 
 Kedua alamat memakai isi yang sama. Middleware di backend.web menjaga peran menurut awalan alamat, dan setiap
 perubahan hanya berlaku untuk pemilik sesi: id pengguna tidak pernah diterima dari formulir.
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from backend import auth, ui
@@ -13,7 +15,7 @@ from backend import auth, ui
 router = APIRouter()
 SESSION_COOKIE = "fundus_session"
 NOTICES = {
-    "nama": "Nama tersimpan.",
+    "nama": "Data akun tersimpan.",
     "sandi": "Kata sandi diganti. Perangkat lain yang memakai akun ini sudah dikeluarkan.",
 }
 
@@ -52,10 +54,12 @@ def admin_account(request: Request, user: Annotated[dict, Depends(ui.admin)]):
 
 @router.post("/dokter/akun")
 def save_doctor_account(request: Request, user: Annotated[dict, Depends(ui.doctor)],
-                        form: Annotated[str, Form()] = "", full_name: Annotated[str, Form()] = "",
+                        form: Annotated[str, Form()] = "",
                         current: Annotated[str, Form()] = "", password: Annotated[str, Form()] = "",
                         confirmation: Annotated[str, Form()] = ""):
-    return save(request, user, form, full_name, current, password, confirmation)
+    if form != "sandi":
+        raise HTTPException(status_code=403, detail="Nama dan gelar dokter hanya bisa diubah admin.")
+    return save(request, user, form, "", current, password, confirmation)
 
 
 @router.post("/admin/akun")

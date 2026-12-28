@@ -18,9 +18,10 @@
       <tbody>
         <tr><td>Foto yang Anda unggah di Coba deteksi, beserta hasilnya</td><td>{{ settings.public_retention_minutes }} menit, lalu dihapus otomatis</td><td>Hanya Anda, di halaman browser yang dipakai mengunggah</td></tr>
         <tr><td>Alamat internet (IP) pengunjung</td><td>24 jam, dalam bentuk kode yang tidak menampilkan alamat aslinya. Dipakai untuk membatasi {{ settings.public_quota_per_hour }} pemeriksaan foto per jam.</td><td>Hanya dipakai otomatis oleh sistem</td></tr>
-        <tr><td>Akun dokter: nama, email, instansi, nomor STR (surat tanda registrasi)</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri</td></tr>
-        <tr><td>Data pasien dari dokter: nama, nomor rekam medis, tahun lahir, tanggal kunjungan</td><td>Sampai dihapus dokter</td><td>Hanya dokter yang menambahkannya.</td></tr>
-        <tr><td>Kasus dokter: foto, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Hanya dokter pemilik kasus. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Akun dokter: nama, spesialisasi, email, instansi, nomor STR (surat tanda registrasi)</td><td>Selama akun ada</td><td>Admin dan dokter itu sendiri. Dokter lain hanya melihat nama, spesialisasi, dan instansi.</td></tr>
+        <tr><td>Data pasien dari dokter: nama, nomor rekam medis, tahun lahir, tanggal kunjungan</td><td>Sampai dihapus dokter</td><td>Dokter yang menambahkannya. Rekan yang diajak konsultasi melihat tanggal foto dan tahun lahir. Nama dan nomor rekam medis disembunyikan, kecuali dokter memilih menampilkannya.</td></tr>
+        <tr><td>Kasus dokter: foto, kotak penanda, catatan</td><td>Sampai dihapus dokter</td><td>Dokter pemilik kasus. Rekan yang diajak konsultasi melihat foto dan kotaknya, hanya sampai konsultasi selesai. Admin hanya melihat jumlah.</td></tr>
+        <tr><td>Konsultasi antar dokter: pesan dan ringkasan</td><td>Sampai foto yang dibahas dihapus pemiliknya</td><td>Kedua dokter dalam konsultasi itu. Ringkasan hanya terlihat oleh dokter yang meminta pendapat. Admin hanya melihat catatan waktu dan nama dokternya, bukan isinya.</td></tr>
         <tr><td>Catatan aktivitas akun (masuk, undangan, perubahan pengaturan)</td><td>180 hari</td><td>Admin</td></tr>
       </tbody>
     </table>

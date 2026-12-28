@@ -1,0 +1,100 @@
+{% extends "doctor_base.html" %}
+{% from "_pasien.html" import lesion_code %}
+{% from "_foto_konsultasi.html" import photo_picker %}
+{% block title %}{{ consult.other.name }} — Konsultasi Fundus{% endblock %}
+
+{% block content %}
+{% set asker = consult.role == 'asker' %}
+{% set status = consult.status %}
+<main class="demo">
+  <div class="container">
+    <a class="back-link" href="/dokter/konsultasi{{ '?tampil=selesai' if status in ('closed', 'declined', 'cancelled') }}"><span aria-hidden="true">{{ icon('chevron-back-outline', 18) }}</span> Semua konsultasi</a>
+    <header class="demo-heading patient-card">
+      <span class="patient-avatar" aria-hidden="true">{{ consult.other.name|initials }}</span>
+      <div>
+        <h1><mark>{{ consult.other.name }}</mark></h1>
+        <p>{{ consult.other.field }}{% if not consult.other.active %}{{ ' · Akun tidak aktif' if consult.other.id }}{% elif status == 'active' %} · {{ 'Tersedia' if consult.other.available else 'Sedang tidak aktif, balasan bisa lama' }}{% elif status != 'pending' %} · {{ consult.status_label }}{% endif %}</p>
+      </div>
+      {% if asker and status == 'active' %}
+      <button class="account-link" type="button" data-open-dialog="finish-dialog">Selesaikan konsultasi</button>
+      {% elif asker and status == 'pending' %}
+      <button class="account-link" type="button" data-cancel-consult>Batalkan permintaan</button>
+      {% endif %}
+    </header>
+    <p class="dialog-error" id="room-error" role="alert"></p>
+
+    <div class="room" id="room">
+      <section class="chat" aria-label="Percakapan">
+        <div class="chat-log" id="chat-log" role="log" tabindex="0" aria-label="Isi percakapan"></div>
+        {% if status == 'active' and consult.other.active %}
+        <form class="chat-form" id="chat-form" novalidate>
+          {% if asker %}<button class="chat-attach" type="button" aria-label="Bagikan foto lain" title="Bagikan foto lain" data-share-photo>{{ icon('image-outline', 22) }}</button>{% endif %}
+          <textarea id="chat-text" rows="1" maxlength="{{ max_message }}" aria-label="Tulis pesan" placeholder="Tulis pesan" enterkeyhint="send"></textarea>
+          <button class="btn btn--dark" type="submit">Kirim</button>
+        </form>
+        {% elif status == 'pending' and asker %}
+        <p class="chat-note">Menunggu {{ consult.other.name }} menerima permintaan ini. Setelah diterima, Anda bisa saling berkirim pesan.</p>
+        {% elif status == 'pending' %}
+        <div class="chat-note chat-answer">
+          <p>{{ consult.other.name }} menunggu jawaban Anda.</p>
+          <button class="btn btn--line" type="button" data-answer="{{ consult.id }}" data-accept="0">Tolak</button>
+          <button class="btn btn--dark" type="button" data-answer="{{ consult.id }}" data-accept="1">Terima</button>
+        </div>
+        {% elif status == 'active' %}
+        <p class="chat-note">Akun {{ consult.other.name }} sedang tidak aktif, jadi pesan tidak bisa dikirim.{% if asker %} Anda bisa menyelesaikan konsultasi ini.{% endif %}</p>
+        {% elif status == 'closed' and asker %}
+        <div class="chat-note"><strong>Ringkasan</strong><p class="consult-summary">{{ consult.summary or 'Tidak ada ringkasan yang ditulis.' }}</p></div>
+        {% elif status == 'closed' %}
+        <p class="chat-note">Konsultasi ini sudah selesai. Percakapannya masih bisa dibaca, tetapi fotonya tidak bisa dibuka lagi.</p>
+        {% else %}
+        <p class="chat-note">{{ 'Permintaan ini dibatalkan.' if status == 'cancelled' else 'Permintaan ini ditolak.' }}{% if asker %} <a href="/dokter/konsultasi?kasus={{ consult.case_id }}#pilih-dokter">Tanya dokter lain</a>{% endif %}</p>
+        {% endif %}
+      </section>
+
+      <aside class="room-photo" id="room-photo" aria-label="Foto yang dibagikan">
+        <div class="room-photo-empty" id="photo-gone" hidden>{{ icon('image-outline', 34) }}<p>{{ 'Fotonya sudah dihapus.' if asker else 'Akses Anda ke foto ini sudah berakhir.' }}</p></div>
+        <div id="photo-view" hidden>
+          <header><h2 id="photo-title"></h2><label class="box-toggle"><input type="checkbox" id="show-boxes" checked> Tampilkan kotak</label></header>
+          <div class="compare-stage room-stage"><svg id="photo-svg" role="img"></svg></div>
+          <ul class="room-counts" id="photo-counts" aria-label="Jumlah kotak per jenis lesi">{% for code, name, _ in lesion_types %}<li title="{{ name }}">{{ lesion_code(code) }}<span class="visually-hidden">{{ name }}</span><b data-count="{{ code }}"></b></li>{% endfor %}</ul>
+          <p class="room-state" id="photo-state"></p>
+          <div class="room-shared">
+            <strong id="photo-identity"></strong>
+            <p>{% if status in ('pending', 'active') %}{{ 'Rekan Anda melihat foto, kotak, tanggal foto, dan tahun lahir' if asker else 'Anda bisa melihat foto ini sampai konsultasinya selesai' }}{% if asker %}{{ ', beserta nama dan nomor rekam medis' if consult.show_name else '. Nama pasien disembunyikan' }}{% endif %}.{% elif asker %}Rekan Anda sudah tidak bisa membuka foto ini.{% endif %}</p>
+            {% if asker %}<a class="account-link" id="photo-link">Buka foto</a>{% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="room-data">{{ thread|tojson }}</script>
+
+{% if asker and status == 'active' %}
+<dialog class="form-dialog" id="finish-dialog" aria-labelledby="finish-title">
+  <form id="finish-form" novalidate>
+    <h2 id="finish-title">Selesaikan konsultasi?</h2>
+    <p class="dialog-note">{{ consult.other.name }} tidak bisa membuka fotonya lagi. Ringkasan disimpan di kasus pasien dan hanya terlihat oleh Anda.</p>
+    <label for="summary">Ringkasan (boleh dikosongkan)</label>
+    <textarea id="summary" rows="4" maxlength="{{ max_summary }}"></textarea>
+    <p class="dialog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" type="button" data-close-dialog>Batal</button>
+      <button class="btn btn--dark" type="submit">Selesaikan</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="form-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+  <form id="share-form" novalidate>
+    <h2 id="share-title">Bagikan foto lain</h2>
+    {{ photo_picker([]) }}
+    <p class="dialog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn--line" type="button" data-close-dialog>Batal</button>
+      <button class="btn btn--dark" type="submit">Bagikan</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/pasien.js?v=7" defer></script>{% endblock %}

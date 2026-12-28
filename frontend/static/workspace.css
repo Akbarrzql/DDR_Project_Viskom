@@ -258,8 +258,10 @@
   list-style: none;
 }
 .console-legend[hidden] { display: none; }
+.console-legend li { display: grid; }  /* label setinggi kolom, supaya sorotannya penuh */
 .console-legend li + li { border-left: 1px solid var(--console-line); }
 .console-legend label {
+  align-content: start;
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;

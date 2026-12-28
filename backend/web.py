@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import secrets
+import time
 from typing import Annotated, Literal
 from urllib.parse import urlencode, urlparse
 
@@ -19,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend import account_routes, auth, cases, db, jobs, maintenance, posts, ui
+from backend import account_routes, auth, cases, db, jobs, konsultasi, konsultasi_routes, maintenance, posts, ui
 from backend.ui import FRONTEND_DIR, client_ip, render, safe_next
 from backend.inference import explain_query
 
@@ -42,6 +43,7 @@ async def lifespan(_app: FastAPI):
     cases.init_db()
     jobs.init_db()
     posts.init_db()
+    konsultasi.init_db()
     worker = None
     if RUN_WORKER:
         try:
@@ -86,7 +88,7 @@ app.mount("/static", StaticFiles(directory=FRONTEND_DIR / "static"), name="stati
 
 
 def zone(path: str) -> str | None:
-    if path.startswith(("/dokter", "/api/cases", "/api/patients", "/api/visits")):
+    if path.startswith(("/dokter", "/api/cases", "/api/patients", "/api/visits", "/api/photos", "/api/consultations")):
         return "doctor"
     if path.startswith(("/admin", "/api/admin")):
         return "admin"
@@ -330,6 +332,12 @@ def logout(request: Request):
     return response
 
 
+def time_left(owner: dict | None) -> str:
+    """Sisa waktu tautan, misalnya "71 jam" atau "25 menit"."""
+    minutes = max(1, (owner["token_expires_at"] - int(time.time())) // 60) if owner else 0
+    return f"{minutes // 60} jam" if minutes >= 60 else f"{minutes} menit"
+
+
 TOKEN_PAGES = {"/aktivasi": ("invite", "Aktifkan akun dokter"), "/reset": ("reset", "Atur ulang kata sandi")}
 
 
@@ -339,7 +347,7 @@ def token_form(request: Request, token: str = ""):
     purpose, title = TOKEN_PAGES[request.url.path]
     owner = auth.token_owner(token, purpose)
     return render(request, "account.html", {"purpose": purpose, "title": title, "token": token if owner else "",
-                                            "owner": owner}, status_code=200 if owner else 410)
+                                            "owner": owner, "remaining": time_left(owner)}, status_code=200 if owner else 410)
 
 
 @app.post("/aktivasi")
@@ -352,7 +360,8 @@ def token_submit(request: Request, token: Annotated[str, Form()], password: Anno
         auth.redeem_token(token, purpose, password, confirmation, client_ip(request))
     except auth.AuthError as error:
         return render(request, "account.html", {"purpose": purpose, "title": title, "token": token if owner else "",
-                                                "owner": owner, "error": str(error)}, status_code=400)
+                                                "owner": owner, "remaining": time_left(owner),
+                                                "error": str(error)}, status_code=400)
     response = RedirectResponse("/login?status=" + ("aktif" if purpose == "invite" else "reset"), status_code=303)
     # Bila tautan dibuka di browser yang sedang masuk (misalnya admin yang baru mengundang),
     # akhiri sesi itu. Tanpa ini /login langsung mengalihkan ke panel admin dan dokter tidak bisa masuk.
@@ -381,5 +390,6 @@ def legacy_review(case_id: str):
 from backend import admin_routes, doctor_routes  # noqa: E402  (router memakai objek di atas)
 
 app.include_router(doctor_routes.router)
+app.include_router(konsultasi_routes.router)
 app.include_router(admin_routes.router)
 app.include_router(account_routes.router)

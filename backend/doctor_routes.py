@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import auth, cases, exports, jobs, patients, posts, retina, ui
+from backend import auth, cases, exports, jobs, konsultasi, patients, posts, retina, ui
 from backend.inference import MODELS, InvalidQuery, explain_query
 
 logger = logging.getLogger("fundus.doctor")
@@ -155,7 +155,7 @@ def workspace(request: Request, case_id: str, doctor: Doctor):
         "case": case_payload(case), "annotations": cases.get_annotations(case_id),
         "other_eye": other_eye and case_payload(other_eye), "reviewable": cases.reviewable(case),
         "both_eyes": bool(sibling), **link_context(doctor),
-        "prediction": cases.latest_prediction(case_id),
+        "prediction": cases.latest_prediction(case_id), "consults": konsultasi.for_case(case_id, doctor["id"]),
         "models": models, "active_model": jobs.detector.key if jobs.detector.key in models else "yolo",
         "max_annotations": cases.MAX_ANNOTATIONS,
         # Datang langsung dari unggahan: menu dan tautan kembali tetap di alur deteksi, bukan riwayat.

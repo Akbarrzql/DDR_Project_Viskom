@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import HTTPException, Request
 from fastapi.templating import Jinja2Templates
 
-from backend import cases, posts
+from backend import auth, cases, posts
 from backend.icons import icon
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
@@ -16,6 +16,8 @@ templates.env.globals.update(icon=icon, status_labels=cases.STATUS_LABELS, eyes=
                              post_categories=posts.CATEGORIES, post_audiences=posts.AUDIENCES)
 templates.env.filters["datetime"] = lambda ts: time.strftime("%d-%m-%Y %H:%M", time.localtime(ts)) if ts else "—"
 templates.env.filters["clock"] = lambda ts: time.strftime("%H.%M", time.localtime(ts))
+templates.env.filters["doctor_name"] = auth.doctor_name
+templates.env.filters["chat_time"] = lambda ts: chat_time(ts)
 templates.env.filters["date"] = lambda ts: format_date(ts)
 templates.env.filters["date_input"] = lambda ts: time.strftime("%Y-%m-%d", time.localtime(ts)) if ts else ""
 templates.env.filters["initials"] = lambda name: "".join(
@@ -31,6 +33,16 @@ def format_date(ts) -> str:
         return "—"
     moment = time.localtime(ts)
     return f"{moment.tm_mday} {MONTHS[moment.tm_mon - 1]} {moment.tm_year}"
+
+
+def chat_time(ts) -> str:
+    """Waktu ringkas di daftar percakapan: jam bila hari ini, lalu "Kemarin", lalu tanggal."""
+    day, today = date.fromtimestamp(ts), date.today()
+    if day == today:
+        return time.strftime("%H.%M", time.localtime(ts))
+    if (today - day).days == 1:
+        return "Kemarin"
+    return f"{day.day} {MONTHS[day.month - 1][:3]}" + (f" {day.year}" if day.year != today.year else "")
 
 
 def visit_date(iso: str | None, month_length: int | None = None) -> str:

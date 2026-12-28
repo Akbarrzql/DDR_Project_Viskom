@@ -16,7 +16,7 @@
 
 {% if just_disabled %}
 <section class="panel disabled-choice" aria-labelledby="disabled-title">
-  <h2 id="disabled-title">{{ just_disabled.full_name or just_disabled.email }} sudah dinonaktifkan</h2>
+  <h2 id="disabled-title">{{ just_disabled.full_name|doctor_name if just_disabled.full_name else just_disabled.email }} sudah dinonaktifkan</h2>
   <p>Dokter ini tidak bisa masuk lagi, tetapi akun dan kasusnya masih tersimpan. Anda bisa membiarkannya nonaktif, mengaktifkannya lagi, atau menghapusnya permanen. Pilihan yang sama selalu ada di daftar dokter.</p>
   <div class="choice-actions">
     <a class="btn btn--dark" href="/admin/dokter">Biarkan nonaktif</a>
@@ -33,19 +33,34 @@
 </section>
 {% endif %}
 
+{% set back = dict(page_query, halaman=paging.page)|urlencode %}
+{% set data = form or editing or {} %}
 <section class="panel admin-invite" aria-labelledby="invite-title">
-  <h2 id="invite-title">Undang dokter</h2>
-  <form method="post" action="/admin/dokter" class="admin-form">
+  <h2 id="invite-title">{{ 'Ubah data ' ~ editing.full_name|doctor_name if editing else 'Undang dokter' }}</h2>
+  <form method="post" action="{{ '/admin/dokter/' ~ editing.id ~ '/data?' ~ back if editing else '/admin/dokter' }}" class="admin-form">
     <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">
-    <div class="field"><label for="full_name">Nama lengkap</label>
-    <input id="full_name" name="full_name" required maxlength="120" value="{{ form.full_name if form }}"></div>
+    <div class="field"><label for="full_name">Nama lengkap dan gelar</label>
+    <input id="full_name" name="full_name" required maxlength="120" placeholder="Contoh: Ratna Dewi, Sp.M" aria-describedby="name-help" value="{{ data.full_name }}"{% if editing %} autofocus{% endif %}>
+    <small class="muted" id="name-help">“dr.” ditambahkan otomatis. Cocokkan gelar spesialisnya dengan STR.</small></div>
+    <div class="field"><label for="specialty">Spesialisasi (opsional)</label>
+    <input id="specialty" name="specialty" maxlength="80" placeholder="Contoh: Spesialis mata, retina" value="{{ data.specialty }}"></div>
+    {% if editing %}
     <div class="field"><label for="email">Email</label>
-    <input id="email" name="email" type="email" required value="{{ form.email if form }}"></div>
-    <div class="field"><label for="institution">Instansi</label>
-    <input id="institution" name="institution" maxlength="160" value="{{ form.institution if form }}"></div>
+    <input id="email" type="email" readonly aria-describedby="email-help" value="{{ editing.email }}">
+    <small class="muted" id="email-help">Dipakai untuk masuk, jadi tidak bisa diubah.</small></div>
+    {% else %}
+    <div class="field"><label for="email">Email</label>
+    <input id="email" name="email" type="email" required value="{{ data.email }}"></div>
+    {% endif %}
+    <div class="field"><label for="institution">Instansi (opsional)</label>
+    <input id="institution" name="institution" maxlength="160" value="{{ data.institution }}"></div>
     <div class="field"><label for="str_number">Nomor STR (opsional)</label>
-    <input id="str_number" name="str_number" maxlength="40" value="{{ form.str_number if form }}"></div>
+    <input id="str_number" name="str_number" maxlength="40" value="{{ data.str_number }}"></div>
+    {% if editing %}
+    <div class="form-actions"><button class="upload-button" type="submit">Simpan data</button><a class="account-link" href="/admin/dokter?{{ back }}">Batal</a></div>
+    {% else %}
     <button class="upload-button" type="submit">Buat tautan aktivasi</button>
+    {% endif %}
   </form>
 </section>
 
@@ -67,12 +82,13 @@
     <tbody>
     {% for d in doctors %}
       <tr>
-        <td><strong>{{ d.full_name or '—' }}</strong><br><span class="muted">{{ d.email }}</span></td>
+        <td><strong>{{ d.full_name|doctor_name if d.full_name else '—' }}</strong><br><span class="muted">{{ d.email }}{% if d.specialty %}<br>{{ d.specialty }}{% endif %}</span></td>
         <td>{{ d.institution or '—' }}{% if d.str_number %}<br><span class="muted">STR {{ d.str_number }}</span>{% endif %}</td>
         <td class="col-status"><span class="badge badge--{{ d.status }}">{{ {'invited': 'Diundang', 'active': 'Aktif', 'disabled': 'Nonaktif'}[d.status] }}</span></td>
         <td>{{ d.last_login_at|datetime }}</td>
         <td class="col-count">{{ d.case_count }}</td>
         <td class="col-actions"><div class="table-actions">
+          <a class="account-link" href="/admin/dokter?{{ dict(page_query, halaman=paging.page, ubah=d.id)|urlencode }}" aria-label="Ubah data {{ d.full_name|doctor_name }}">Ubah data</a>
           {% if d.status != 'disabled' %}
           <form method="post" action="/admin/dokter/{{ d.id }}/tautan">
             <input type="hidden" name="csrf" value="{{ request.state.user.csrf }}">

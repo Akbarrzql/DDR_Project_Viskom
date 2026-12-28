@@ -333,3 +333,5 @@ a.metric:hover { border-color: var(--brand-blue); }
 .service-state dl div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 6px 0; font-size: 15px; }
 .service-state dt { color: var(--secondary-text); }
 .service-state dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.page-admin .table-actions a.account-link { display: inline-flex; align-items: center; justify-content: center; }
+.page-admin .admin-invite .form-actions { grid-column: 1 / -1; }

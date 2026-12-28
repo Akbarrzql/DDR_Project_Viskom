@@ -7,6 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 from itertools import groupby
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
@@ -16,6 +17,7 @@ from backend import auth, cases, db, jobs, maintenance, posts, ui
 router = APIRouter()
 Admin = Annotated[dict, Depends(ui.admin)]
 MESSAGES = {
+    "data-dokter": "Data dokter tersimpan.",
     "aktif": "Dokter diaktifkan kembali.",
     "pemeliharaan-diatur": "Pemeliharaan diatur. Pemberitahuannya langsung tampil.",
     "pemeliharaan-selesai": "Pemeliharaan diakhiri. Semua layanan terbuka.",
@@ -37,6 +39,7 @@ AUDIT_LABELS = {
     "doctor_invited": "Dokter diundang",
     "doctor_reinvited": "Undangan dokter dikirim ulang",
     "account_activated": "Akun dokter diaktifkan",
+    "doctor_updated": "Data dokter diubah",
     "doctor_disabled": "Akun dokter dinonaktifkan",
     "doctor_enabled": "Akun dokter diaktifkan kembali",
     "doctor_deleted": "Akun dokter dihapus",
@@ -61,6 +64,13 @@ AUDIT_LABELS = {
     "settings_changed": "Pengaturan layanan diubah",
     "case_deleted": "Kasus dihapus dokter",
     "patient_deleted": "Data pasien dihapus dokter",
+    "consult_requested": "Konsultasi diminta",
+    "consult_accepted": "Konsultasi diterima",
+    "consult_declined": "Konsultasi ditolak",
+    "consult_cancelled": "Permintaan konsultasi dibatalkan",
+    "consult_closed": "Konsultasi diselesaikan",
+    "consult_photo_shared": "Foto tambahan dibagikan di konsultasi",
+    "consult_photo_opened": "Foto konsultasi dibuka rekan",
 }
 SETTING_LABELS = {
     "public_demo_enabled": "demo publik", "maintenance_message": "pesan pemeliharaan",
@@ -88,6 +98,8 @@ def describe_audit(entry: dict) -> dict:
         target = entry["sample_title"] or detail.get("title") or f"citra #{entry['target_id']}"
     elif entry["target_type"] == "case":
         target = "satu kasus"  # admin tidak melihat isi kasus dokter
+    elif entry["target_type"] == "consult":
+        target = f"dengan {detail.get('name') or 'dokter lain'}"  # pasien dan isi percakapan tidak dicatat
     label, note = AUDIT_LABELS.get(action, action), ""
     if action == "settings_changed" and "maintenance_scope" in detail:
         scope = detail["maintenance_scope"]
@@ -207,24 +219,47 @@ def account_link(request: Request, purpose: str, token: str) -> str:
 
 
 @router.get("/admin/dokter")
-def doctors(request: Request, admin: Admin, q: str = "", halaman: int = 1, nonaktif: int = 0):
+def doctors(request: Request, admin: Admin, q: str = "", halaman: int = 1, nonaktif: int = 0,
+            ubah: int = 0):
     # Setelah menonaktifkan, admin memilih: biarkan nonaktif, aktifkan lagi, atau hapus permanen.
     target = auth.get_user(nonaktif) if nonaktif else None
     if not target or target["role"] != "doctor" or target["status"] != "disabled":
         target = None
-    return doctors_page(request, q[:100], halaman, just_disabled=target)
+    editing = auth.get_user(ubah) if ubah else None
+    if editing and editing["role"] != "doctor":
+        editing = None
+    return doctors_page(request, q[:100], halaman, just_disabled=target, editing=editing)
 
 
 @router.post("/admin/dokter")
 def invite(request: Request, admin: Admin, email: Annotated[str, Form()], full_name: Annotated[str, Form()],
-           institution: Annotated[str, Form()] = "", str_number: Annotated[str, Form()] = ""):
+           institution: Annotated[str, Form()] = "", str_number: Annotated[str, Form()] = "",
+           specialty: Annotated[str, Form()] = ""):
     try:
-        token = auth.invite_doctor(admin["id"], email, full_name, institution, str_number, ui.client_ip(request))
+        token = auth.invite_doctor(admin["id"], email, full_name, institution, str_number, ui.client_ip(request),
+                                   specialty)
     except auth.AuthError as error:
         return doctors_page(request, error=str(error), form={"email": email, "full_name": full_name,
-                                                             "institution": institution, "str_number": str_number})
+                                                             "institution": institution, "str_number": str_number,
+                                                             "specialty": specialty})
     return doctors_page(request, issued={"purpose": "invite", "email": email.strip().lower(),
                                          "link": account_link(request, "invite", token), "hours": 72})
+
+
+@router.post("/admin/dokter/{user_id}/data")
+def update_doctor(request: Request, admin: Admin, user_id: int, full_name: Annotated[str, Form()] = "",
+                  institution: Annotated[str, Form()] = "", str_number: Annotated[str, Form()] = "",
+                  specialty: Annotated[str, Form()] = "", q: str = "", halaman: int = 1):
+    editing = auth.get_user(user_id)
+    try:
+        auth.update_doctor(admin["id"], user_id, full_name, institution, str_number, specialty, ui.client_ip(request))
+    except auth.AuthError as error:
+        return doctors_page(request, q[:100], halaman, error=str(error),
+                            editing=editing if editing and editing["role"] == "doctor" else None,
+                            form={"full_name": full_name, "institution": institution, "str_number": str_number,
+                                  "specialty": specialty})
+    query = {**({"q": q[:100]} if q else {}), "halaman": halaman, "pesan": "data-dokter"}
+    return RedirectResponse(f"/admin/dokter?{urlencode(query)}", status_code=303)
 
 
 @router.post("/admin/dokter/{user_id}/tautan")
