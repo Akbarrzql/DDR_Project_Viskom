@@ -13,6 +13,8 @@ from markupsafe import Markup
 from backend import db
 
 CATEGORIES = {"feature": "Fitur", "model": "Model", "maintenance": "Pemeliharaan", "announcement": "Pengumuman"}
+# Menutup layanan diatur di menu Pemeliharaan. Kategori ini hanya dipertahankan untuk pembaruan lama.
+OLD_CATEGORIES = {"maintenance"}
 AUDIENCES = {"public": "Publik", "doctor": "Dokter", "all": "Publik dan dokter"}
 STATUSES = {"draft": "Draf", "published": "Terbit"}
 MAX_TITLE, MAX_SUMMARY, MAX_BODY = 120, 280, 20000
@@ -85,7 +87,14 @@ def parse_date(value: str) -> int | None:
         raise PostError("Tanggal terbit tidak valid.") from error
 
 
-def clean_fields(title: str, summary: str, body_md: str, category: str, audience: str, status: str) -> dict:
+def choices(post: dict | None) -> dict:
+    """Kategori yang bisa dipilih. Pembaruan lama boleh mempertahankan kategorinya."""
+    return {key: label for key, label in CATEGORIES.items()
+            if key not in OLD_CATEGORIES or (post and post["category"] == key)}
+
+
+def clean_fields(title: str, summary: str, body_md: str, category: str, audience: str, status: str,
+                 existing: dict | None = None) -> dict:
     title, summary, body_md = title.strip(), summary.strip(), body_md.strip()
     if not title or len(title) > MAX_TITLE:
         raise PostError(f"Isi judul (maksimal {MAX_TITLE} karakter).")
@@ -93,7 +102,7 @@ def clean_fields(title: str, summary: str, body_md: str, category: str, audience
         raise PostError(f"Isi ringkasan (maksimal {MAX_SUMMARY} karakter).")
     if len(body_md) > MAX_BODY:
         raise PostError(f"Isi pembaruan maksimal {MAX_BODY:,} karakter.".replace(",", "."))
-    if category not in CATEGORIES or audience not in AUDIENCES or status not in STATUSES:
+    if category not in choices(existing) or audience not in AUDIENCES or status not in STATUSES:
         raise PostError("Pilih kategori, sasaran, dan status dari daftar.")
     return {"title": title, "summary": summary, "body_md": body_md, "category": category,
             "audience": audience, "status": status}

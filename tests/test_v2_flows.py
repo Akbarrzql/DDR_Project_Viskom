@@ -908,10 +908,15 @@ class FundusV2Test(unittest.TestCase):
     def test_post_edit_keeps_slug_and_unpublish_hides(self):
         admin, _ = self.login("admin@uji.id")
         csrf = self.csrf(admin, "/admin/pembaruan")
-        self.admin_post(admin, csrf, title="Pemeliharaan server", category="maintenance")
-        with db.connect() as c:
+        # Kategori Pemeliharaan tidak bisa dipilih lagi, tetapi pembaruan lama yang memakainya tetap tampil dan bisa diubah.
+        self.assertEqual(self.admin_post(admin, csrf, title="Ditolak", category="maintenance").status_code, 400)
+        self.assertNotIn('value="maintenance"', admin.get("/admin/pembaruan/baru").text)
+        self.admin_post(admin, csrf, title="Pemeliharaan server")
+        with db.connect(write=True) as c:
             post_id, slug = c.execute("SELECT id, slug FROM posts WHERE title = 'Pemeliharaan server'").fetchone()
-        self.assertEqual(admin.get(f"/admin/pembaruan/{post_id}").status_code, 200)
+            c.execute("UPDATE posts SET category = 'maintenance' WHERE id = ?", (post_id,))
+        self.assertIn("Pemeliharaan", self.client().get(f"/pembaruan/{slug}").text)
+        self.assertIn('value="maintenance"', admin.get(f"/admin/pembaruan/{post_id}").text)
         admin.post(f"/admin/pembaruan/{post_id}", data={
             "csrf": csrf, "title": "Judul diganti", "summary": "Baru.", "category": "maintenance",
             "audience": "public", "status": "draft"})

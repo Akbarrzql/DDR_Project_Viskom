@@ -382,7 +382,7 @@ def audit_log(request: Request, admin: Admin, kategori: str = "", action: str = 
 def post_form_page(request: Request, post: dict | None, form: dict, error: str | None = None):
     return ui.render(request, "admin_post_form.html", {
         "section": "pembaruan", "post": post, "form": form, "error": error,
-        "categories": posts.CATEGORIES, "audiences": posts.AUDIENCES, "statuses": posts.STATUSES,
+        "categories": posts.choices(post), "audiences": posts.AUDIENCES, "statuses": posts.STATUSES,
         "today": date.today().isoformat(),
         "preview": posts.render_markdown(form.get("body_md", "")) if post else None,
     }, status_code=400 if error else 200)
@@ -419,7 +419,7 @@ def save_post(request: Request, admin: dict, post_id: int | None, title: str, su
     if post_id is not None and not existing:
         raise HTTPException(status_code=404, detail="Pembaruan tidak ditemukan.")
     try:
-        fields = posts.clean_fields(title, summary, body_md, category, audience, status)
+        fields = posts.clean_fields(title, summary, body_md, category, audience, status, existing)
         date = posts.parse_date(published_date)
     except posts.PostError as error:
         return post_form_page(request, existing, form, str(error))
